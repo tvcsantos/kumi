@@ -24,6 +24,8 @@ The review step shows the diff Kumi computed. When you click **Install**, Kumi w
 
 Each file is written to a temporary file in the same folder, flushed to disk, then renamed over the original. A crash or power cut leaves either the old file or the new one, never half of each. The file's permissions are kept.
 
+If the config is a symlink, for example into a dotfiles repository, Kumi writes the file the link points to and leaves the link in place.
+
 After writing, Kumi reads the file back and checks the server is there.
 
 ## Backups

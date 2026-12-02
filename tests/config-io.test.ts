@@ -1,5 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { promises as fs } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { lineDiff } from '../src/main/config-io/diff';
+import { atomicWrite } from '../src/main/config-io/fs';
 import { ConfigParseError, detectFormatting, parseJson, removeAt, setAt } from '../src/main/config-io/json';
 import { parseHeader, parseToml, removeSections, renderSection, upsertSection } from '../src/main/config-io/toml';
 import { parseKeyLine, parseYaml, removeEntry, upsertEntry, yamlKey } from '../src/main/config-io/yaml';
@@ -118,5 +122,70 @@ describe('lineDiff', () => {
       { kind: 'add', text: 'a' },
       { kind: 'add', text: 'b' },
     ]);
+  });
+});
+
+describe('atomicWrite', () => {
+  let root: string;
+  beforeEach(async () => {
+    root = await fs.realpath(await fs.mkdtemp(join(tmpdir(), 'kumi-fs-')));
+  });
+  afterEach(async () => {
+    await fs.rm(root, { recursive: true, force: true });
+  });
+
+  it('creates missing folders and keeps the file mode', async () => {
+    const file = join(root, 'a', 'b', 'config.json');
+    await atomicWrite(file, 'one');
+    await fs.chmod(file, 0o640);
+    await atomicWrite(file, 'two');
+    expect(await fs.readFile(file, 'utf8')).toBe('two');
+    if (process.platform !== 'win32') expect((await fs.stat(file)).mode & 0o777).toBe(0o640);
+    expect(await fs.readdir(join(root, 'a', 'b'))).toEqual(['config.json']);
+  });
+
+  // Creating symlinks on Windows needs Developer Mode or admin rights.
+  describe.skipIf(process.platform === 'win32')('through symlinks', () => {
+    it('writes the target and keeps the link, like a dotfiles checkout', async () => {
+      await fs.mkdir(join(root, 'dotfiles'));
+      await fs.mkdir(join(root, 'home'));
+      const target = join(root, 'dotfiles', 'mcp.json');
+      const link = join(root, 'home', 'mcp.json');
+      await fs.writeFile(target, 'old');
+      await fs.symlink(join('..', 'dotfiles', 'mcp.json'), link);
+
+      await atomicWrite(link, 'new');
+
+      expect((await fs.lstat(link)).isSymbolicLink()).toBe(true);
+      expect(await fs.readFile(target, 'utf8')).toBe('new');
+      // The temp file was renamed next to the target, not left beside the link.
+      expect(await fs.readdir(join(root, 'home'))).toEqual(['mcp.json']);
+      expect(await fs.readdir(join(root, 'dotfiles'))).toEqual(['mcp.json']);
+    });
+
+    it('follows a chain of links', async () => {
+      const target = join(root, 'real.json');
+      await fs.writeFile(target, 'old');
+      await fs.symlink(target, join(root, 'middle.json'));
+      await fs.symlink(join(root, 'middle.json'), join(root, 'outer.json'));
+      await atomicWrite(join(root, 'outer.json'), 'new');
+      expect(await fs.readFile(target, 'utf8')).toBe('new');
+      expect((await fs.lstat(join(root, 'outer.json'))).isSymbolicLink()).toBe(true);
+      expect((await fs.lstat(join(root, 'middle.json'))).isSymbolicLink()).toBe(true);
+    });
+
+    it('creates the missing target of a dangling link', async () => {
+      const link = join(root, 'mcp.json');
+      await fs.symlink(join('store', 'mcp.json'), link);
+      await atomicWrite(link, 'new');
+      expect((await fs.lstat(link)).isSymbolicLink()).toBe(true);
+      expect(await fs.readFile(join(root, 'store', 'mcp.json'), 'utf8')).toBe('new');
+    });
+
+    it('refuses a symlink loop', async () => {
+      await fs.symlink(join(root, 'b.json'), join(root, 'a.json'));
+      await fs.symlink(join(root, 'a.json'), join(root, 'b.json'));
+      await expect(atomicWrite(join(root, 'a.json'), 'x')).rejects.toMatchObject({ code: 'ELOOP' });
+    });
   });
 });
