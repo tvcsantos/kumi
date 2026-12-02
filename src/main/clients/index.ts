@@ -1,4 +1,5 @@
 import type { ClientId } from '@shared/types';
+import { antigravity } from './antigravity';
 import { claudeCode } from './claude-code';
 import { cline } from './cline';
 import { claudeDesktop } from './claude-desktop';
@@ -14,7 +15,7 @@ import type { ClientAdapter } from './types';
 import { vscode } from './vscode';
 import { zed } from './zed';
 
-export const ADAPTERS: ClientAdapter[] = [claudeDesktop, claudeCode, vscode, cursor, codex, copilotCli, opencode, pi, junie, jetbrainsAir, zed, cline, hermes];
+export const ADAPTERS: ClientAdapter[] = [claudeDesktop, claudeCode, vscode, cursor, codex, copilotCli, opencode, pi, junie, jetbrainsAir, zed, cline, hermes, antigravity];
 
 export function getAdapter(id: ClientId): ClientAdapter {
   const adapter = ADAPTERS.find((a) => a.id === id);

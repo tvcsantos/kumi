@@ -1,6 +1,6 @@
 # Supported apps
 
-Kumi writes MCP servers into thirteen apps. This page lists, for each one, where its config lives, its format, and an example of what Kumi writes.
+Kumi writes MCP servers into fourteen apps. This page lists, for each one, where its config lives, its format, and an example of what Kumi writes.
 
 The examples install [Context7](https://context7.com) two ways: as a local npm package with an API key, and as a hosted server with an `Authorization` header.
 
@@ -21,6 +21,7 @@ The examples install [Context7](https://context7.com) two ways: as a local npm p
 | [Zed](#zed) | global, project | JSONC | `context_servers` |
 | [Cline](#cline) | global | JSON | `mcpServers` |
 | [Hermes Agent](#hermes-agent) | global | YAML | `mcp_servers` |
+| [Antigravity](#antigravity) | global, project | JSON | `mcpServers` |
 
 ## Transports
 
@@ -39,6 +40,7 @@ The examples install [Context7](https://context7.com) two ways: as a local npm p
 | Zed | ✅ | ✅ | via `mcp-remote` |
 | Cline | ✅ | ✅ | ✅ |
 | Hermes Agent | ✅ | ✅ | ✅ |
+| Antigravity | ✅ | ✅ | via `mcp-remote` |
 
 **via `mcp-remote`** means the app can't connect to that kind of server from its config file, so Kumi runs [`mcp-remote`](https://www.npmjs.com/package/mcp-remote), a stdio bridge, in its place. Headers are passed through environment variables named `MCP_HEADER_<NAME>`, which `mcp-remote` expands itself, so values with spaces need no quoting. The bridge needs Node.js.
 
@@ -508,6 +510,47 @@ mcp_servers:
     url: "https://mcp.context7.com/mcp"
     headers:
       Authorization: "Bearer …"
+```
+
+:::
+
+## Antigravity
+
+| | |
+|---|---|
+| **Global** | `~/.gemini/config/mcp_config.json` (`%USERPROFILE%\.gemini\config\mcp_config.json` on Windows) |
+| **Project** | `.agents/mcp_config.json` |
+| **Detected by** | `agy`, `antigravity`, `antigravity-ide` or `agy-ide` on `PATH`, or Antigravity's folders: `~/.gemini/config`, `~/.gemini/antigravity*`, `~/.antigravity`, `~/.antigravity-ide` |
+
+Google's Antigravity app, Antigravity IDE and the `agy` CLI share one language server and one global MCP file, so one install covers all three. Antigravity 1.x kept the file in `~/.gemini/antigravity/`; current versions move it to `~/.gemini/config/`. Antigravity also uses `~/.gemini`, like Gemini CLI, but in a separate file. Servers packaged in Antigravity plugins aren't managed by Kumi.
+
+An entry with a `command` runs locally and one with a `serverUrl` connects over Streamable HTTP. Antigravity flags a `type` field, so Kumi doesn't write one. Kumi writes `serverUrl` because every Antigravity version reads it; current versions also accept `url`, and Kumi reads both. Antigravity doesn't support the legacy SSE transport, so SSE servers go through `mcp-remote`. Antigravity-only fields such as `cwd`, `disabled` or `disabledTools` aren't managed by Kumi, and reinstalling a server from Kumi replaces its whole entry.
+
+Use **Refresh** in Antigravity's MCP Servers settings to load the change, or `/mcp` in the CLI.
+
+::: code-group
+
+```json [Local package]
+{
+  "mcpServers": {
+    "context7": {
+      "command": "npx",
+      "args": ["-y", "@upstash/context7-mcp@4.4.4"],
+      "env": { "CONTEXT7_API_KEY": "…" }
+    }
+  }
+}
+```
+
+```json [Hosted]
+{
+  "mcpServers": {
+    "context7": {
+      "serverUrl": "https://mcp.context7.com/mcp",
+      "headers": { "Authorization": "Bearer …" }
+    }
+  }
+}
 ```
 
 :::

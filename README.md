@@ -21,6 +21,7 @@ A desktop MCP marketplace. Browse MCP servers from the official [MCP Registry](h
 | Zed | global, project (`.zed/settings.json`) | `~/.config/zed/settings.json` (JSONC, `context_servers`; SSE servers via `mcp-remote`) |
 | Cline | global | `~/.cline/data/settings/cline_mcp_settings.json` (CLI and VS Code extension; honors `CLINE_MCP_SETTINGS_PATH`, `CLINE_DATA_DIR`, `CLINE_DIR`) |
 | Hermes Agent | global | `~/.hermes/config.yaml` (YAML, `mcp_servers`; honors `HERMES_HOME`) |
+| Antigravity | global, project (`.agents/mcp_config.json`) | `~/.gemini/config/mcp_config.json` (shared by the app, Antigravity IDE and the `agy` CLI; SSE servers via `mcp-remote`) |
 
 ## Showcase
 

@@ -384,3 +384,49 @@ describe('hermes', () => {
     expect(adapter.configPath(env({ HERMES_HOME: '~/alt' }), user)).toBe(join('/h/alt', 'config.yaml'));
   });
 });
+
+describe('antigravity', () => {
+  const adapter = getAdapter('antigravity');
+  type Config = { mcpServers: Record<string, unknown> };
+
+  it('writes serverUrl and no type', () => {
+    const http = parseJson(adapter.upsert('', remote, user, mac).text) as Config;
+    expect(http.mcpServers.remote).toEqual({ serverUrl: remote.url, headers: remote.headers });
+    const local = parseJson(adapter.upsert('', stdio, user, mac).text) as Config;
+    expect(local.mcpServers.context7).toEqual({ command: 'npx', args: stdio.args, env: stdio.env });
+  });
+
+  it('bridges SSE servers, which Antigravity does not support', () => {
+    const { warnings } = adapter.upsert('', { ...remote, transport: 'sse' }, user, mac);
+    expect(warnings[0]).toMatch(/mcp-remote/);
+  });
+
+  it('reads url as well as serverUrl', () => {
+    const servers = adapter.readServers(fixture('antigravity_mcp_config.json'), user);
+    expect(servers['url-remote']).toEqual({ name: 'url-remote', transport: 'streamable-http', url: 'https://url.example.com/mcp', headers: { 'X-Team': 'core' } });
+    expect(servers['sqlite-helper']).toMatchObject({ transport: 'stdio', command: 'sqlite-mcp-server' });
+  });
+
+  it('keeps other servers and their Antigravity-only fields on install and remove', () => {
+    const before = fixture('antigravity_mcp_config.json');
+    const { text } = adapter.upsert(before, stdio, user, mac);
+    expect((parseJson(text) as Config).mcpServers['sqlite-helper']).toEqual((parseJson(before) as Config).mcpServers['sqlite-helper']);
+    expect(Object.keys(adapter.readServers(text, user))).toEqual(['sqlite-helper', 'url-remote', 'context7']);
+    expect(parseJson(adapter.remove(text, 'context7', user))).toEqual(parseJson(before));
+  });
+
+  it('uses ~/.gemini/config/mcp_config.json and .agents/mcp_config.json in the project', () => {
+    expect(adapter.configPath({ home: '/h', vars: {} } as never, user)).toBe(join('/h', '.gemini', 'config', 'mcp_config.json'));
+    expect(adapter.configPath({ home: '/h', vars: {} } as never, { kind: 'project', projectDir: '/repo' })).toBe(join('/repo', '.agents', 'mcp_config.json'));
+  });
+
+  it('is detected by its commands or its own folders, not by ~/.gemini alone', async () => {
+    const env = (bins: string[], dirs: string[]) =>
+      ({ home: '/h', vars: {}, which: async (b: string) => (bins.includes(b) ? `/bin/${b}` : null), exists: async (p: string) => dirs.includes(p) }) as never;
+    expect(await adapter.detect(env(['agy'], []))).toBe(true);
+    expect(await adapter.detect(env(['antigravity-ide'], []))).toBe(true);
+    expect(await adapter.detect(env([], [join('/h', '.gemini', 'config')]))).toBe(true);
+    expect(await adapter.detect(env([], [join('/h', '.gemini', 'antigravity-ide')]))).toBe(true);
+    expect(await adapter.detect(env([], [join('/h', '.gemini')]))).toBe(false);
+  });
+});

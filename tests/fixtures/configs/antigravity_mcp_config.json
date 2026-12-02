@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "sqlite-helper": {
+      "command": "sqlite-mcp-server",
+      "args": ["/path/to/database.db"],
+      "env": { "DB_READONLY": "true" },
+      "cwd": "/srv/db",
+      "disabled": true
+    },
+    "url-remote": {
+      "url": "https://url.example.com/mcp",
+      "headers": { "X-Team": "core" }
+    }
+  }
+}

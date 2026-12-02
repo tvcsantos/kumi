@@ -24,6 +24,7 @@ const CLIENT_STYLE: Record<ClientId, { short: string; color: string }> = {
   zed: { short: 'Ze', color: '#084ccf' },
   cline: { short: 'Cl', color: '#5b6cf0' },
   hermes: { short: 'He', color: '#9a6b14' },
+  antigravity: { short: 'AG', color: '#3279f9' },
 };
 
 /** Kumi's own icon, in the variant that suits the current theme. */
