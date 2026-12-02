@@ -139,14 +139,14 @@ env -u CLAUDE_CONFIG_DIR -u CODEX_HOME -u XDG_CONFIG_HOME -u PI_CODING_AGENT_DIR
 
 ## Releasing
 
-Releases are built by [`.github/workflows/release.yml`](.github/workflows/release.yml) when a version tag is pushed:
+Releases are cut by [`.github/workflows/release.yml`](.github/workflows/release.yml) with [Versu](https://versuhq.github.io), which picks the next version from the Conventional Commits since the last tag, updates `package.json`, `package-lock.json` and `CHANGELOG.md`, checks the bumped tree, then pushes the release commit and the `vX.Y.Z` tag and creates the GitHub release as a draft:
 
 ```bash
-npm version minor          # or patch / major / 0.2.0-rc.1; commits and tags vX.Y.Z
-git push --follow-tags
+gh workflow run release.yml -f dry-run=true   # preview the next version
+gh workflow run release.yml
 ```
 
-The workflow checks the tag matches `package.json`, runs the CI checks, packages macOS (dmg + zip, x64 and arm64), Windows (NSIS) and Linux (AppImage + deb), then publishes a GitHub release with generated notes. Tags with a suffix such as `-rc.1` become pre-releases.
+The tag starts [`.github/workflows/publish.yml`](.github/workflows/publish.yml), which checks the tag matches `package.json`, runs the CI checks, packages macOS (dmg + zip, x64 and arm64), Windows (NSIS) and Linux (AppImage + deb), then uploads them to the draft and publishes it. Release candidates (`gh workflow run release.yml -f prerelease=true`) become pre-releases. See [Releasing](docs/contributing/releasing.md).
 
 Code signing is optional. Without these repository secrets the Windows installer is unsigned and the macOS app is ad-hoc signed (enough to run on Apple silicon, but not trusted by Gatekeeper):
 

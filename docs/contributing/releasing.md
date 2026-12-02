@@ -1,17 +1,20 @@
 # Releasing
 
-Releases are built by [`.github/workflows/release.yml`](https://github.com/tvcsantos/kumi/blob/main/.github/workflows/release.yml) when a version tag is pushed.
+Releases are cut by [`.github/workflows/release.yml`](https://github.com/tvcsantos/kumi/blob/main/.github/workflows/release.yml) with [Versu](https://versuhq.github.io), and built by [`.github/workflows/publish.yml`](https://github.com/tvcsantos/kumi/blob/main/.github/workflows/publish.yml) when the version tag is pushed.
 
 ## Cut a release
 
+Run **Release** from the Actions tab, or:
+
 ```bash
-npm run release -- minor   # or patch / major / 0.2.0-rc.1 / prerelease --preid rc; commits and tags vX.Y.Z
-git push --follow-tags
+gh workflow run release.yml -f dry-run=true      # preview the next version in the run's summary
+gh workflow run release.yml                      # release it
+gh workflow run release.yml -f prerelease=true   # a release candidate, vX.Y.Z-rc.N
 ```
 
-`npm run release` needs a clean working tree. It bumps `package.json` and `package-lock.json`, commits, and creates the annotated tag. It doesn't push.
+Versu picks the version from the [Conventional Commits](https://www.conventionalcommits.org) since the last stable `vX.Y.Z` tag: a breaking change bumps the major, `feat` the minor, any other type the patch. It updates `package.json`, `package-lock.json` and `CHANGELOG.md`, and the workflow runs the typecheck, tests and build on the bumped tree. Nothing is pushed if a check fails. Then Versu pushes a `chore(release)` commit and the `vX.Y.Z` tag, and creates the **Kumi X.Y.Z** GitHub release as a draft, with release notes from the commits. Release candidates are marked as pre-releases.
 
-The workflow then:
+`publish.yml` then:
 
 1. Checks the tag matches the version in `package.json`.
 2. Runs the CI checks (typecheck, tests, build) on macOS, Windows and Linux.
@@ -19,13 +22,30 @@ The workflow then:
    - macOS: `.dmg` and `.zip`, for x64 and arm64
    - Windows: NSIS installer
    - Linux: AppImage and `.deb`
-4. Publishes a GitHub release with generated notes and all the installers.
+4. Uploads the installers to the draft and publishes it.
 
-Tags with a suffix such as `-rc.1` become pre-releases. Re-running the workflow after a partial failure uploads to the existing release instead of failing.
+Kumi skips drafts, so it never offers a release whose files aren't all up. Re-running `publish.yml` after a partial failure uploads to the same release instead of failing.
+
+### By hand
+
+`npm run release -- minor` (or patch / major / 0.2.0-rc.1 / prerelease --preid rc) bumps, commits and creates an annotated tag locally; push it with `git push --follow-tags`. With no release for the tag, `publish.yml` creates one itself, with GitHub's generated notes. Tags with a suffix such as `-rc.1` become pre-releases.
 
 ## Important and required updates
 
-To make users update, release with `release:important` or `release:required`. The reason is optional:
+To make users update, set the release workflow's `update-level` input. The reason and platforms are optional:
+
+```bash
+gh workflow run release.yml -f update-level=required -f update-reason="Fixes a token leak in OAuth refresh"
+gh workflow run release.yml -f update-level=important -f update-reason="Fixes installs failing for Zed" -f update-platforms=windows,linux
+```
+
+| Input | Values |
+|---|---|
+| `update-level` | `important`: a banner that can't be dismissed. `required`: Kumi blocks everything but the update until it's installed. |
+| `update-reason` | Optional. One line shown to users. It can't contain `--`. |
+| `update-platforms` | Optional: `mac`, `windows`, `linux`, separated by commas. All platforms when left out. |
+
+The workflow checks them before bumping anything. By hand, release with `release:important` or `release:required`:
 
 ```bash
 npm run release:required -- patch "Fixes a token leak in OAuth refresh"
@@ -33,15 +53,9 @@ npm run release:important -- minor "Fixes installs failing for Zed" --platforms 
 git push --follow-tags
 ```
 
-These add trailers to the tag's message (and the commit's):
+These add the same values as trailers to the tag's message (`Kumi-Update`, `Kumi-Update-Reason`, `Kumi-Update-Platforms`), which `publish.yml` checks before building.
 
-| Trailer | Values |
-|---|---|
-| `Kumi-Update` | `important`: a banner that can't be dismissed. `required`: Kumi blocks everything but the update until it's installed. |
-| `Kumi-Update-Reason` | Optional. One line shown to users. It can't contain `--`. |
-| `Kumi-Update-Platforms` | Optional: `mac`, `windows`, `linux`, separated by commas. All platforms when left out. |
-
-The workflow checks the trailers before building. Every release's notes then start with hidden lines listing the requirements still in force, one per level (and per platform set):
+Every release's notes start with hidden lines listing the requirements still in force, one per level (and per platform set):
 
 ```
 <!-- kumi:required 3.0.0 platforms=mac Fixes keychain access on macOS -->
@@ -49,7 +63,7 @@ The workflow checks the trailers before building. Every release's notes then sta
 <!-- kumi:important 2.2.0 platforms=windows Fixes installs failing for Zed -->
 ```
 
-A line means every version older than the one it names must update, on those platforms, to the latest release. The workflow copies the previous release's lines, adds this tag's, and drops any line a newer one covers (at least as severe, at least as new, on the same platforms or more). So an ordinary release still carries an earlier requirement, and the newest release alone tells Kumi what applies: someone on 1.0.0 is forced past a required 2.0.0 even when the newest release is an ordinary 3.0.0.
+A line means every version older than the one it names must update, on those platforms, to the latest release. The workflow that creates the release (`release.yml`, or `publish.yml` for a tag pushed by hand) copies the previous release's lines, adds this release's, and drops any line a newer one covers (at least as severe, at least as new, on the same platforms or more). So an ordinary release still carries an earlier requirement, and the newest release alone tells Kumi what applies: someone on 1.0.0 is forced past a required 2.0.0 even when the newest release is an ordinary 3.0.0.
 
 Requirements apply even when users turned automatic checks off. Kumi remembers them, and they can't be withdrawn. To add one to a published release, add a line to the newest release's notes on GitHub; the next release carries it forward.
 
@@ -57,7 +71,7 @@ A stable release only carries lines from stable releases, so a requirement set o
 
 ## Homebrew cask
 
-The macOS cask lives in [tvcsantos/homebrew-kumi](https://github.com/tvcsantos/homebrew-kumi) (`Casks/kumi.rb`). It isn't updated by the release workflow yet, so after each stable release bump `version` and both `sha256` values (arm64 and x64 `.dmg`) there. Pre-releases aren't published to the cask.
+The macOS cask lives in [tvcsantos/homebrew-kumi](https://github.com/tvcsantos/homebrew-kumi) (`Casks/kumi.rb`). It isn't updated by the release workflows yet, so after each stable release bump `version` and both `sha256` values (arm64 and x64 `.dmg`) there. Pre-releases aren't published to the cask.
 
 ## Code signing
 

@@ -295,7 +295,7 @@ kumi/
 ├─ package.json · electron.vite.config.ts · electron-builder.yml · vitest.config.mts
 ├─ build/                       # icons (icon.svg → png/icns via `npm run icon`)
 ├─ scripts/
-├─ .github/workflows/           # ci.yml, release.yml, docs.yml
+├─ .github/workflows/           # ci.yml, release.yml (Versu), publish.yml, docs.yml
 ├─ src/
 │  ├─ main/
 │  │  ├─ index.ts               # app lifecycle, windows
