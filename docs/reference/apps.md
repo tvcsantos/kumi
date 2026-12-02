@@ -482,6 +482,46 @@ Zed picks up the change without a restart; check **Settings | AI | MCP Servers**
 
 :::
 
+## Cline
+
+| | |
+|---|---|
+| **Global** | `~/.cline/data/settings/cline_mcp_settings.json` (`%USERPROFILE%\.cline\data\settings\cline_mcp_settings.json` on Windows). Moved by `$CLINE_MCP_SETTINGS_PATH` (the file itself), `$CLINE_DATA_DIR` (replaces `~/.cline/data`) or `$CLINE_DIR` (replaces `~/.cline`). |
+| **Detected by** | `cline` on `PATH`, or `~/.cline` |
+
+The Cline CLI and the Cline extension for VS Code share this file, so one install covers both. Older versions of the extension kept the file in VS Code's extension storage; current ones move those servers here. Cline has no project-level MCP file.
+
+Kumi always writes `type`, because Cline reads a `url` without one as the legacy SSE transport: `stdio`, `streamableHttp` or `sse`. Cline watches the file and reconnects without a restart; check the **MCP Servers** view in the extension, or `cline mcp` in the CLI.
+
+::: code-group
+
+```json [Local package]
+{
+  "mcpServers": {
+    "context7": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@upstash/context7-mcp@4.4.4"],
+      "env": { "CONTEXT7_API_KEY": "…" }
+    }
+  }
+}
+```
+
+```json [Hosted]
+{
+  "mcpServers": {
+    "context7": {
+      "type": "streamableHttp",
+      "url": "https://mcp.context7.com/mcp",
+      "headers": { "Authorization": "Bearer …" }
+    }
+  }
+}
+```
+
+:::
+
 ## Hermes Agent
 
 | | |
@@ -568,44 +608,4 @@ On Windows, `npx`, `npm`, `pnpm`, `pnpx`, `yarn` and `bunx` are `.cmd` shims tha
 
 ## Coming later
 
-Windsurf, Cline, Gemini CLI, Continue, and Copilot in JetBrains and Visual Studio are on the roadmap. Each app is one adapter; see [Adding an app](../contributing/adding-an-app).
-
-## Cline
-
-| | |
-|---|---|
-| **Global** | `~/.cline/data/settings/cline_mcp_settings.json` (`%USERPROFILE%\.cline\data\settings\cline_mcp_settings.json` on Windows). Moved by `$CLINE_MCP_SETTINGS_PATH` (the file itself), `$CLINE_DATA_DIR` (replaces `~/.cline/data`) or `$CLINE_DIR` (replaces `~/.cline`). |
-| **Detected by** | `cline` on `PATH`, or `~/.cline` |
-
-The Cline CLI and the Cline extension for VS Code share this file, so one install covers both. Older versions of the extension kept the file in VS Code's extension storage; current ones move those servers here. Cline has no project-level MCP file.
-
-Kumi always writes `type`, because Cline reads a `url` without one as the legacy SSE transport: `stdio`, `streamableHttp` or `sse`. Cline watches the file and reconnects without a restart; check the **MCP Servers** view in the extension, or `cline mcp` in the CLI.
-
-::: code-group
-
-```json [Local package]
-{
-  "mcpServers": {
-    "context7": {
-      "type": "stdio",
-      "command": "npx",
-      "args": ["-y", "@upstash/context7-mcp@4.4.4"],
-      "env": { "CONTEXT7_API_KEY": "…" }
-    }
-  }
-}
-```
-
-```json [Hosted]
-{
-  "mcpServers": {
-    "context7": {
-      "type": "streamableHttp",
-      "url": "https://mcp.context7.com/mcp",
-      "headers": { "Authorization": "Bearer …" }
-    }
-  }
-}
-```
-
-:::
+Windsurf, Gemini CLI, Continue, and Copilot in JetBrains and Visual Studio are on the roadmap. Each app is one adapter; see [Adding an app](../contributing/adding-an-app).
