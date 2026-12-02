@@ -21,5 +21,207 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 * Release with Versu ([3dcf677](https://github.com/tvcsantos/kumi/commit/3dcf677ada26f26ddd091a07b94f0c3eece43285))
 
+## [0.10.0](https://github.com/tvcsantos/kumi/compare/v0.9.0...v0.10.0) - 2026-12-02
+
+### ✨ Features
+
+* Add support for antigravity ([a445d7a](https://github.com/tvcsantos/kumi/commit/a445d7a163e73b10422d1e676f084c254fa3ee39))
+
+### 🐛 Bug Fixes
+
+* Write through symlinks instead of replacing them ([b307384](https://github.com/tvcsantos/kumi/commit/b307384d00fe25cc234150f8b9505453cb32f97b))
+
+### 📝 Documentation
+
+* Move cline out of the roadmap ([3a68dd9](https://github.com/tvcsantos/kumi/commit/3a68dd92dadd5809d960ea8ac89bdeed2326af60))
+
+## [0.9.0](https://github.com/tvcsantos/kumi/compare/v0.8.0...v0.9.0) - 2026-11-28
+
+### ✨ Features
+
+* Add support for hermes ([cd00b2e](https://github.com/tvcsantos/kumi/commit/cd00b2ec322d4001ce3f25e54cea76484e5aaa5c))
+
+## [0.8.0](https://github.com/tvcsantos/kumi/compare/v0.7.0...v0.8.0) - 2026-11-28
+
+### ✨ Features
+
+* Add support for mcpb ([5f3421b](https://github.com/tvcsantos/kumi/commit/5f3421bda44febdaca8741237e046625926e0939))
+
+### ✅ Testing
+
+* Skip executable-bit check on Windows ([fd8851c](https://github.com/tvcsantos/kumi/commit/fd8851c3ee03ee41530e118ca2c7d567528e9681))
+
+## [0.7.0](https://github.com/tvcsantos/kumi/compare/v0.6.0...v0.7.0) - 2026-11-27
+
+### ✨ Features
+
+* Improve runtimes feedback ([adb2896](https://github.com/tvcsantos/kumi/commit/adb289653479aac2bbd3767f0b7dfa5ba8616f73))
+
+## [0.6.0](https://github.com/tvcsantos/kumi/compare/v0.5.0...v0.6.0) - 2026-11-27
+
+### ✨ Features
+
+* Add support for cline ([74f186a](https://github.com/tvcsantos/kumi/commit/74f186a2458a15d472f6f91e817d42ecbf7ee4e5))
+
+## [0.5.0](https://github.com/tvcsantos/kumi/compare/v0.4.0...v0.5.0) - 2026-11-27
+
+### ✨ Features
+
+* Add support for private registries ([aef22f2](https://github.com/tvcsantos/kumi/commit/aef22f2a995edce9514ed83f0106d877ea382d25))
+
+## [0.4.0](https://github.com/tvcsantos/kumi/compare/v0.3.1...v0.4.0) - 2026-11-23
+
+### ✨ Features
+
+* Add force update support ([f4e2680](https://github.com/tvcsantos/kumi/commit/f4e26807764ffdc1cbf91149b5cc222ca321710a))
+
+### 📦 Chores
+
+* Improve release script ([889bc23](https://github.com/tvcsantos/kumi/commit/889bc2368f4d2b1829ac780fe6e7812906d65c99))
+
+## [0.3.1](https://github.com/tvcsantos/kumi/compare/v0.3.0...v0.3.1) - 2026-11-22
+
+### 🐛 Bug Fixes
+
+* Fix interface issues ([54702df](https://github.com/tvcsantos/kumi/commit/54702dfbd618356004c3d54247da40d4f8b63984))
+
+## [0.3.0](https://github.com/tvcsantos/kumi/compare/v0.2.0...v0.3.0) - 2026-11-22
+
+### ✨ Features
+
+* Add support for private networks ([9a653a5](https://github.com/tvcsantos/kumi/commit/9a653a5e9e9da7755192e220fb37a078883a2b47))
+
+## [0.2.0](https://github.com/tvcsantos/kumi/compare/v0.1.14...v0.2.0) - 2026-11-22
+
+### ✨ Features
+
+* Add support for CIMD ([3d864b2](https://github.com/tvcsantos/kumi/commit/3d864b2a81fc8ec48643730f57ed2e715c9dc2f5))
+* Expose client-metadata on docs ([8f391e0](https://github.com/tvcsantos/kumi/commit/8f391e0748c61b47a49688be1a9a0991831465d1))
+
+### 📝 Documentation
+
+* Update plan ([ef31f62](https://github.com/tvcsantos/kumi/commit/ef31f629a7b8d183fb2fe7187e06c5be0ed49ad6))
+
+## [0.1.14](https://github.com/tvcsantos/kumi/compare/v0.1.13...v0.1.14) - 2026-11-22
+
+### 🐛 Bug Fixes
+
+* Improve test connection ([270dce4](https://github.com/tvcsantos/kumi/commit/270dce441fd8bea306d45d82a275d6f5ad8f6eb7))
+
+## [0.1.13](https://github.com/tvcsantos/kumi/compare/v0.1.12...v0.1.13) - 2026-11-21
+
+### ✨ Features
+
+* Add log to app ([dcac021](https://github.com/tvcsantos/kumi/commit/dcac0219feaf4e01ba7fb69671ddda8e6f1e472a))
+
+## [0.1.12](https://github.com/tvcsantos/kumi/compare/v0.1.11...v0.1.12) - 2026-11-17
+
+### ✨ Features
+
+* Take into account local machine certificates ([655b832](https://github.com/tvcsantos/kumi/commit/655b832edd813d23e360c0012e2f9f7d8045e068))
+
+## [0.1.11](https://github.com/tvcsantos/kumi/compare/v0.1.10...v0.1.11) - 2026-11-17
+
+### ✨ Features
+
+* Add registry refresh option ([4c43740](https://github.com/tvcsantos/kumi/commit/4c43740165ac0c6cd8d76145a69e027c2a8d402a))
+
+## [0.1.10](https://github.com/tvcsantos/kumi/compare/v0.1.9...v0.1.10) - 2026-11-16
+
+### ✨ Features
+
+* Add zed support ([bdc9345](https://github.com/tvcsantos/kumi/commit/bdc93450b30f1e7f279ff770ea144592a7458890))
+
+## [0.1.9](https://github.com/tvcsantos/kumi/compare/v0.1.8...v0.1.9) - 2026-11-16
+
+### ✨ Features
+
+* Add support for JetBrains Air in IDEs ([9310417](https://github.com/tvcsantos/kumi/commit/9310417d7bcb9353f89ced97f3a74b807859887f))
+
+## [0.1.8](https://github.com/tvcsantos/kumi/compare/v0.1.7...v0.1.8) - 2026-11-16
+
+### ✨ Features
+
+* Add support for Junie ([eaa795d](https://github.com/tvcsantos/kumi/commit/eaa795dd0d3dfdd0bf012d11265eb87253d26c1d))
+
+## [0.1.7](https://github.com/tvcsantos/kumi/compare/v0.1.6...v0.1.7) - 2026-11-13
+
+### ✨ Features
+
+* Improve header placeholders ([7f3e6ba](https://github.com/tvcsantos/kumi/commit/7f3e6ba98b9910fc33abb37b9eb0f150e731f147))
+
+## [0.1.6](https://github.com/tvcsantos/kumi/compare/v0.1.5...v0.1.6) - 2026-11-12
+
+### ✨ Features
+
+* Add auto-updater for application ([a46f840](https://github.com/tvcsantos/kumi/commit/a46f8406f47c19ad9222d5bc081834d69210f6c9))
+
+## [0.1.5](https://github.com/tvcsantos/kumi/compare/v0.1.4...v0.1.5) - 2026-11-12
+
+### ✨ Features
+
+* Check and notify app updates ([be7aad6](https://github.com/tvcsantos/kumi/commit/be7aad6a01051b28c7158b890d4ad80ddf4bd9f1))
+
+## [0.1.4](https://github.com/tvcsantos/kumi/compare/v0.1.3...v0.1.4) - 2026-11-12
+
+### ✨ Features
+
+* Quit app on close all ([861df90](https://github.com/tvcsantos/kumi/commit/861df901171cc7b1a44b17679d77da5a614d46e1))
+
+### 📝 Documentation
+
+* Update documentation with brew cask ([6984091](https://github.com/tvcsantos/kumi/commit/6984091566506c2a6899027b1f95feba9a59dba6))
+
+## [0.1.3](https://github.com/tvcsantos/kumi/compare/v0.1.2...v0.1.3) - 2026-11-12
+
+### ✨ Features
+
+* Default registry off when custom registry added ([27f9cdb](https://github.com/tvcsantos/kumi/commit/27f9cdbf54057d60a8f4a1f0159bb09794181606))
+
+## [0.1.2](https://github.com/tvcsantos/kumi/compare/v0.1.1...v0.1.2) - 2026-11-12
+
+### 🐛 Bug Fixes
+
+* Fix oauth test connection ([ae111c2](https://github.com/tvcsantos/kumi/commit/ae111c2d3efdb805c5b94511e6951a61492caf22))
+
+### 📝 Documentation
+
+* Add download buttons ([cc91dac](https://github.com/tvcsantos/kumi/commit/cc91dac68143cb6d576f298ff9098970d68c3076))
+* Add vitepress documentation ([462ffd2](https://github.com/tvcsantos/kumi/commit/462ffd2e8014e6419fdded71c204f04ce7c6fc99))
+
+## [0.1.1](https://github.com/tvcsantos/kumi/compare/v0.1.0...v0.1.1) - 2026-11-11
+
+### 🔁 CI
+
+* Add missing ad-hoc signing ([ba91d52](https://github.com/tvcsantos/kumi/commit/ba91d52e718fceac2ca761e109ed658c5ce11388))
+
+## [0.1.0](https://github.com/tvcsantos/kumi/releases/tag/v0.1.0) - 2026-11-11
+
+### ✨ Features
+
+* Add support for multiple registries ([2b62d0c](https://github.com/tvcsantos/kumi/commit/2b62d0c46d4f892da6c9650dc8d7dfc43d960e65))
+* Add support for OpenCode and Pi ([526ed95](https://github.com/tvcsantos/kumi/commit/526ed9540720d4eca31f6323da93d0ff54350e9d))
+* Implement initial feature set ([658bfce](https://github.com/tvcsantos/kumi/commit/658bfceed9c877fbd2ae138fca65a672ed648f64))
+* Improve registries and about ([a39b4eb](https://github.com/tvcsantos/kumi/commit/a39b4ebba9f48224c96b660594fdbf60bfa022a3))
+
+### 🐛 Bug Fixes
+
+* Fix windows tests ([d8ac396](https://github.com/tvcsantos/kumi/commit/d8ac396fed8656dec239f266892989685afcc747))
+
+### 📝 Documentation
+
+* Add LICENSE ([ce7aa7d](https://github.com/tvcsantos/kumi/commit/ce7aa7deea57e24b7af22c39c12e92f4b55601f2))
+* Add showcase ([4313671](https://github.com/tvcsantos/kumi/commit/4313671c1f7d756100c0c05ad62ea9485a673b32))
+* Add showcase screenshots ([f95c8c2](https://github.com/tvcsantos/kumi/commit/f95c8c2ca52bf97b5da44f10423dacbe0f1712e7))
+* Update screenshots ([b0772dd](https://github.com/tvcsantos/kumi/commit/b0772ddb786c07f8876e7ff1431e53601984a151))
+
+### 🔁 CI
+
+* Add release pipeline ([0393b59](https://github.com/tvcsantos/kumi/commit/0393b595bdce31352725a10486b83f1934f06de5))
+
+### 📦 Chores
+
+* Fix keychain and update docs ([4943154](https://github.com/tvcsantos/kumi/commit/4943154e1094be9a24cd4d8077c918e31e20ce50))
+
 ---
 *Generated by versu*
