@@ -8,7 +8,7 @@ Kumi is a desktop app for finding [MCP](https://modelcontextprotocol.io) servers
 
 Every AI app reads MCP servers from its own config file, and no two agree on the details:
 
-- Claude Desktop, Claude Code, Cursor, Copilot CLI, Pi and Antigravity use `mcpServers`, VS Code uses `servers`, OpenCode uses `mcp.servers`, Codex uses a TOML table, `[mcp_servers.<name>]`, and Hermes Agent uses YAML.
+- Claude Desktop, Claude Code, Grok Build (Cursor), Copilot CLI, Pi and Antigravity use `mcpServers`, VS Code uses `servers`, OpenCode uses `mcp.servers`, Codex uses a TOML table, `[mcp_servers.<name>]`, and Hermes Agent uses YAML.
 - Some need a `type` field and some don't. Some can reach remote servers directly and some can't.
 - Files live in different places on macOS, Windows and Linux, and some apps also have project-level files.
 - Many of these files hold other settings you tuned by hand, and a careless edit can break them.
@@ -36,7 +36,7 @@ Setting up one server in four apps means four different edits. Kumi does them fo
 | Claude Desktop | global |
 | Claude Code | global, project, local |
 | VS Code (GitHub Copilot) | global, workspace |
-| Cursor | global, project |
+| Grok Build (Cursor) | global, project |
 | OpenAI Codex | global |
 | GitHub Copilot CLI | global |
 | OpenCode | global, project |

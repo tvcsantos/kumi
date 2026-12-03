@@ -11,7 +11,7 @@ A desktop MCP marketplace. Browse MCP servers from the official [MCP Registry](h
 | Claude Desktop | global | `claude_desktop_config.json` (remote servers via `mcp-remote`) |
 | Claude Code | global, project (`.mcp.json`), local | `~/.claude.json` (honors `CLAUDE_CONFIG_DIR`) |
 | VS Code (GitHub Copilot) | global, workspace (`.vscode/mcp.json`) | `mcp.json` (JSONC, optional secure `inputs`) |
-| Cursor | global, project (`.cursor/mcp.json`) | `~/.cursor/mcp.json` |
+| Grok Build (Cursor) | global, project (`.cursor/mcp.json`) | `~/.cursor/mcp.json` |
 | OpenAI Codex | global | `~/.codex/config.toml` (honors `CODEX_HOME`) |
 | GitHub Copilot CLI | global | `~/.copilot/mcp-config.json` |
 | OpenCode | global, project (`opencode.json`) | `~/.config/opencode/opencode.json` (SSE servers via `mcp-remote`) |

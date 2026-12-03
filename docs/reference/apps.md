@@ -11,7 +11,7 @@ The examples install [Context7](https://context7.com) two ways: as a local npm p
 | [Claude Desktop](#claude-desktop) | global | JSON | `mcpServers` |
 | [Claude Code](#claude-code) | global, project, local | JSON | `mcpServers` |
 | [VS Code (Copilot)](#vs-code-copilot) | global, workspace | JSONC | `servers` (+ `inputs`) |
-| [Cursor](#cursor) | global, project | JSON | `mcpServers` |
+| [Grok Build (Cursor)](#cursor) | global, project | JSON | `mcpServers` |
 | [OpenAI Codex](#openai-codex) | global | TOML | `[mcp_servers.<name>]` |
 | [GitHub Copilot CLI](#github-copilot-cli) | global | JSON | `mcpServers` |
 | [OpenCode](#opencode) | global, project | JSONC | `mcp.servers` |
@@ -30,7 +30,7 @@ The examples install [Context7](https://context7.com) two ways: as a local npm p
 | Claude Desktop | ✅ | via `mcp-remote` | via `mcp-remote` |
 | Claude Code | ✅ | ✅ | ✅ |
 | VS Code (Copilot) | ✅ | ✅ | ✅ |
-| Cursor | ✅ | ✅ | ✅ |
+| Grok Build (Cursor) | ✅ | ✅ | ✅ |
 | OpenAI Codex | ✅ | ✅ | via `mcp-remote` |
 | GitHub Copilot CLI | ✅ | ✅ | ✅ |
 | OpenCode | ✅ | ✅ | via `mcp-remote` |
@@ -186,7 +186,9 @@ This is the config GitHub Copilot's agent mode uses in VS Code.
 
 :::
 
-## Cursor
+## Grok Build (Cursor) {#cursor}
+
+Cursor was renamed Grok Build in November 2026. Kumi still writes to the same `.cursor` files, which Grok Build reads.
 
 | | |
 |---|---|
@@ -194,7 +196,7 @@ This is the config GitHub Copilot's agent mode uses in VS Code.
 | **Project** | `<project>/.cursor/mcp.json` |
 | **Detected by** | `cursor` on `PATH`, `~/.cursor`, or `/Applications/Cursor.app` (macOS) |
 
-Cursor tells Streamable HTTP and SSE apart from the server itself, so Kumi writes no `type`.
+Grok Build tells Streamable HTTP and SSE apart from the server itself, so Kumi writes no `type`.
 
 ::: code-group
 

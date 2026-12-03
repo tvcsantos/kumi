@@ -6,7 +6,7 @@ Your config files hold settings you tuned by hand, and some of them, like `~/.cl
 
 Kumi never regenerates a file. It parses it, changes the one server entry, and writes the result:
 
-- **JSON and JSONC** (Claude, VS Code, Cursor, Copilot CLI, OpenCode, Pi, Antigravity) are edited in place with [`jsonc-parser`](https://github.com/microsoft/node-jsonc-parser). Comments, key order and unrelated settings are kept. Lines right next to the edit may be reformatted.
+- **JSON and JSONC** (Claude, VS Code, Grok Build (Cursor), Copilot CLI, OpenCode, Pi, Antigravity) are edited in place with [`jsonc-parser`](https://github.com/microsoft/node-jsonc-parser). Comments, key order and unrelated settings are kept. Lines right next to the edit may be reformatted.
 - **TOML** (Codex) is edited by section. Kumi owns the whole `[mcp_servers.<name>]` table and leaves the rest of the file byte for byte.
 - **YAML** (Hermes Agent) is edited by lines. Kumi owns the lines of the `mcp_servers.<name>` entry and leaves the rest of the file byte for byte. It refuses files where `mcp_servers` is an inline `{ … }` mapping rather than rewrite them.
 

@@ -25,7 +25,7 @@ features:
     details: Search the official MCP Registry and your own registries at once. Private registries can send a token; secret values are encrypted with the OS keychain.
   - icon: 🧩
     title: Eight apps, one install
-    details: Claude Desktop, Claude Code, VS Code (Copilot), Cursor, OpenAI Codex, GitHub Copilot CLI, OpenCode and Pi. Pick several at once, each in the scope you want.
+    details: Claude Desktop, Claude Code, VS Code (Copilot), Grok Build (Cursor), OpenAI Codex, GitHub Copilot CLI, OpenCode and Pi. Pick several at once, each in the scope you want.
   - icon: 📝
     title: Forms from server.json
     details: Environment variables, arguments, headers and URL variables come from each server's metadata. Required fields, choices and defaults included; secrets are masked.

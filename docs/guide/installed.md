@@ -50,7 +50,7 @@ In each folder, Kumi reads:
 |---|---|
 | `.mcp.json` | Claude Code (project scope) |
 | `.vscode/mcp.json` | VS Code (workspace) |
-| `.cursor/mcp.json` | Cursor |
+| `.cursor/mcp.json` | Grok Build (Cursor) |
 | `opencode.json` | OpenCode |
 | `.pi/mcp.json` | Pi |
 

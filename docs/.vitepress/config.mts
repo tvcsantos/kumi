@@ -9,7 +9,7 @@ const base = process.env.DOCS_BASE ?? '/kumi/';
 
 export default defineConfig({
   title: 'Kumi',
-  description: 'A desktop MCP marketplace: browse MCP servers and install them into Claude, VS Code, Cursor, Codex, Copilot, OpenCode and Pi.',
+  description: 'A desktop MCP marketplace: browse MCP servers and install them into Claude, VS Code, Grok Build (Cursor), Codex, Copilot, OpenCode and Pi.',
   lang: 'en-US',
   base,
   cleanUrls: true,
