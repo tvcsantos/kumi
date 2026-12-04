@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- Next Version Placeholder -->
 
+## [0.10.2](https://github.com/tvcsantos/kumi/compare/v0.11.0...v0.10.2) - 2026-12-04
+
+### 🔁 CI
+
+* Update the Homebrew cask after each stable release ([108856b](https://github.com/tvcsantos/kumi/commit/108856b936f3c0ffdc62c2714b895b3ab19f638b))
+
 ## [0.10.1](https://github.com/tvcsantos/kumi/compare/v0.10.0...v0.10.1) - 2026-12-02
 
 ### 📝 Documentation
