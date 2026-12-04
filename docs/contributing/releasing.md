@@ -23,6 +23,7 @@ Versu picks the version from the [Conventional Commits](https://www.conventional
    - Windows: NSIS installer
    - Linux: AppImage and `.deb`
 4. Uploads the installers to the draft and publishes it.
+5. For a stable release, points the [Homebrew cask](#homebrew-cask) at it.
 
 Kumi skips drafts, so it never offers a release whose files aren't all up. Re-running `publish.yml` after a partial failure uploads to the same release instead of failing.
 
@@ -71,7 +72,18 @@ A stable release only carries lines from stable releases, so a requirement set o
 
 ## Homebrew cask
 
-The macOS cask lives in [tvcsantos/homebrew-kumi](https://github.com/tvcsantos/homebrew-kumi) (`Casks/kumi.rb`). It isn't updated by the release workflows yet, so after each stable release bump `version` and both `sha256` values (arm64 and x64 `.dmg`) there. Pre-releases aren't published to the cask.
+The macOS cask lives in [tvcsantos/homebrew-kumi](https://github.com/tvcsantos/homebrew-kumi) (`Casks/kumi.rb`). Once a stable release is published, `publish.yml`'s **Update Homebrew cask** job sets the cask's `version` and both `sha256` values from the arm64 and x64 `.dmg` it just uploaded, and pushes a `build: update version to X.Y.Z` commit to the tap. [`scripts/homebrew-cask.mjs`](https://github.com/tvcsantos/kumi/blob/main/scripts/homebrew-cask.mjs) does the edit. The rest of the cask is edited by hand in the tap.
+
+- Pre-releases aren't published to the cask.
+- A release older than the cask's version (a fix to an older line) leaves the cask alone.
+- Re-running `publish.yml` rebuilds the DMGs, so the job updates the checksums again.
+- If the cask's layout changes so that there isn't exactly one `version`, `arm:` checksum and `intel:` checksum, the job fails without pushing. The release itself is already published by then.
+
+The job needs the `HOMEBREW_TAP_TOKEN` repository secret: a fine-grained personal access token limited to `tvcsantos/homebrew-kumi`, with **Contents: Read and write**. Without it, the job warns and skips. To update the cask by hand, run the script on a checkout of the tap, with the two DMGs in a folder:
+
+```bash
+node scripts/homebrew-cask.mjs ../homebrew-kumi/Casks/kumi.rb 0.10.1 dist
+```
 
 ## Code signing
 

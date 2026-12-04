@@ -15,6 +15,10 @@ name: Publish
 #   Kumi-Update-Platforms: windows            # optional: mac, windows, linux; all when left out
 # Its notes then start with hidden lines listing the requirements still in force: the previous
 # release's lines plus this tag's, pruned. Kumi reads them. See scripts/release-levels.mjs.
+#
+# Once a stable release is published, the homebrew job points the cask in tvcsantos/homebrew-kumi
+# at it (scripts/homebrew-cask.mjs). It needs the HOMEBREW_TAP_TOKEN secret: a fine-grained token
+# with Contents: read and write on that repository only. Without it the job only warns.
 
 on:
   push:
@@ -285,3 +289,60 @@ jobs:
             }
 
             core.info(`Published ${release.html_url}`);
+
+  homebrew:
+    name: Update Homebrew cask
+    needs: release
+    # Pre-releases (vX.Y.Z-rc.N) stay off the cask.
+    if: ${{ !contains(github.ref_name, '-') }}
+    runs-on: ubuntu-latest
+    env:
+      TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+    steps:
+      # Optional like signing: without the token the release still succeeds, with a warning.
+      - name: Check the tap token
+        id: token
+        run: |
+          if [ -z "$TAP_TOKEN" ]; then
+            echo "::warning::HOMEBREW_TAP_TOKEN is not set: the Homebrew cask was not updated."
+            echo "set=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "set=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # For scripts/homebrew-cask.mjs. First, as checkout empties the workspace.
+      - uses: actions/checkout@v7
+        if: steps.token.outputs.set == 'true'
+
+      # The DMGs this run uploaded, so the checksums match the release's files.
+      - uses: actions/download-artifact@v8
+        if: steps.token.outputs.set == 'true'
+        with:
+          name: dist-mac
+          path: dist
+
+      - uses: actions/checkout@v7
+        if: steps.token.outputs.set == 'true'
+        with:
+          repository: tvcsantos/homebrew-kumi
+          token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          path: tap
+
+      - name: Update the cask
+        if: steps.token.outputs.set == 'true'
+        run: node scripts/homebrew-cask.mjs tap/Casks/kumi.rb "${GITHUB_REF_NAME#v}" dist
+
+      - name: Push the cask
+        if: steps.token.outputs.set == 'true'
+        working-directory: tap
+        env:
+          VERSION: ${{ github.ref_name }}
+        run: |
+          if git diff --quiet; then
+            echo "The cask is already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "build: update version to ${VERSION#v}"
+          git push

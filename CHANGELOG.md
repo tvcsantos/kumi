@@ -7,16 +7,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- Next Version Placeholder -->
 
-## [0.11.0](https://github.com/tvcsantos/kumi/compare/v0.10.1...v0.11.0) - 2026-12-03
-
-### ✨ Features
-
-* Rename Cursor to Grok Build (Cursor) ([642fa46](https://github.com/tvcsantos/kumi/commit/642fa46aeb2337a4ed32f7f59e2f1a9a100b561d))
-
-### 📝 Documentation
-
-* Add the changelog for every release before 0.10.1 ([1e46120](https://github.com/tvcsantos/kumi/commit/1e461209ec157f4ad712aa4b42f6e78dbaf66940))
-
 ## [0.10.1](https://github.com/tvcsantos/kumi/compare/v0.10.0...v0.10.1) - 2026-12-02
 
 ### 📝 Documentation
