@@ -80,7 +80,7 @@ async function main([caskPath, version, dist]) {
   console.log(`Cask: ${result.current} → ${version}\n  arm:   ${arm}\n  intel: ${intel}`);
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main(process.argv.slice(2)).catch((error) => {
     console.error(error.message);
     process.exit(1);
