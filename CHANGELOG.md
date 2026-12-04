@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- Next Version Placeholder -->
 
+## [0.11.1](https://github.com/tvcsantos/kumi/compare/v0.11.0...v0.11.1) - 2026-12-04
+
+### 🐛 Bug Fixes
+
+* Let scripts/homebrew-cask.mjs be imported without a script path ([39523a6](https://github.com/tvcsantos/kumi/commit/39523a6020e2e5d359f2be7acf7284eeee4ed898)) (ci)
+
+### 🔁 CI
+
+* Update the Homebrew cask after each stable release ([108856b](https://github.com/tvcsantos/kumi/commit/108856b936f3c0ffdc62c2714b895b3ab19f638b))
+
+### 📦 Chores
+
+* Restore the 0.11.0 version and changelog ([1a8b7c0](https://github.com/tvcsantos/kumi/commit/1a8b7c0ef794f1185b4131354f22ecadba7ee7b8))
+
 ## [0.11.0](https://github.com/tvcsantos/kumi/compare/v0.10.1...v0.11.0) - 2026-12-03
 
 ### ✨ Features
