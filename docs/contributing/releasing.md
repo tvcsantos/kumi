@@ -95,7 +95,7 @@ Signing is optional. Without these repository secrets, the Windows installer is 
 | `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID` | Notarization (needs the macOS certificate too) |
 | `WIN_CSC_LINK`, `WIN_CSC_KEY_PASSWORD` | Windows code signing certificate (`.pfx`, base64) and its password |
 
-To open an ad-hoc signed build after installing it, clear the quarantine flag:
+To open an ad-hoc signed build after installing it, clear the quarantine flag. Users can also allow the app once from **Privacy & Security**, which is what [the installation guide](../guide/installation#disk-image) walks through:
 
 ```bash
 xattr -dr com.apple.quarantine /Applications/Kumi.app

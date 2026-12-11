@@ -61,7 +61,7 @@ The keychain entry Kumi used is gone, for example after moving to a new machine.
 
 ## The macOS app "is damaged and can't be opened"
 
-The build isn't notarized. Installing with [Homebrew](./installation#homebrew) avoids this; for a `.dmg` install, see [Installation](./installation#disk-image).
+The build isn't notarized, so Gatekeeper blocks the first launch. Allow it once with **Open Anyway** under **System Settings → Privacy & Security → Security**. Where macOS offers no such button, clear the quarantine flag instead; installing with [Homebrew](./installation#homebrew) does that for you. Step by step: [Installation → Disk image](./installation#disk-image).
 
 ## Starting fresh
 

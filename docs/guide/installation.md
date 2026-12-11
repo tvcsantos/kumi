@@ -33,8 +33,24 @@ brew upgrade --cask kumi
 
 Open the `.dmg` and drag **Kumi** to **Applications**.
 
-::: warning Unsigned builds
-A build released without an Apple Developer ID certificate is ad-hoc signed. It runs on Apple silicon, but Gatekeeper doesn't trust it and will say the app "is damaged" or "can't be opened". To open it, clear the quarantine flag once after installing (Homebrew does this for you):
+The first time you open Kumi, macOS warns that it can't verify the app, because a build without an Apple Developer ID certificate is ad-hoc signed. Nothing is wrong with your download — you only have to allow the app once:
+
+1. Click **Done** on that warning.
+
+   ![The warning that Apple could not verify Kumi is free of malware, with a Done button](../screenshots/macos-cannot-verify.png){.shot width=386}
+
+2. Open **System Settings**, pick **Privacy & Security** in the list on the left, and scroll down to **Security**. Under *"Kumi" was blocked to protect your Mac*, click **Open Anyway**.
+
+   ![Privacy & Security in System Settings, with the Open Anyway button in the Security section](../screenshots/macos-privacy-security.png){.shot}
+
+3. Click **Open Anyway** again, then **Done**. Kumi opens, and from then on it opens like any other app.
+
+   ![The confirmation asking whether to open Kumi, with an Open Anyway button](../screenshots/macos-open-anyway.png){.shot width=410}
+
+**Open Anyway** is listed only while macOS is still blocking the app. If the **Security** section says nothing about Kumi, open the app again to bring the warning back, then go back to **Privacy & Security**.
+
+::: warning The app "is damaged and can't be opened"
+Some macOS versions word the block that way and offer no way through from System Settings. Clear the quarantine flag once from the **Terminal** app instead (Homebrew does this for you):
 
 ```bash
 xattr -dr com.apple.quarantine /Applications/Kumi.app
