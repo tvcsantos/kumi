@@ -227,11 +227,7 @@ function createHandlers(s: Services): Handlers {
     updateCheck: () => s.updates.check(),
     updateDismiss: async (version) => s.updates.dismiss(z.string().min(1).max(100).parse(version)),
     updateDownload: () => s.updates.download(),
-    updateRestart: async () => {
-      if (s.updates.get().state !== 'ready') throw new Error('No update is ready to install');
-      // Answer the renderer first; quitting closes its window.
-      setImmediate(() => s.updates.restart());
-    },
+    updateRestart: () => s.updates.restart(),
     revealLog: async () => {
       const file = logFile();
       if (!file) throw new Error('Logging is not set up');

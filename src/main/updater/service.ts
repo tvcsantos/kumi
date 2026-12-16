@@ -1,12 +1,15 @@
 // Checks for newer Kumi releases and, where this install can update itself, downloads them in the
 // background. Kumi never restarts on its own: a downloaded update installs when the user quits
-// or clicks "Restart to update", so nothing interrupts an install in progress.
+// or clicks "Restart to update", so nothing interrupts an install in progress. One that needs an
+// administrator's password installs only when the user asks for it.
 //
 // Releases marked important or required (see levels.ts) are acted on even when automatic checks
 // are off, and remembered, so a required update blocks Kumi from startup until it's installed.
 
 import type { InstallKind, Settings, UpdateChannel, UpdateStatus, UpdateUrgency } from '@shared/api';
 import type { Fetch } from '../catalog/http';
+import { log } from '../log';
+import { InstallCancelled } from './admin-install';
 import { checkReleases, RELEASES_URL } from './github';
 import type { Installer } from './installer';
 import { updateCommand } from './install-kind';
@@ -46,6 +49,8 @@ export class UpdateService {
   private status: UpdateStatus;
   private checking: Promise<UpdateStatus> | null = null;
   private downloading: Promise<void> | null = null;
+  /** A restart that's underway, possibly waiting for the user to enter a password. */
+  private restarting: Promise<UpdateStatus> | null = null;
   /** The version that's downloaded and waiting to install. */
   private ready: string | null = null;
   private dismissed: string | null = null;
@@ -116,10 +121,29 @@ export class UpdateService {
     return this.get();
   }
 
-  /** Quits and installs the downloaded update. */
-  restart(): void {
-    if (this.status.state !== 'ready' || !this.opts.installer) throw new Error('No update is ready to install');
-    this.opts.installer.restart();
+  /**
+   * Quits and installs the downloaded update, asking for a password first when it needs one.
+   * When that's cancelled, or fails (which rejects), Kumi stays open and the update stays ready.
+   * Overlapping calls share one prompt.
+   */
+  restart(): Promise<UpdateStatus> {
+    this.restarting ??= this.runRestart().finally(() => (this.restarting = null));
+    return this.restarting;
+  }
+
+  private async runRestart(): Promise<UpdateStatus> {
+    const installer = this.opts.installer;
+    if (this.status.state !== 'ready' || !installer) throw new Error('No update is ready to install');
+    try {
+      await installer.prepareRestart?.();
+    } catch (e) {
+      if (e instanceof InstallCancelled) return this.get();
+      void log('error', 'update', `Couldn't install Kumi ${this.status.latest?.version}`, message(e));
+      throw new Error(`Couldn't install the update: ${message(e)}`);
+    }
+    // Answer the renderer first; quitting closes its window.
+    setImmediate(() => installer.restart());
+    return this.get();
   }
 
   /** Waits for a download in progress. For tests. */
@@ -154,6 +178,7 @@ export class UpdateService {
     this.blockerChecked = true;
     const reason = await this.opts.installer.blocker().catch((e) => message(e));
     if (reason) this.status = { ...this.status, inApp: false, manualReason: reason };
+    else if (await this.opts.installer.needsPassword?.()) this.status = { ...this.status, needsPassword: true };
   }
 
   private urgency(): UpdateUrgency | undefined {
@@ -190,7 +215,7 @@ export class UpdateService {
       await this.remember(markers);
       if (quiet && !this.urgency()) return this.get();
       const newer = !!latest && isNewer(latest.version, this.opts.currentVersion);
-      if (busy() && (!newer || this.status.state === 'downloading' || this.ready === latest!.version)) {
+      if (busy() && (this.restarting || !newer || this.status.state === 'downloading' || this.ready === latest!.version)) {
         this.status = { ...this.status, checkedAt: now(), error: undefined };
       } else if (!newer) {
         this.status = { ...this.status, state: 'up-to-date', latest: latest ?? undefined, checkedAt: now(), error: undefined };

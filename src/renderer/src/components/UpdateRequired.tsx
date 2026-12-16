@@ -9,7 +9,7 @@ import { api, errorMessage } from '../lib/api';
 import { About } from '../pages/About';
 import { AppIcon } from './bits';
 import { Button, Callout, Spinner } from './ui';
-import { CopyCommand, DownloadProgress, open, useCheckForUpdates, useUpdateActions } from './Updates';
+import { CopyCommand, DownloadProgress, open, restartLabel, useCheckForUpdates, useUpdateActions } from './Updates';
 
 function alertError(e: unknown) {
   window.alert(errorMessage(e));
@@ -31,10 +31,13 @@ function NextStep({ status }: { status: UpdateStatus }) {
   if (status.state === 'ready') {
     return (
       <div className="space-y-3">
-        <p>The update is downloaded. Kumi restarts into the new version.</p>
-        <Button variant="primary" icon={<RotateCw className="size-4" />} loading={restart.isPending} onClick={() => restart.mutate()}>
-          Restart to update
-        </Button>
+        <p>The update is downloaded. {status.needsPassword && "Installing it needs an administrator's password. "}Kumi restarts into the new version.</p>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="primary" icon={<RotateCw className="size-4" />} loading={restart.isPending} onClick={() => restart.mutate()}>
+            {restartLabel(status)}
+          </Button>
+          {restart.isError && download(status.latest?.url ?? urgency.url, false)}
+        </div>
       </div>
     );
   }
