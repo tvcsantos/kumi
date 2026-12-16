@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- Next Version Placeholder -->
 
+## [0.13.0](https://github.com/tvcsantos/kumi/compare/v0.12.0...v0.13.0) - 2026-12-16
+
+### ✨ Features
+
+* Install macOS updates with an administrator's password ([0e7f735](https://github.com/tvcsantos/kumi/commit/0e7f735c5da278ecc59a52cf5f24c184cefd354c))
+
+### 📝 Documentation
+
+* Update the install wizard screenshots ([abbbe7d](https://github.com/tvcsantos/kumi/commit/abbbe7dbbf720d49c2e2f48411c2ef077cb97bcd))
+
 ## [0.12.0](https://github.com/tvcsantos/kumi/compare/v0.11.1...v0.12.0) - 2026-12-16
 
 ### ✨ Features
