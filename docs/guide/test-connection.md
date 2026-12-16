@@ -1,6 +1,6 @@
 # Test a connection
 
-**Test connection** checks that a server actually works before you rely on it. It's available in the install wizard (on the configure step and after installing) and on every server in [Installed](./installed).
+**Test connection** checks that a server actually works before you rely on it. It's a step of the [install wizard](./install#_2-test), which you can continue past if it fails, and it's available on every server in [Installed](./installed).
 
 ## What it does
 

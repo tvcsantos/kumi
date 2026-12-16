@@ -108,7 +108,7 @@ Screenshots follow your GitHub theme (light or dark).
 - **Safe edits**: comments, key order and unrelated settings are preserved. Writes are atomic, each file is backed up before every change (one-click restore), and a write is refused if the file changed after the preview or if the edit would touch anything outside the server entry.
 - **Ownership tracking**: Kumi only updates or removes entries it created, unless you confirm.
 - **Installed view**: every server in every app, including ones added by hand. Edit, remove, or add to more apps.
-- **Test connection**: starts the server (or connects to it), runs the MCP handshake, and lists its tools.
+- **Test connection**: starts the server (or connects to it), runs the MCP handshake, and lists its tools. It's a step of every install; if it fails, you can continue anyway.
 - **Secrets**: written into the config by default, or kept in VS Code's secure storage. Values Kumi keeps for later edits are encrypted with the OS keychain.
 
 ## Development

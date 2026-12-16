@@ -200,11 +200,11 @@ Adapters are pure text-in, text-out. `HostEnv` gives them the home folder, platf
    1. **Pick apps**: detected apps first; undetected ones can still be chosen (Kumi creates the file). Compatibility per app, including bridging.
    2. **Pick scope** per app: User, Project (folder picker), or Local for Claude Code.
    3. **Pick a variant** if there are several (for example `npx` vs `docker` vs hosted remote).
-   4. **Configure**: generated form with required/optional fields, secrets masked, defaults, validation, help text. Editable server name with collision detection. **Test connection** is available here.
+   4. **Configure**: generated form with required/optional fields, secrets masked, defaults, validation, help text. Editable server name with collision detection. Then **Test connection** runs as its own step; if it fails, the user can go back, test again or continue anyway.
    5. **Prerequisites check**: is `npx`/`uvx`/`docker` available?
    6. **Review**: per-file **diff preview**, secrets masked, plus "What will run".
    7. **Apply**: back up → write atomically → re-read and validate → record ownership.
-   8. **Result**: per app, a restart hint where needed, and Test connection.
+   8. **Result**: per app, a restart hint where needed, and the test result, with Test again.
 5. **Installed**: every server in every app's config (global scope and known project folders), grouped by name and marked *managed*, *partly managed* or *added manually*. Actions: Test connection, Edit (reopens the wizard prefilled, can add more apps), Remove everywhere, and per entry open config / remove. Project folders can be added or untracked. Backups and restore live in Settings.
 6. **Import / discover**: hand-added servers show up in Installed right away; editing one adopts it. Still to do: explicit "adopt", "copy to other apps" as one action, enable/disable, update.
 

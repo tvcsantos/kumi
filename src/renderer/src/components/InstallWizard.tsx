@@ -37,9 +37,10 @@ export type WizardSource =
     }
   | { kind: 'custom'; spec?: ServerSpec; targets?: InstallTarget[]; edit?: boolean };
 
-type Step = 'configure' | 'targets' | 'review' | 'done';
+type Step = 'configure' | 'test' | 'targets' | 'review' | 'done';
 const STEPS: { id: Step; label: string }[] = [
   { id: 'configure', label: 'Configure' },
+  { id: 'test', label: 'Test' },
   { id: 'targets', label: 'Choose apps' },
   { id: 'review', label: 'Review' },
   { id: 'done', label: 'Done' },
@@ -84,6 +85,9 @@ export function testingLabel(spec: ServerSpec | undefined, firstRun = false): st
   if (spec && spec.transport !== 'stdio') return 'Connecting…';
   return firstRun ? 'Starting the server… (first run may download it)' : 'Starting the server…';
 }
+
+/** What a test depends on: the same settings under another name don't need testing again. */
+const testKey = (spec: ServerSpec) => JSON.stringify({ ...spec, name: undefined });
 
 function ShowLog() {
   return (
@@ -338,7 +342,8 @@ export function InstallWizard({ source, onClose, onViewInstalled }: { source: Wi
   const [plan, setPlan] = useState<InstallPlan | null>(null);
   const [overwrite, setOverwrite] = useState(false);
   const [results, setResults] = useState<ApplyResult[] | null>(null);
-  const [health, setHealth] = useState<HealthResult | null>(null);
+  /** The last test's result, and the settings it was for: it says nothing about a server set up differently. */
+  const [tested, setTested] = useState<{ key: string; result: HealthResult } | null>(null);
 
   const fieldErrors = variant ? validateValues(variant, values) : {};
   const resolved = useMemo((): { spec?: ServerSpec; error?: string } => {
@@ -370,7 +375,24 @@ export function InstallWizard({ source, onClose, onViewInstalled }: { source: Wi
   const isBundle = !!variant?.bundle;
   const bundleInProject = isBundle && selectedTargets.some((t) => t.scope.kind === 'project');
 
-  const test = useMutation({ mutationFn: (s: ServerSpec) => api.healthTest(s, { privateNetwork: registryFlag }), onSuccess: setHealth, onError: (e) => setHealth({ ok: false, tools: [], error: errorMessage(e), durationMs: 0 }) });
+  const specKey = spec ? testKey(spec) : '';
+  const health = tested?.key === specKey ? tested.result : null;
+  const setHealth = (result: HealthResult) => setTested({ key: specKey, result });
+  const test = useMutation({ mutationFn: (s: ServerSpec) => api.healthTest(s, { privateNetwork: registryFlag }) });
+  const runTest = () => {
+    setTested(null);
+    // Callbacks passed to `mutate` only run for the latest call, so a test left running for older settings can't overwrite this one.
+    test.mutate(spec!, {
+      onSuccess: setHealth,
+      onError: (e) => setHealth({ ok: false, tools: [], error: errorMessage(e), durationMs: 0 }),
+    });
+  };
+  /** Opens the test step. A pass, or a test still running, for these same settings is kept; a failure is tried again. */
+  const goToTest = () => {
+    setStep('test');
+    const running = test.isPending && testKey(test.variables) === specKey;
+    if (!running && !health?.ok) runTest();
+  };
 
   const buildRequest = (overwriteForeign: boolean): InstallRequest => {
     const secretKeys = variant?.fields.filter((f) => f.secret).map((f) => f.id) ?? [];
@@ -433,36 +455,47 @@ export function InstallWizard({ source, onClose, onViewInstalled }: { source: Wi
     const blocked = !spec || (Object.keys(fieldErrors).length > 0);
     footer = (
       <>
-        <Button
-          icon={<PlugZap className="size-4" />}
-          disabled={!spec}
-          loading={test.isPending}
-          onClick={() => {
-            setHealth(null);
-            test.mutate(spec!);
-          }}
-        >
-          Test connection
-        </Button>
         <div className="flex-1" />
         <Button variant="ghost" onClick={onClose}>
           Cancel
         </Button>
         <Button
           variant="primary"
+          icon={health?.ok ? undefined : <PlugZap className="size-4" />}
           onClick={() => {
             setShowErrors(true);
-            if (!blocked) setStep('targets');
+            if (!blocked) goToTest();
           }}
         >
-          Continue
+          {health?.ok ? 'Continue' : 'Test connection'}
         </Button>
+      </>
+    );
+  } else if (step === 'test') {
+    footer = (
+      <>
+        <Button variant="ghost" onClick={() => setStep('configure')}>
+          Back
+        </Button>
+        <div className="flex-1" />
+        {health && !health.ok ? (
+          <>
+            <Button onClick={() => setStep('targets')}>Continue anyway</Button>
+            <Button variant="primary" icon={<RotateCcw className="size-4" />} onClick={runTest}>
+              Test again
+            </Button>
+          </>
+        ) : (
+          <Button variant="primary" disabled={!health} onClick={() => setStep('targets')}>
+            Continue
+          </Button>
+        )}
       </>
     );
   } else if (step === 'targets') {
     footer = (
       <>
-        <Button variant="ghost" onClick={() => setStep('configure')}>
+        <Button variant="ghost" onClick={() => setStep('test')}>
           Back
         </Button>
         <div className="flex-1" />
@@ -492,8 +525,8 @@ export function InstallWizard({ source, onClose, onViewInstalled }: { source: Wi
     footer = (
       <>
         {spec && (
-          <Button icon={<PlugZap className="size-4" />} loading={test.isPending} onClick={() => test.mutate(spec)}>
-            Test connection
+          <Button icon={<PlugZap className="size-4" />} loading={test.isPending} onClick={runTest}>
+            Test again
           </Button>
         )}
         <div className="flex-1" />
@@ -529,7 +562,6 @@ export function InstallWizard({ source, onClose, onViewInstalled }: { source: Wi
                           setVariantIdx(i);
                           setValues(initialValues(v));
                           setShowErrors(false);
-                          setHealth(null);
                         }}
                         className={cx(
                           'rounded-xl border p-3 text-left transition disabled:cursor-not-allowed disabled:opacity-50',
@@ -606,7 +638,7 @@ export function InstallWizard({ source, onClose, onViewInstalled }: { source: Wi
           {privateNetwork && (
             <Callout tone="accent" icon={<Network className="size-4" />}>
               Only reachable on {privateNetwork.vpn ?? 'a private network'}
-              {privateNetworkDetail(privateNetwork)}. Testing fails unless you're connected; your apps can use it once you are.
+              {privateNetworkDetail(privateNetwork)}. The test fails unless you're connected, but you can install it anyway; your apps can use it once you are.
             </Callout>
           )}
           {source.kind === 'registry' && variant?.privateRegistry && (
@@ -628,8 +660,21 @@ export function InstallWizard({ source, onClose, onViewInstalled }: { source: Wi
               </pre>
             </details>
           )}
-          {health && <HealthPanel result={health} spec={spec} onResult={setHealth} />}
+        </div>
+      )}
+
+      {step === 'test' && (
+        <div className="space-y-4">
+          <p className="text-sm text-muted">
+            {spec?.transport === 'stdio'
+              ? 'Kumi starts the server once with your settings to check that it works, then stops it.'
+              : 'Kumi connects to the server once with your settings to check that it works.'}
+          </p>
           {test.isPending && <Spinner label={testingLabel(spec, true)} />}
+          {health && <HealthPanel result={health} spec={spec} onResult={setHealth} />}
+          {health && !health.ok && (
+            <p className="text-sm text-muted">Go back to change the settings, or continue anyway: you can install the server now and sort this out later.</p>
+          )}
         </div>
       )}
 

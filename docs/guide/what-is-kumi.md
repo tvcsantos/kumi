@@ -25,7 +25,7 @@ Setting up one server in four apps means four different edits. Kumi does them fo
 
 ## What Kumi doesn't do
 
-- **It doesn't run your servers.** Your apps start and talk to MCP servers as usual. Kumi only writes their configuration. (The one exception is [Test connection](./test-connection), which starts a server briefly when you ask.)
+- **It doesn't run your servers.** Your apps start and talk to MCP servers as usual. Kumi only writes their configuration. (The one exception is [Test connection](./test-connection), which starts a server briefly while you install it, or when you ask.)
 - **It doesn't host a registry.** It reads the official MCP Registry and the registries you add.
 - **It doesn't touch what it doesn't own** without asking. Servers you added by hand are listed, but Kumi asks before changing or removing them. See [How Kumi edits configs](./safe-edits).
 

@@ -7,7 +7,7 @@ An MCP server is a program. When you install one, your AI apps start it with you
 - Check who publishes a server and where its source lives (both are on the detail page) before you install it.
 - Kumi pins the version the registry lists, so a package can't change without you installing an update.
 - **What will run** in the install wizard shows the exact command or URL.
-- [Test connection](./test-connection) runs the server too. Only test servers you trust.
+- [Test connection](./test-connection) runs the server too, and the install wizard does it before you choose apps. Only test servers you trust.
 
 ## Secrets
 

@@ -1,6 +1,6 @@
 # Install a server
 
-Click **Install** on a server's detail page to open the install wizard. It has four steps: **Configure**, **Choose apps**, **Review** and **Done**. Nothing is written until you click **Install** on the review step.
+Click **Install** on a server's detail page to open the install wizard. It has five steps: **Configure**, **Test**, **Choose apps**, **Review** and **Done**. Nothing is written until you click **Install** on the review step.
 
 ## 1. Configure
 
@@ -32,9 +32,18 @@ Fields keep the registry's descriptions, defaults, choices and required flags. S
 
 Open **What will run** to see the exact command or URL that the apps will use, with secrets masked.
 
-You can click **Test connection** at this point to [check that the server starts](./test-connection) before you install it anywhere.
+Click **Test connection** to go on.
 
-## 2. Choose apps
+## 2. Test
+
+Kumi [tests the server](./test-connection) with your settings: it starts a local server, or connects to a hosted one, and lists its tools. This runs the server's code, so check **What will run** first if you aren't sure about it.
+
+- **It works**: click **Continue**. A server that signs in with OAuth shows **Server is up**, which counts as working.
+- **It fails**: Kumi says why. Click **Back** to change the settings, **Test again** to retry, or **Continue anyway** to install it as it is, for example when the server is on a VPN you aren't connected to.
+
+If you come back to this step without changing the settings, Kumi keeps a test that passed and doesn't run it again.
+
+## 3. Choose apps
 
 ![Install wizard: choose apps and scopes](../screenshots/install-targets.png){.shot .light-only}
 ![Install wizard: choose apps and scopes](../screenshots/install-targets-dark.png){.shot .dark-only}
@@ -68,7 +77,7 @@ If the server has secret settings, choose where they go:
 
 The default comes from **Settings → Secrets**. See [Secrets](./secrets).
 
-## 3. Review
+## 4. Review
 
 ![Install wizard: per-file diff preview](../screenshots/install-review.png){.shot .light-only}
 ![Install wizard: per-file diff preview](../screenshots/install-review-dark.png){.shot .dark-only}
@@ -89,9 +98,9 @@ Click **Install** to write the files.
 If a config file changes between the preview and the write (say, an app saved it in the meantime), Kumi refuses to write it and asks you to review again. A preview expires after 30 minutes.
 :::
 
-## 4. Done
+## 5. Done
 
-Kumi lists the result for each app, the backup it took, and anything you need to do next, such as restarting Claude Desktop. From here you can **Test connection** or go to **View installed**.
+Kumi lists the result for each app, the backup it took, and anything you need to do next, such as restarting Claude Desktop. The test's result is shown again; from here you can **Test again** or go to **View installed**.
 
 ## Editing an install
 
