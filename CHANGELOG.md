@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- Next Version Placeholder -->
 
+## [0.12.0](https://github.com/tvcsantos/kumi/compare/v0.11.1...v0.12.0) - 2026-12-16
+
+### ✨ Features
+
+* Make testing the connection a step of the install wizard ([24f2954](https://github.com/tvcsantos/kumi/commit/24f2954b024edbccc6a251c9e181beef9ad6c0fa))
+
+### 📝 Documentation
+
+* Improve install documentation ([eeba2cd](https://github.com/tvcsantos/kumi/commit/eeba2cd231451e3639af268d417b37f55b21d8fa))
+
 ## [0.11.1](https://github.com/tvcsantos/kumi/compare/v0.11.0...v0.11.1) - 2026-12-04
 
 ### 🐛 Bug Fixes
