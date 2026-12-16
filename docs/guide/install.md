@@ -36,6 +36,9 @@ Click **Test connection** to go on.
 
 ## 2. Test
 
+![Install wizard: test step](../screenshots/install-test.png){.shot .light-only}
+![Install wizard: test step](../screenshots/install-test-dark.png){.shot .dark-only}
+
 Kumi [tests the server](./test-connection) with your settings: it starts a local server, or connects to a hosted one, and lists its tools. This runs the server's code, so check **What will run** first if you aren't sure about it.
 
 - **It works**: click **Continue**. A server that signs in with OAuth shows **Server is up**, which counts as working.
