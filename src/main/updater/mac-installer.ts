@@ -7,12 +7,16 @@
 // 4. When Kumi quits, a detached script waits for it to exit, swaps the bundle (keeping the old one
 //    until the new one is in place) and, for "Restart to update", opens the new version.
 //
+// When this account can't write to the app's folder, step 4 is different: the zip is kept, and
+// "Install update" swaps the app with an administrator's password (see admin-install.ts) while Kumi
+// is still open, so a cancelled prompt or a failure leaves it running. Quitting never asks.
+//
 // Files Kumi downloads itself carry no quarantine flag, so Gatekeeper doesn't stop the new version.
 // Integrity rests on HTTPS to GitHub plus the yml's hash: the same trust as the first download.
 
 import { execFile, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { constants, createWriteStream, promises as fs } from 'node:fs';
+import { constants, createReadStream, createWriteStream, promises as fs } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, posix } from 'node:path';
 import { Readable, Transform } from 'node:stream';
@@ -22,6 +26,7 @@ import { load } from 'js-yaml';
 import { z } from 'zod';
 import type { ReleaseInfo, UpdateChannel } from '@shared/api';
 import { networkReason, type Fetch } from '../catalog/http';
+import { ADMIN_SCRIPT, runAsAdmin, type RunAsAdmin } from './admin-install';
 import { releaseFileUrl, type ReleaseFeed } from './github';
 import type { Installer } from './installer';
 
@@ -97,6 +102,37 @@ fi
 exit 0
 `;
 
+/** Opens the app once Kumi exits. Args: pid, app path. */
+const REOPEN_SCRIPT = `
+i=0
+while kill -0 "$1" 2>/dev/null; do
+  i=$((i + 1))
+  [ "$i" -gt 600 ] && exit 1
+  sleep 0.2
+done
+open "$2"
+`;
+
+/** Deletes a folder that may hold an unpacked Kumi. Electron's `fs` sees `app.asar` as a folder, so `fs.rm` fails on it. */
+async function removeTree(dir: string): Promise<void> {
+  await exec('/bin/rm', ['-rf', dir]);
+}
+
+/** Whether `path` holds exactly the release's file. */
+async function matches(path: string, file: ReleaseFile): Promise<boolean> {
+  try {
+    if ((await fs.stat(path)).size !== file.size) return false;
+    const hash = createHash('sha512');
+    await pipeline(createReadStream(path), hash);
+    return hash.digest('base64') === file.sha512;
+  } catch {
+    return false;
+  }
+}
+
+/** A verified update: an unpacked app to swap in on quit, or a zip to install with a password. */
+type Staged = { kind: 'swap'; app: string; dir: string } | { kind: 'password'; zip: string; sha512: string; version: string; installed: boolean };
+
 export interface MacInstallerOptions {
   /** The running `Kumi.app`. */
   appPath: string;
@@ -109,10 +145,14 @@ export interface MacInstallerOptions {
   fetch?: Fetch;
   /** Where downloads are staged. Defaults to the system temp folder. */
   workDir?: string;
+  /** Asks for the password and runs a script as root. Injected so tests don't prompt. */
+  runAsAdmin?: RunAsAdmin;
 }
 
+const isPermission = (code: string | null) => code === 'EACCES' || code === 'EPERM';
+
 export class MacInstaller implements Installer {
-  private staged: { app: string; dir: string } | null = null;
+  private staged: Staged | null = null;
   private swapping = false;
 
   constructor(private readonly opts: MacInstallerOptions) {
@@ -123,15 +163,26 @@ export class MacInstaller implements Installer {
     const { appPath } = this.opts;
     if (!appPath.endsWith('.app')) return "Kumi isn't running from an app bundle.";
     if (appPath.includes('/AppTranslocation/')) return 'macOS is running Kumi from a temporary copy. Move Kumi to your Applications folder to update it from here.';
+    const denied = await this.writeError();
+    if (!denied) return null;
+    if (appPath.startsWith('/Volumes/')) return 'Kumi is running from its disk image. Drag it to your Applications folder to update it from here.';
+    // Missing permission is what an administrator's password gets past; a read-only disk isn't.
+    return isPermission(denied) ? null : `Kumi can't write to ${dirname(appPath)}, so it can't update itself there.`;
+  }
+
+  async needsPassword(): Promise<boolean> {
+    return isPermission(await this.writeError());
+  }
+
+  /** The error code from trying to replace the app as this user, or null when that's allowed. */
+  private async writeError(): Promise<string | null> {
     try {
-      await fs.access(dirname(appPath), constants.W_OK);
-      await fs.access(appPath, constants.W_OK);
-    } catch {
-      return appPath.startsWith('/Volumes/')
-        ? 'Kumi is running from its disk image. Drag it to your Applications folder to update it from here.'
-        : `Kumi can't write to ${dirname(appPath)}, so it can't update itself there.`;
+      await fs.access(dirname(this.opts.appPath), constants.W_OK);
+      await fs.access(this.opts.appPath, constants.W_OK);
+      return null;
+    } catch (e) {
+      return (e as NodeJS.ErrnoException).code ?? 'unknown';
     }
-    return null;
   }
 
   async download(release: ReleaseInfo, _channel: UpdateChannel, onProgress: (fraction: number) => void): Promise<void> {
@@ -144,16 +195,23 @@ export class MacInstaller implements Installer {
     });
     if (!ymlRes.ok) throw new Error(`Couldn't read the release's latest-mac.yml: the server answered ${ymlRes.status}`);
     const file = pickZip(await ymlRes.text(), version, arch);
+    const url = releaseFileUrl(feed, version, file.url);
 
     await this.discard();
-    const dir = await fs.mkdtemp(join(this.opts.workDir ?? tmpdir(), 'kumi-update-'));
+    const needsPassword = await this.needsPassword();
+    const workDir = this.opts.workDir ?? tmpdir();
+    // Until the user installs it, an update that needs a password is found again at every start,
+    // so its zip stays here instead of being downloaded each time.
+    const keepDir = join(workDir, 'kumi-update');
+    const kept = join(keepDir, file.url);
+    const dir = await fs.mkdtemp(join(workDir, 'kumi-update-'));
     try {
       const zip = join(dir, file.url);
-      await downloadVerified(fetchImpl, releaseFileUrl(feed, version, file.url), file, zip, onProgress);
+      if (needsPassword && (await matches(kept, file))) await fs.rename(kept, zip);
+      else await downloadVerified(fetchImpl, url, file, zip, onProgress);
 
       const out = join(dir, 'new');
       await exec('/usr/bin/ditto', ['-x', '-k', zip, out]);
-      await fs.rm(zip);
       const apps = (await fs.readdir(out)).filter((n) => n.endsWith('.app'));
       if (apps.length !== 1) throw new Error('The update zip should hold exactly one app');
       const app = join(out, apps[0]!);
@@ -165,21 +223,51 @@ export class MacInstaller implements Installer {
       const { stdout } = await exec('/usr/bin/plutil', ['-extract', 'CFBundleShortVersionString', 'raw', '-o', '-', join(app, 'Contents/Info.plist')]);
       if (stdout.trim() !== version) throw new Error(`The downloaded app is version ${stdout.trim()}, not ${version}`);
 
+      if (needsPassword) {
+        await fs.rm(keepDir, { recursive: true, force: true });
+        await fs.mkdir(keepDir, { mode: 0o700 });
+        await fs.rename(zip, kept);
+        await removeTree(dir);
+        this.staged = { kind: 'password', zip: kept, sha512: file.sha512, version, installed: false };
+        return;
+      }
+      await fs.rm(zip);
       await fs.writeFile(join(dir, 'swap.sh'), SWAP_SCRIPT, { mode: 0o755 });
-      this.staged = { app, dir };
+      this.staged = { kind: 'swap', app, dir };
     } catch (e) {
-      await fs.rm(dir, { recursive: true, force: true });
+      await removeTree(dir);
       throw e;
     }
   }
 
+  /** Installs an update that needs a password. One that doesn't is swapped in after Kumi quits. */
+  async prepareRestart(): Promise<void> {
+    const staged = this.staged;
+    if (staged?.kind !== 'password' || staged.installed) return;
+    const sha512 = Buffer.from(staged.sha512, 'base64').toString('hex');
+    await (this.opts.runAsAdmin ?? runAsAdmin)(
+      ADMIN_SCRIPT,
+      [staged.zip, sha512, this.opts.appPath],
+      `Kumi needs an administrator's password to install version ${staged.version}.`,
+    );
+    staged.installed = true;
+    await fs.rm(dirname(staged.zip), { recursive: true, force: true }).catch(() => {});
+  }
+
   restart(): void {
+    if (this.staged?.kind === 'password') {
+      if (!this.staged.installed) return;
+      // The new version is already in place. Opened from here, not by the root script, so it runs as this user.
+      spawn('/bin/sh', ['-c', REOPEN_SCRIPT, 'kumi-reopen', String(process.pid), this.opts.appPath], { detached: true, stdio: 'ignore' }).unref();
+      this.opts.quit();
+      return;
+    }
     if (this.swap(true)) this.opts.quit();
   }
 
   /** Starts the script that swaps the app once Kumi has exited. True when an update is on its way in. */
   private swap(relaunch: boolean): boolean {
-    if (!this.staged) return false;
+    if (this.staged?.kind !== 'swap') return false;
     if (this.swapping) return true;
     this.swapping = true;
     const { app, dir } = this.staged;
@@ -190,7 +278,8 @@ export class MacInstaller implements Installer {
 
   private async discard() {
     if (!this.staged || this.swapping) return;
-    await fs.rm(this.staged.dir, { recursive: true, force: true });
+    // A kept zip is replaced once the next one is verified.
+    if (this.staged.kind === 'swap') await removeTree(this.staged.dir);
     this.staged = null;
   }
 }

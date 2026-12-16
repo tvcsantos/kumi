@@ -1,17 +1,22 @@
+import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { promisify } from 'node:util';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ReleaseInfo, UpdateChannel } from '@shared/api';
 import type { Fetch } from '../src/main/catalog/http';
 import { checkReleases, DOWNLOAD_BASE, releaseFeed, releaseFileUrl, RELEASES_URL } from '../src/main/updater/github';
 import { markersIn, mergeMarkers, releasePlatform, urgencyOf, type UpdateMarker } from '../src/main/updater/levels';
+import { ADMIN_SCRIPT, adminCommand, adminError, InstallCancelled, type RunAsAdmin } from '../src/main/updater/admin-install';
 import type { Installer } from '../src/main/updater/installer';
 import { bundlePath, downloadVerified, MacInstaller, pickZip } from '../src/main/updater/mac-installer';
 import { BREW_UPGRADE, CASKROOMS, detectInstallKind } from '../src/main/updater/install-kind';
 import { CHECK_INTERVAL_MS, UpdateService, type MarkerStore } from '../src/main/updater/service';
 import { compareVersions, isNewer, parseVersion } from '../src/main/updater/version';
+
+const exec = promisify(execFile);
 
 const rel = (tag: string, extra: { draft?: boolean; prerelease?: boolean; body?: string } = {}) => ({
   tag_name: tag,
@@ -395,6 +400,15 @@ releaseDate: '2026-11-12T14:20:09.149Z'
       dir = await fs.mkdtemp(join(tmpdir(), 'kumi-apps-'));
       await fs.mkdir(join(dir, 'Kumi.app'));
       expect(await installer(join(dir, 'Kumi.app')).blocker()).toBeNull();
+      expect(await installer(join(dir, 'Kumi.app')).needsPassword()).toBe(false);
+    });
+
+    it.skipIf(process.getuid?.() === 0)('needs a password where this account has no permission', async () => {
+      dir = await fs.mkdtemp(join(tmpdir(), 'kumi-apps-'));
+      await fs.mkdir(join(dir, 'Kumi.app'));
+      await fs.chmod(dir, 0o555);
+      expect(await installer(join(dir, 'Kumi.app')).blocker()).toBeNull();
+      expect(await installer(join(dir, 'Kumi.app')).needsPassword()).toBe(true);
     });
 
     it('explains why it cannot update in place', async () => {
@@ -402,11 +416,147 @@ releaseDate: '2026-11-12T14:20:09.149Z'
       expect(await installer('/private/var/folders/x/AppTranslocation/ABC/d/Kumi.app').blocker()).toMatch(/temporary copy/);
       expect(await installer('/usr/local/bin/kumi').blocker()).toMatch(/app bundle/);
       expect(await installer('/Volumes/Kumi 0.1.5/Kumi.app').blocker()).toMatch(/disk image/);
-      if (process.getuid?.() !== 0) {
-        await fs.mkdir(join(dir, 'Kumi.app'));
-        await fs.chmod(dir, 0o555);
-        expect(await installer(join(dir, 'Kumi.app')).blocker()).toMatch(/can't write to/);
+      expect(await installer(join(dir, 'Missing.app')).blocker()).toMatch(/can't write to/);
+    });
+  });
+
+  describe('administrator prompt', () => {
+    it('quotes every argument and drops the environment', () => {
+      expect(adminCommand('echo "$1"', ["/Apps/It's $(me)/Kumi.app"])).toBe(
+        `'/usr/bin/env' '-i' 'PATH=/usr/bin:/bin:/usr/sbin:/sbin' '/bin/sh' '-c' 'echo "$1"' 'kumi-update' '/Apps/It'\\''s $(me)/Kumi.app'`,
+      );
+    });
+
+    it('tells a cancelled prompt from a failure', () => {
+      expect(adminError('35:120: execution error: O utilizador cancelou. (-128)\n')).toBeInstanceOf(InstallCancelled);
+      const failed = adminError("35:120: execution error: Couldn't unpack the update (1)\n");
+      expect(failed).not.toBeInstanceOf(InstallCancelled);
+      expect(failed.message).toBe("Couldn't unpack the update");
+      expect(adminError('').message).toMatch(/didn't run/);
+    });
+  });
+
+  // The real script and downloads, minus root: the test gives the "administrator" write access instead.
+  describe.skipIf(process.platform !== 'darwin' || process.getuid?.() === 0)('installing with a password', () => {
+    let dir: string;
+    const apps = () => join(dir, 'Applications');
+    const dest = () => join(apps(), 'Kumi.app');
+    const work = () => join(dir, 'work');
+    const versionOf = async (app: string) => (await exec('/usr/bin/plutil', ['-extract', 'CFBundleShortVersionString', 'raw', '-o', '-', join(app, 'Contents/Info.plist')])).stdout.trim();
+
+    async function makeApp(path: string, version: string) {
+      await fs.mkdir(join(path, 'Contents/MacOS'), { recursive: true });
+      await fs.copyFile('/usr/bin/true', join(path, 'Contents/MacOS/Kumi'));
+      await fs.writeFile(
+        join(path, 'Contents/Info.plist'),
+        `<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleExecutable</key><string>Kumi</string><key>CFBundleIdentifier</key><string>test.kumi</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleShortVersionString</key><string>${version}</string></dict></plist>`,
+      );
+      await exec('/usr/bin/codesign', ['--force', '--sign', '-', path]);
+    }
+
+    const asAdmin: RunAsAdmin = async (script, args) => {
+      await fs.chmod(apps(), 0o755);
+      try {
+        await exec('/bin/sh', ['-c', adminCommand(script, args)]);
+      } catch (e) {
+        throw adminError((e as { stderr: string }).stderr);
+      } finally {
+        await fs.chmod(apps(), 0o555);
       }
+    };
+
+    async function setup(runAsAdmin: RunAsAdmin = asAdmin) {
+      dir = await fs.mkdtemp(join(tmpdir(), 'kumi-admin-'));
+      await fs.mkdir(work());
+      await makeApp(dest(), '0.1.0');
+      await fs.chmod(apps(), 0o555);
+      await makeApp(join(dir, 'new/Kumi.app'), '0.2.0');
+      const zip = join(dir, 'Kumi-0.2.0-arm64.zip');
+      await exec('/usr/bin/ditto', ['-c', '-k', '--keepParent', join(dir, 'new/Kumi.app'), zip]);
+      const bytes = await fs.readFile(zip);
+      const yml = `version: 0.2.0\nfiles:\n  - url: Kumi-0.2.0-arm64.zip\n    sha512: ${createHash('sha512').update(bytes).digest('base64')}\n    size: ${bytes.length}\n`;
+      const requests: string[] = [];
+      const fetch = (async (url: string | URL) => {
+        requests.push(String(url).split('/').at(-1)!);
+        return new Response(String(url).endsWith('.yml') ? yml : new Uint8Array(bytes));
+      }) as Fetch;
+      const quit = vi.fn();
+      const onQuit: (() => void)[] = [];
+      const make = () => new MacInstaller({ appPath: dest(), arch: 'arm64', feed: releaseFeed({}), quit, onQuit: (cb) => onQuit.push(cb), fetch, workDir: work(), runAsAdmin });
+      return { make, requests, quit, onQuit };
+    }
+    const release: ReleaseInfo = { version: '0.2.0', url: 'https://x', prerelease: false };
+    const kept = () => join(work(), 'kumi-update/Kumi-0.2.0-arm64.zip');
+
+    afterEach(async () => {
+      await fs.chmod(apps(), 0o755).catch(() => {});
+      await fs.rm(dir, { recursive: true, force: true });
+    });
+
+    it('swaps the app and leaves nothing behind', async () => {
+      const { make } = await setup();
+      const inst = make();
+      await inst.download(release, 'stable', () => {});
+      expect(await versionOf(dest())).toBe('0.1.0');
+      await inst.prepareRestart();
+      expect(await versionOf(dest())).toBe('0.2.0');
+      await exec('/usr/bin/codesign', ['--verify', '--deep', '--strict', dest()]);
+      expect(await fs.readdir(apps())).toEqual(['Kumi.app']);
+      expect(await fs.readdir(work())).toEqual([]);
+    });
+
+    it('keeps the current app when the prompt is cancelled, and can ask again', async () => {
+      let cancel = true;
+      const { make, quit, onQuit } = await setup(async (...a) => {
+        if (cancel) throw new InstallCancelled();
+        await asAdmin(...a);
+      });
+      const inst = make();
+      await inst.download(release, 'stable', () => {});
+      await expect(inst.prepareRestart()).rejects.toBeInstanceOf(InstallCancelled);
+      // Neither quitting nor a stray restart installs it.
+      onQuit.forEach((cb) => cb());
+      inst.restart();
+      expect(quit).not.toHaveBeenCalled();
+      expect(await versionOf(dest())).toBe('0.1.0');
+      cancel = false;
+      await inst.prepareRestart();
+      expect(await versionOf(dest())).toBe('0.2.0');
+    });
+
+    it('refuses a download that changed after it was checked', async () => {
+      const { make } = await setup();
+      const inst = make();
+      await inst.download(release, 'stable', () => {});
+      await fs.appendFile(kept(), 'x');
+      await expect(inst.prepareRestart()).rejects.toThrow(/was changed after Kumi checked it/);
+      expect(await versionOf(dest())).toBe('0.1.0');
+      expect(await fs.readdir(apps())).toEqual(['Kumi.app']);
+    });
+
+    it('puts the current app back when the new one cannot take its place', async () => {
+      // The second move is the one that brings in the new app.
+      const { make } = await setup((script, args, prompt) => {
+        const broken = script.replace('if ! /bin/mv "$1" "$dest"', 'if ! /usr/bin/false');
+        expect(broken).not.toBe(ADMIN_SCRIPT);
+        return asAdmin(broken, args, prompt);
+      });
+      const inst = make();
+      await inst.download(release, 'stable', () => {});
+      await expect(inst.prepareRestart()).rejects.toThrow(/Couldn't move the new app into place/);
+      expect(await versionOf(dest())).toBe('0.1.0');
+      expect(await fs.readdir(apps())).toEqual(['Kumi.app']);
+    });
+
+    it('downloads once, unless the kept copy is damaged', async () => {
+      const { make, requests } = await setup();
+      const zips = () => requests.filter((r) => r.endsWith('.zip')).length;
+      await make().download(release, 'stable', () => {});
+      await make().download(release, 'stable', () => {});
+      expect(zips()).toBe(1);
+      await fs.appendFile(kept(), 'x');
+      await make().download(release, 'stable', () => {});
+      expect(zips()).toBe(2);
     });
   });
 });
@@ -424,6 +574,14 @@ describe('UpdateService with an installer', () => {
       this.downloads.push(release.version);
       onProgress(0.5);
       if (this.fail) throw new Error(this.fail);
+    }
+    password = false;
+    async needsPassword() {
+      return this.password;
+    }
+    prepare = async () => {};
+    prepareRestart() {
+      return this.prepare();
     }
     restart() {
       this.restarts++;
@@ -453,8 +611,43 @@ describe('UpdateService with an installer', () => {
     expect((await s.check()).state).toBe('ready');
     expect(inst.downloads).toEqual(['0.2.0']);
 
-    s.restart();
-    expect(inst.restarts).toBe(1);
+    await s.restart();
+    await vi.waitFor(() => expect(inst.restarts).toBe(1));
+  });
+
+  it('stays open when the password prompt is cancelled or the install fails', async () => {
+    const inst = new FakeInstaller();
+    inst.password = true;
+    const s = service(inst, () => ['v0.2.0']);
+    await s.check();
+    expect(await s.settled()).toMatchObject({ state: 'ready', inApp: true, needsPassword: true });
+
+    inst.prepare = async () => Promise.reject(new InstallCancelled());
+    expect(await s.restart()).toMatchObject({ state: 'ready', error: undefined });
+    inst.prepare = async () => Promise.reject(new Error('disk full'));
+    await expect(s.restart()).rejects.toThrow("Couldn't install the update: disk full");
+    await new Promise((r) => setImmediate(r));
+    expect(inst.restarts).toBe(0);
+    expect(s.get().state).toBe('ready');
+  });
+
+  it('asks once, and leaves the download alone while the prompt is open', async () => {
+    const inst = new FakeInstaller();
+    let tags = ['v0.2.0'];
+    const s = service(inst, () => tags);
+    await s.check();
+    await s.settled();
+    let answer = () => {};
+    const prompt = vi.fn(() => new Promise<void>((r) => (answer = r)));
+    inst.prepare = prompt;
+    const both = [s.restart(), s.restart()];
+    tags = ['v0.2.1', 'v0.2.0'];
+    expect(await s.check()).toMatchObject({ state: 'ready', latest: { version: '0.2.0' } });
+    expect(inst.downloads).toEqual(['0.2.0']);
+    answer();
+    await Promise.all(both);
+    expect(prompt).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(inst.restarts).toBe(1));
   });
 
   it('downloads again when an even newer release comes out', async () => {
@@ -475,7 +668,7 @@ describe('UpdateService with an installer', () => {
     const s = service(inst, () => ['v0.2.0']);
     await s.check();
     expect(await s.settled()).toMatchObject({ state: 'available', inApp: true, error: "Couldn't download the update: checksum mismatch" });
-    expect(() => s.restart()).toThrow(/No update is ready/);
+    await expect(s.restart()).rejects.toThrow(/No update is ready/);
 
     inst.fail = null;
     await s.download();

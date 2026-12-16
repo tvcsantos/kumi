@@ -33,7 +33,7 @@ export function useUpdateActions() {
   return {
     dismiss: useMutation({ mutationFn: api.updateDismiss, onSuccess: set }),
     retry: useMutation({ mutationFn: api.updateDownload, onSuccess: set }),
-    restart: useMutation({ mutationFn: api.updateRestart, onError: (e) => window.alert(errorMessage(e)) }),
+    restart: useMutation({ mutationFn: api.updateRestart, onSuccess: set, onError: (e) => window.alert(errorMessage(e)) }),
   };
 }
 
@@ -61,6 +61,15 @@ export function CopyCommand({ command }: { command: string }) {
   );
 }
 
+/** With a password, nothing happens on quit, so the button is what installs it. */
+export function restartLabel(status: UpdateStatus) {
+  return status.needsPassword ? 'Install update' : 'Restart to update';
+}
+
+function readyText(status: UpdateStatus) {
+  return status.needsPassword ? "is ready. Installing it needs an administrator's password." : 'is ready. It installs when you quit Kumi.';
+}
+
 /** What the user can do about an update: restart into it, retry a failed download, or get it themselves. */
 export function UpdateActions({ status }: { status: UpdateStatus }) {
   const { retry, restart } = useUpdateActions();
@@ -68,9 +77,16 @@ export function UpdateActions({ status }: { status: UpdateStatus }) {
 
   if (status.state === 'ready') {
     return (
-      <Button size="sm" variant="primary" icon={<RotateCw className="size-3.5" />} loading={restart.isPending} onClick={() => restart.mutate()}>
-        Restart to update
-      </Button>
+      <>
+        <Button size="sm" variant="primary" icon={<RotateCw className="size-3.5" />} loading={restart.isPending} onClick={() => restart.mutate()}>
+          {restartLabel(status)}
+        </Button>
+        {restart.isError && (
+          <Button size="sm" icon={<Download className="size-3.5" />} onClick={() => open(latest.url)}>
+            Download
+          </Button>
+        )}
+      </>
     );
   }
   if (status.command) {
@@ -104,7 +120,7 @@ export function UpdateActions({ status }: { status: UpdateStatus }) {
 
 function bannerText(status: UpdateStatus): React.ReactNode {
   const name = <span className="font-medium">Kumi {status.latest!.version}</span>;
-  if (status.state === 'ready') return <>{name} is ready. It installs when you quit Kumi.</>;
+  if (status.state === 'ready') return <>{name} {readyText(status)}</>;
   if (status.state === 'downloading') return <>{name} is downloading…</>;
   if (status.inApp) return <>{name} is available, but it couldn't be downloaded.</>;
   if (status.command) return <>{name} is available. Update it with Homebrew:</>;
@@ -179,7 +195,11 @@ export function UpdateCard() {
       line = <DownloadProgress status={status} />;
       break;
     case 'ready':
-      line = <span>{version} is ready. It installs when you quit Kumi.</span>;
+      line = (
+        <span>
+          {version} {readyText(status)}
+        </span>
+      );
       break;
     case 'available':
       line = <span>{version} is available.</span>;

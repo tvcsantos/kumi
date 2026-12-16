@@ -33,6 +33,8 @@ brew upgrade --cask kumi
 
 Open the `.dmg` and drag **Kumi** to **Applications**.
 
+If macOS asks for a password to do that, it asks again for each [update](./settings#updates). To avoid it, drag Kumi to the **Applications** folder inside your home folder (create it if it isn't there).
+
 The first time you open Kumi, macOS warns that it can't verify the app, because a build without an Apple Developer ID certificate is ad-hoc signed. Nothing is wrong with your download — you only have to allow the app once:
 
 1. Click **Done** on that warning.

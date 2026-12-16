@@ -80,6 +80,8 @@ export interface UpdateStatus {
   installKind: InstallKind;
   /** Kumi downloads and installs updates itself; otherwise the user gets a link or `command`. */
   inApp: boolean;
+  /** Installing asks for an administrator's password, so a `ready` update waits for the user instead of installing on quit. */
+  needsPassword?: boolean;
   /** Why this install can't update itself, when the reason is worth telling the user. */
   manualReason?: string;
   /** A shell command that updates this install, when a package manager owns it. */
@@ -157,8 +159,11 @@ export interface KumiApi {
   updateDismiss(version: string): Promise<UpdateStatus>;
   /** Downloads the latest release again after a failed download. */
   updateDownload(): Promise<UpdateStatus>;
-  /** Quits, installs the downloaded update and starts the new version. */
-  updateRestart(): Promise<void>;
+  /**
+   * Quits, installs the downloaded update and starts the new version, asking for a password first when
+   * it `needsPassword`. Resolves without quitting when the user cancels that prompt.
+   */
+  updateRestart(): Promise<UpdateStatus>;
   /** Shows Kumi's log file in the file manager (or its folder, before anything was logged). */
   revealLog(): Promise<void>;
   copyText(text: string): Promise<void>;
