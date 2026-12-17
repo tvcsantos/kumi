@@ -181,9 +181,12 @@ jobs:
             core.info(`Update levels:\n${lines}`);
 
             const { data: release } = await github.rest.repos.getRelease({ ...repo, release_id: created.id });
+            // Restate the tag: without it, GitHub can leave the draft as untagged-…, and
+            // publish.yml looks for the draft by its tag.
             await github.rest.repos.updateRelease({
               ...repo,
               release_id: created.id,
+              tag_name: created.tag,
               body: release.body ? `${lines}\n\n${release.body}` : lines,
             });
 
