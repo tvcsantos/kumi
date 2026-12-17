@@ -239,7 +239,11 @@ jobs:
               { ...repo, per_page: 30 }
             );
 
-            let release = releases.find((r) => r.tag_name === tag);
+            // A draft can lose its tag when it's edited (GitHub shows untagged-…). Its name still
+            // tells; publishing a second release instead would drop the notes and update levels.
+            let release =
+              releases.find((r) => r.tag_name === tag) ??
+              releases.find((r) => r.draft && r.tag_name.startsWith('untagged-') && r.name === `Kumi ${version}`);
 
             if (release) {
               core.info(`Found ${release.draft ? 'draft ' : ''}release ${release.name}`);
@@ -284,7 +288,7 @@ jobs:
 
             if (release.draft) {
               ({ data: release } = await github.rest.repos.updateRelease(
-                { ...repo, release_id: release.id, draft: false }
+                { ...repo, release_id: release.id, tag_name: tag, draft: false }
               ));
             }
 
