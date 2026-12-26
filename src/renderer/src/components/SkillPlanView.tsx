@@ -209,9 +209,8 @@ function Removal({ place, confirmed, onConfirm }: { place: PlannedSkillRemoval; 
  * @param answered Places that need no box to tick, as the dialog asks about them in another way.
  */
 export function PlanReview({ plan, answered = [], confirmed, onConfirm }: { plan: SkillPlan; answered?: string[]; confirmed: string[]; onConfirm: (paths: string[]) => void }) {
-  const { isDetected, nameOf, names } = useAppNames();
+  const { isDetected, nameOf } = useAppNames();
   const now = plan.reach.filter((r) => isDetected(r.clientId));
-  const later = plan.reach.filter((r) => !isDetected(r.clientId));
   const loses = plan.loses.filter((r) => isDetected(r.clientId));
   const chips = (reach: SkillReach[]) => (
     <div className="flex flex-wrap gap-2">
@@ -245,7 +244,6 @@ export function PlanReview({ plan, answered = [], confirmed, onConfirm }: { plan
       <section>
         <h3 className="mb-2 text-sm font-semibold">Apps that will see it</h3>
         {now.length ? chips(now) : <p className="text-sm text-muted">None that Kumi found on this computer.</p>}
-        {later.length > 0 && <p className="mt-2 text-xs text-muted">Not found on this computer, but would see it too: {names(later).join(', ')}.</p>}
       </section>
       {loses.length > 0 && (
         <section>
