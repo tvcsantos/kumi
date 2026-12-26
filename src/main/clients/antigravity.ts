@@ -3,7 +3,7 @@ import type { ServerSpec } from '@shared/types';
 import { anyExists, commonEntry, createJsonAdapter, requireProjectDir } from './common';
 import type { HostEnv } from './types';
 
-function geminiDir(env: HostEnv): string {
+export function geminiDir(env: HostEnv): string {
   return join(env.home, '.gemini');
 }
 

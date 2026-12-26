@@ -1,8 +1,8 @@
-# Registries
+# MCP registries
 
 A registry is where Kumi finds servers. Kumi ships with the [Official MCP Registry](https://registry.modelcontextprotocol.io), and you can add your own: a company registry, a private catalog, or a JSON file on disk.
 
-Manage them in **Settings → Registries**, or on the [first-run screen](./first-run).
+Manage them in **Settings → MCP registries**, or on the [first-run screen](./first-run).
 
 ## Kinds of registry
 

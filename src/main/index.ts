@@ -12,6 +12,11 @@ import { cleanupBundles, registerIpc, type Services } from './ipc';
 import { initLog, log } from './log';
 import { createSafeStorageBox } from './secrets/secrets';
 import { SettingsStore } from './settings';
+import { SkillBackupService } from './skills/backups';
+import { SkillCatalog } from './skills/catalog';
+import { SkillRepositories } from './skills/fetch';
+import { SkillService } from './skills/service';
+import { SkillSourceStore } from './skills/sources';
 import { BackupService } from './state/backups';
 import { StateStore } from './state/store';
 import { trustSystemCertificates } from './tls';
@@ -101,6 +106,15 @@ async function startServices(): Promise<Services> {
   });
   // Bundles downloaded for an install that never happened, or left behind by an older Kumi.
   void cleanupBundles({ installer, bundles });
+  const skillSources = new SkillSourceStore(dataDir);
+  const repositories = new SkillRepositories({ dataDir });
+  const skillCatalog = new SkillCatalog(skillSources, repositories);
+  const skills = new SkillService(env, state, skillSources, repositories, new SkillBackupService(dataDir));
+  // Old versions of repositories, and those of sources that were removed.
+  void skillSources
+    .list()
+    .then((list) => repositories.cleanup(list.map((source) => source.id)))
+    .catch((e: Error) => log('warn', 'skills', `Clean-up failed: ${e.message}`));
   const installKind = detectInstallKind({
     platform: process.platform,
     isPackaged: app.isPackaged,
@@ -123,7 +137,7 @@ async function startServices(): Promise<Services> {
   });
   await updates.load();
   updates.start();
-  return { env, dataDir, catalog, installer, bundles, state, backups, settings, updates };
+  return { env, dataDir, catalog, installer, bundles, state, backups, settings, updates, skillSources, skillCatalog, skills };
 }
 
 app.whenReady().then(async () => {

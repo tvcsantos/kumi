@@ -1,6 +1,6 @@
 # Manage installed servers
 
-**Installed** lists every MCP server configured in your apps, including the ones you added by hand.
+**Installed** lists every MCP server configured in your apps, including the ones you added by hand. Switch to **Skills** at the top right for the [skills](./skills#manage-installed-skills) in your apps; the number in the sidebar counts both.
 
 ![Installed servers across all apps](../screenshots/installed.png){.shot .light-only}
 ![Installed servers across all apps](../screenshots/installed-dark.png){.shot .dark-only}

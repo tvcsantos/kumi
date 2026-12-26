@@ -1,6 +1,8 @@
 # Discover servers
 
-**Discover** is where you find servers. It searches every registry that's turned on, all at once.
+**Discover** is where you find MCP servers and [skills](./skills). Switch between them at the top right. This page is about servers.
+
+Kumi searches every registry that's turned on, all at once.
 
 ![Discover: featured servers, with filters for each registry](../screenshots/discover.png){.shot .light-only}
 ![Discover: featured servers, with filters for each registry](../screenshots/discover-dark.png){.shot .dark-only}
@@ -57,4 +59,4 @@ Click **Install** to start the [install wizard](./install).
 
 ## Offline
 
-Registry responses are cached on disk for ten minutes. To fetch one again sooner, use **Refresh** in **Settings → Registries** ([more](./registries#refreshing-a-registry)). If a registry can't be reached, Kumi falls back to the last copy it has, so you can keep browsing offline.
+Registry responses are cached on disk for ten minutes. To fetch one again sooner, use **Refresh** in **Settings → MCP registries** ([more](./registries#refreshing-a-registry)). If a registry can't be reached, Kumi falls back to the last copy it has, so you can keep browsing offline.

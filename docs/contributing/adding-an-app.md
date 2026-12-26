@@ -67,7 +67,30 @@ export const ADAPTERS: ClientAdapter[] = [/* … */, acmeCli];
 
 Add a short label and color for the app's badge in `src/renderer/src/components/bits.tsx`. If it has a project-level file, add it to the list in the **Project folders** section of `src/renderer/src/pages/Installed.tsx`.
 
-## 5. Test it
+## 5. Add its skills folders
+
+If the app reads [Agent Skills](../guide/skills), find out from its documentation:
+
+- Whether it reads the shared folder, `~/.agents/skills`, and `.agents/skills` in a project.
+- Its own skills folder, globally and in a project, and any variable that moves it.
+- Which other apps' folders it reads. Many read `.claude/skills`.
+- Whether any of that only holds for part of the app, or once a project is trusted.
+
+Then add a row to `SKILL_APPS` in `src/main/skills/apps.ts`:
+
+```ts
+'acme-cli': {
+  // Its own folder first, then the others it reads.
+  user: app((env) => join(userDir(env), 'skills'), [sharedUser]),
+  project: app(inProject('.acme'), [sharedProject]),
+},
+```
+
+Pass `undefined` instead of its own folder if it only reads the shared one. If it doesn't read the shared folder, add `{ withShared: 'link' }` or `{ withShared: 'copy' }`, so *All compatible apps* reaches it too. Leave the app out if it doesn't support skills. The wizard, the reach and the installed list all follow from the table.
+
+Add the row's folders to `tests/skill-apps.test.ts`, and try it with a real skill: install it, and check the app lists it.
+
+## 6. Test it
 
 The shared suite in `tests/adapters.test.ts` runs every adapter in `ADAPTERS` through round-trips, bridging and Windows wrapping, so your adapter is covered as soon as it's registered.
 
@@ -81,6 +104,6 @@ Then add golden tests with a real-world config in `tests/fixtures/configs/`:
 npm test
 ```
 
-## 6. Document it
+## 7. Document it
 
-Add the app to the README table and to [Supported apps](../reference/apps), with an example of what Kumi writes.
+Add the app to the README table and to [Supported apps](../reference/apps), with an example of what Kumi writes. If it reads skills, add it to the [skills folders](../reference/apps#skills-folders) too.

@@ -2,7 +2,7 @@ import { join } from 'node:path';
 import { anyExists, commonEntry, createJsonAdapter, requireProjectDir } from './common';
 import type { HostEnv } from './types';
 
-function agentDir(env: HostEnv): string {
+export function agentDir(env: HostEnv): string {
   return env.vars.PI_CODING_AGENT_DIR ?? join(env.home, '.pi', 'agent');
 }
 

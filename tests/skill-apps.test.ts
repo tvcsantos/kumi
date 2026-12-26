@@ -1,0 +1,185 @@
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import type { SkillAvailability, SkillScope } from '@shared/skill';
+import { CLIENT_IDS, type ClientId } from '@shared/types';
+import { mergeSamePlace, placementsFor, reachOf, SKILL_APP_IDS, skillFolders, whyNotAlone } from '../src/main/skills/apps';
+import type { HostEnv } from '../src/main/clients/types';
+
+const home = join('/', 'home', 'me');
+const projectDir = join('/', 'work', 'app');
+const user: SkillScope = { kind: 'user' };
+const project: SkillScope = { kind: 'project', projectDir };
+const all: SkillAvailability = { kind: 'all' };
+const only = (...apps: ClientId[]): SkillAvailability => ({ kind: 'only', apps });
+
+const makeEnv = (over: Partial<HostEnv> = {}): HostEnv => ({
+  home,
+  platform: 'darwin',
+  appData: join(home, 'AppData', 'Roaming'),
+  localAppData: join(home, 'AppData', 'Local'),
+  xdgConfig: join(home, '.config'),
+  vars: {},
+  which: async () => null,
+  exists: async () => false,
+  ...over,
+});
+const env = makeEnv();
+
+const shared = join(home, '.agents', 'skills');
+const claude = join(home, '.claude', 'skills');
+const reachIds = (folders: string[], scope: SkillScope) => reachOf(env, folders, scope).map((r) => r.clientId);
+
+/** Own folder per app, relative to the home or project folder. Missing: it only reads the shared folder. */
+const OWN: Partial<Record<ClientId, { user?: string[]; project?: string[] }>> = {
+  'claude-code': { user: ['.claude'], project: ['.claude'] },
+  vscode: { user: ['.copilot'], project: ['.github'] },
+  cursor: { user: ['.cursor'], project: ['.cursor'] },
+  codex: {},
+  'copilot-cli': { user: ['.copilot'], project: ['.github'] },
+  opencode: { user: ['.config', 'opencode'], project: ['.opencode'] },
+  pi: { user: ['.pi', 'agent'], project: ['.pi'] },
+  junie: { user: ['.junie'], project: ['.junie'] },
+  zed: {},
+  cline: { user: ['.cline'], project: ['.cline'] },
+  hermes: { user: ['.hermes'], project: ['.hermes'] },
+  antigravity: { user: ['.gemini', 'config'] },
+};
+
+describe('supported apps', () => {
+  it('covers every app except the two that manage skills themselves', () => {
+    const unsupported: ClientId[] = ['claude-desktop', 'jetbrains-air'];
+    expect([...SKILL_APP_IDS].sort()).toEqual(CLIENT_IDS.filter((id) => !unsupported.includes(id)).sort());
+    expect(Object.keys(OWN).sort()).toEqual([...SKILL_APP_IDS].sort());
+    for (const id of unsupported) {
+      expect(whyNotAlone(id, 'user')).toMatch(/can't install skills/);
+      expect(() => placementsFor(env, only(id), user, [])).toThrow(/can't install skills/);
+    }
+  });
+});
+
+describe('only these apps', () => {
+  for (const scope of [user, project]) {
+    const root = scope.kind === 'user' ? home : projectDir;
+    it.each(SKILL_APP_IDS)(`${scope.kind} scope: %s gets a copy in its own folder, or a reason why not`, (id) => {
+      const own = OWN[id]![scope.kind];
+      if (!own) {
+        expect(whyNotAlone(id, scope.kind)).toMatch(/only reads the shared folder.*"All compatible apps"/);
+        expect(() => placementsFor(env, only(id), scope, [])).toThrow(/only reads the shared folder/);
+        return;
+      }
+      expect(whyNotAlone(id, scope.kind)).toBeNull();
+      const folder = join(root, ...own, 'skills');
+      expect(placementsFor(env, only(id), scope, [])).toEqual([{ folder, mode: 'copy', for: [id] }]);
+      // The app itself always sees it, whatever part of the project it needs to trust.
+      expect(reachIds([folder], scope)).toContain(id);
+    });
+  }
+
+  it('makes one copy for apps that share a folder', () => {
+    expect(placementsFor(env, only('vscode', 'pi', 'copilot-cli', 'pi'), user, [])).toEqual([
+      { folder: join(home, '.copilot', 'skills'), mode: 'copy', for: ['vscode', 'copilot-cli'] },
+      { folder: join(home, '.pi', 'agent', 'skills'), mode: 'copy', for: ['pi'] },
+    ]);
+  });
+
+  it('needs an app', () => {
+    expect(() => placementsFor(env, only(), user, [])).toThrow('Pick at least one app.');
+  });
+
+  it('says who else sees a skill meant for Claude Code', () => {
+    expect(reachOf(env, [claude], user)).toEqual([{ clientId: 'claude-code' }, { clientId: 'vscode', only: 'Local mode' }, { clientId: 'cursor' }, { clientId: 'opencode' }]);
+    expect(reachIds([join(projectDir, '.claude', 'skills')], project)).toEqual(['claude-code', 'vscode', 'cursor', 'copilot-cli', 'opencode', 'cline']);
+  });
+
+  it('says VS Code and Copilot CLI come together', () => {
+    expect(reachIds([join(home, '.copilot', 'skills')], user)).toEqual(['vscode', 'copilot-cli']);
+  });
+});
+
+describe('all compatible apps', () => {
+  it("adds a link for Claude Code and a copy for Hermes, which don't read the shared folder", () => {
+    expect(placementsFor(env, all, user, [...CLIENT_IDS])).toEqual([
+      { folder: shared, mode: 'copy', for: 'shared' },
+      { folder: claude, mode: 'link', for: ['claude-code'] },
+      { folder: join(home, '.hermes', 'skills'), mode: 'copy', for: ['hermes'] },
+    ]);
+  });
+
+  it('only copies in a project', () => {
+    expect(placementsFor(env, all, project, [...CLIENT_IDS])).toEqual([
+      { folder: join(projectDir, '.agents', 'skills'), mode: 'copy', for: 'shared' },
+      { folder: join(projectDir, '.claude', 'skills'), mode: 'copy', for: ['claude-code'] },
+    ]);
+  });
+
+  it("adds nothing for apps that aren't there", () => {
+    expect(placementsFor(env, all, user, ['codex', 'zed'])).toEqual([{ folder: shared, mode: 'copy', for: 'shared' }]);
+  });
+
+  it.each([user, project])('reaches every supported app when all are detected (%j)', (scope) => {
+    const folders = placementsFor(env, all, scope, [...CLIENT_IDS]).map((p) => p.folder);
+    const reach = reachOf(env, folders, scope);
+    expect(reach.map((r) => r.clientId)).toEqual(SKILL_APP_IDS);
+    // Only trust is left to the user; no app sees it in just one of its parts.
+    for (const r of reach) expect([undefined, 'once you trust the project']).toContain(r.only);
+  });
+
+  it('says what the shared folder alone reaches', () => {
+    const reach = reachOf(env, [shared], user);
+    expect(reach).toContainEqual({ clientId: 'antigravity' });
+    expect(reach.map((r) => r.clientId)).not.toContain('claude-code');
+    expect(reach.map((r) => r.clientId)).not.toContain('hermes');
+  });
+});
+
+describe('folders', () => {
+  it('follows the variables that move them', () => {
+    const at = (name: string) => join('/', 'moved', name);
+    const moved = makeEnv({
+      xdgConfig: at('xdg'),
+      vars: { CLAUDE_CONFIG_DIR: at('claude'), HERMES_HOME: at('hermes'), PI_CODING_AGENT_DIR: at('pi'), CLINE_DIR: at('cline') },
+    });
+    const folderOf = (id: ClientId) => placementsFor(moved, only(id), user, [])[0].folder;
+    expect(folderOf('claude-code')).toBe(join(at('claude'), 'skills'));
+    expect(folderOf('hermes')).toBe(join(at('hermes'), 'skills'));
+    expect(folderOf('pi')).toBe(join(at('pi'), 'skills'));
+    expect(folderOf('cline')).toBe(join(at('cline'), 'skills'));
+    expect(folderOf('opencode')).toBe(join(at('xdg'), 'opencode', 'skills'));
+    // Other apps look for Claude Code's skills in the usual place, so they don't see the moved ones.
+    expect(reachOf(moved, [join(at('claude'), 'skills')], user)).toEqual([{ clientId: 'claude-code' }]);
+  });
+
+  it("uses Hermes' folder on Windows", () => {
+    const win = makeEnv({ platform: 'win32' });
+    expect(placementsFor(win, only('hermes'), user, [])[0].folder).toBe(join(win.localAppData, 'hermes', 'skills'));
+  });
+
+  it('lists each folder once, the shared one first', () => {
+    const folders = skillFolders(env, user);
+    expect(folders[0]).toBe(shared);
+    expect(new Set(folders).size).toBe(folders.length);
+    expect(folders).toContain(claude);
+    expect(skillFolders(env, project).every((f) => f.startsWith(projectDir))).toBe(true);
+  });
+});
+
+describe('skills folders that are the same place', () => {
+  const real = (p: string) => (p === claude ? shared : p);
+
+  it('keeps one copy, not a link to itself', () => {
+    const placements = placementsFor(env, all, user, ['claude-code']);
+    expect(mergeSamePlace(placements, real)).toEqual([{ folder: shared, mode: 'copy', for: 'shared' }]);
+    expect(mergeSamePlace(placements, (p) => p)).toEqual(placements);
+  });
+
+  it('joins the apps of two folders that are one', () => {
+    const pi = join(home, '.pi', 'agent', 'skills');
+    expect(mergeSamePlace(placementsFor(env, only('claude-code', 'pi'), user, []), (p) => (p === pi ? claude : p))).toEqual([
+      { folder: claude, mode: 'copy', for: ['claude-code', 'pi'] },
+    ]);
+  });
+
+  it('counts everyone who reads the real folder', () => {
+    expect(reachOf(env, [claude], user, real).map((r) => r.clientId)).toEqual(expect.arrayContaining(['claude-code', 'codex', 'zed']));
+  });
+});

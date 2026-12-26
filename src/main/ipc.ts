@@ -19,6 +19,11 @@ import type { InstallService } from './install/service';
 import { log } from './log';
 import { checkRuntimes } from './runtime/detect';
 import type { SettingsStore } from './settings';
+import { userSkillsFolder } from './skills/apps';
+import type { SkillCatalog } from './skills/catalog';
+import * as skillInput from './skills/input';
+import type { SkillService } from './skills/service';
+import type { SkillSourceStore } from './skills/sources';
 import type { BackupService } from './state/backups';
 import type { StateStore } from './state/store';
 import type { UpdateService } from './updater/service';
@@ -96,6 +101,9 @@ export interface Services {
   backups: BackupService;
   settings: SettingsStore;
   updates: UpdateService;
+  skillSources: SkillSourceStore;
+  skillCatalog: SkillCatalog;
+  skills: SkillService;
 }
 
 type Handlers = { [K in keyof KumiApi]: (...args: unknown[]) => ReturnType<KumiApi[K]> };
@@ -165,6 +173,7 @@ function createHandlers(s: Services): Handlers {
             supportsSecureSecrets: a.supportsSecureSecrets,
             detected: await a.detect(s.env),
             userConfigPath: a.scopes.includes('user') ? a.configPath(s.env, { kind: 'user' }) : '',
+            userSkillsFolder: userSkillsFolder(s.env, a.id),
           }),
         ),
       ),
@@ -194,6 +203,20 @@ function createHandlers(s: Services): Handlers {
       void cleanupBundles(s);
       return info;
     },
+    skillSourcesList: () => s.skillSources.list(),
+    skillSourcesAdd: (location) => s.skillCatalog.addSource(skillInput.sourceLocation.parse(location)),
+    skillSourcesRemove: (id) => s.skillCatalog.removeSource(skillInput.sourceId.parse(id)),
+    skillSourcesRefresh: (id) => s.skillCatalog.refresh(skillInput.sourceId.parse(id)),
+    skillsSearch: (q, id) => s.skillCatalog.search(skillInput.searchText.parse(q), skillInput.sourceId.optional().parse(id)),
+    skillsGet: (id, path) => s.skillCatalog.get(skillInput.sourceId.parse(id), skillInput.skillPath.parse(path)),
+    skillsFile: (id, commit, path, file) =>
+      s.skillCatalog.file(skillInput.sourceId.parse(id), skillInput.commit.parse(commit), skillInput.skillPath.parse(path), skillInput.skillFile.parse(file)),
+    skillTargets: (kind) => s.skills.targets(skillInput.scopeKind.parse(kind)),
+    skillPlan: (request) => s.skills.plan(skillInput.installRequest.parse(request)),
+    skillApply: (id, confirmed) => s.skills.apply(skillInput.planId.parse(id), skillInput.confirmedPaths.parse(confirmed)),
+    skillsInstalled: () => s.skills.installed(),
+    skillRemove: (request) => s.skills.remove(skillInput.removeRequest.parse(request)),
+    skillReveal: async (id, location) => shell.showItemInFolder(await s.skills.pathOf(skillInput.installedId.parse(id), skillInput.installedId.parse(location))),
     projectsAdd: (dir) => s.state.addProject(absPath.parse(dir)),
     projectsRemove: (dir) => s.state.removeProject(absPath.parse(dir)),
     healthTest: async (spec, opts) => {

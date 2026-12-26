@@ -1,7 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useSyncExternalStore } from 'react';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import type { RegistryInfo } from '@shared/registry';
-import type { InstalledEntry, RuntimeStatus } from '@shared/types';
+import type { InstalledSkill, SkillReach } from '@shared/skill';
+import type { ClientId, InstalledEntry, RuntimeStatus } from '@shared/types';
 import { api } from './api';
 
 const RUNTIMES_KEY = ['runtimes'];
@@ -39,12 +40,62 @@ export function useInstalled() {
   return useQuery({ queryKey: ['installed'], queryFn: api.installedList, staleTime: 5_000 });
 }
 
+/** Servers in the apps' configs, counting one that's in several apps once. */
+export function useServerCount(): number {
+  return new Set(useInstalled().data?.entries.map((e) => e.name)).size;
+}
+
 export function useSettings() {
   return useQuery({ queryKey: ['settings'], queryFn: api.settingsGet });
 }
 
 export function useRegistries() {
   return useQuery({ queryKey: ['registries'], queryFn: api.registriesList });
+}
+
+export function useSkillSources() {
+  return useQuery({ queryKey: ['skill-sources'], queryFn: api.skillSourcesList });
+}
+
+/** Skills matching a search, in one source or all of them. Kumi downloads sources it hasn't checked for ten minutes. */
+export function useSkillSearch(query: string, sourceId?: string) {
+  return useQuery({ queryKey: ['skills', 'search', query, sourceId ?? null], queryFn: () => api.skillsSearch(query, sourceId), placeholderData: keepPreviousData });
+}
+
+/** Loads sources and their skills again, after one was added, refreshed or removed. */
+export function useRefreshSkills() {
+  const queryClient = useQueryClient();
+  return useCallback(() => {
+    for (const key of ['skill-sources', 'skills']) void queryClient.invalidateQueries({ queryKey: [key] });
+  }, [queryClient]);
+}
+
+export function useInstalledSkills() {
+  return useQuery({ queryKey: ['skills-installed'], queryFn: api.skillsInstalled, staleTime: 5_000 });
+}
+
+/** Names of the apps on this computer that see a skill, with when they do if that's not always. */
+export function useAppNames() {
+  const clients = useQuery({ queryKey: ['clients'], queryFn: api.clientsList });
+  const nameOf = (id: ClientId) => clients.data?.find((c) => c.id === id)?.displayName ?? id;
+  const isDetected = (id: ClientId) => !!clients.data?.find((c) => c.id === id)?.detected;
+  const names = (reach: SkillReach[]) => reach.map((r) => nameOf(r.clientId) + (r.only ? ` (${r.only})` : ''));
+  return { clients, nameOf, isDetected, names };
+}
+
+/** Where Kumi installed a skill. By repository, as a source that was removed and added again has another id. */
+export function useInstalledCopies(repo: string, path: string): InstalledSkill[] {
+  const { data } = useInstalledSkills();
+  return data?.skills.filter((s) => s.record?.source.repo.toLowerCase() === repo.toLowerCase() && s.record.source.path === path) ?? [];
+}
+
+export function useDebounced<T>(value: T, ms: number): T {
+  const [v, setV] = useState(value);
+  useEffect(() => {
+    const t = setTimeout(() => setV(value), ms);
+    return () => clearTimeout(t);
+  }, [value, ms]);
+  return v;
 }
 
 /** Looks up a registry's display info; undefined while loading or when it was removed. */

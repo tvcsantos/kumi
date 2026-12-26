@@ -1,16 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, CircleDashed, FileCode, FileJson, FolderSearch, Globe, History, Lock, Monitor, Moon, Network, Pencil, Plus, RefreshCw, Sun, Trash2 } from 'lucide-react';
+import { CheckCircle2, CircleDashed, FileCode, FileJson, FolderGit2, FolderSearch, Globe, History, Lock, Monitor, Moon, Network, Pencil, Plus, RefreshCw, Sun, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { BUILT_IN_PATTERNS, hostOf, matchHost, normalizePattern, patternError, SINGLE_LABEL_RULE } from '@shared/private-network';
 import type { RegistryInfo } from '@shared/registry';
+import type { SkillSource } from '@shared/skill';
 import type { Settings as SettingsData, ThemeSetting, UpdateChannel } from '@shared/api';
 import type { SecretsMode } from '@shared/types';
 import { ClientMark } from '../components/bits';
 import { RegistryDialog } from '../components/RegistryDialog';
+import { AddSkillSource } from '../components/AddSkillSource';
 import { useCheckForUpdates } from '../components/Updates';
-import { Badge, Button, cx, Input, PageHeader, Select, Spinner } from '../components/ui';
+import { Badge, Button, Input, PageHeader, Segmented, Select, Spinner } from '../components/ui';
 import { api, errorMessage } from '../lib/api';
-import { useRecheckRuntimes, useRecheckRuntimesOnFocus, useRegistries, useRuntimes } from '../lib/hooks';
+import { useRecheckRuntimes, useRecheckRuntimesOnFocus, useRefreshSkills, useRegistries, useRuntimes, useSkillSearch, useSkillSources } from '../lib/hooks';
 
 function Section({ title, description, action, children }: { title: string; description?: string; action?: React.ReactNode; children: React.ReactNode }) {
   return (
@@ -45,7 +47,7 @@ function Registries() {
   const reloadError = reload.error && `${registries.data?.find((r) => r.id === reload.variables)?.name ?? 'Registry'}: ${errorMessage(reload.error)}`;
 
   return (
-    <Section title="Registries" description="Where Kumi looks for MCP servers. Discover searches every registry that's turned on.">
+    <Section title="MCP registries" description="Where Kumi looks for MCP servers. Discover searches every registry that's turned on.">
       {registries.isLoading && <Spinner />}
       <ul className="divide-y divide-line">
         {registries.data?.map((r) => (
@@ -120,6 +122,82 @@ function Registries() {
       {(toggle.error || remove.error) && <p className="mt-2 text-xs text-danger">{errorMessage(toggle.error ?? remove.error)}</p>}
       {reloadError && <p className="mt-2 text-xs text-danger">{reloadError}</p>}
       {dialog && <RegistryDialog registry={dialog.registry} onClose={() => setDialog(null)} />}
+    </Section>
+  );
+}
+
+/** Which part of the repository a source covers. */
+const sourcePart = (s: SkillSource) => [s.ref ? `from ${s.ref}` : 'from the default branch', s.path && `only the folder ${s.path}`].filter(Boolean).join(', ');
+
+function SkillSources() {
+  const sources = useSkillSources();
+  const found = useSkillSearch('');
+  const refresh = useRefreshSkills();
+  const reload = useMutation({ mutationFn: api.skillSourcesRefresh, onSuccess: refresh });
+  const remove = useMutation({ mutationFn: api.skillSourcesRemove, onSuccess: refresh });
+  /** What's known about a source's skills, or what went wrong. */
+  const status = (s: SkillSource) => {
+    if (reload.isPending && reload.variables === s.id) return 'Getting the latest version…';
+    if (!found.data) return found.isError ? null : 'Looking for skills…';
+    const skills = found.data.skills.filter((k) => k.sourceId === s.id);
+    // Not in the results yet, right after it was added.
+    if (!skills.length) return found.isFetching ? 'Looking for skills…' : 'No skills';
+    return `${skills.length === 1 ? '1 skill' : `${skills.length} skills`} · version ${skills[0].commit.slice(0, 7)}`;
+  };
+
+  return (
+    <Section title="Skill sources" description="GitHub repositories where Kumi looks for skills: folders of instructions, and sometimes scripts, that agents load when they need them.">
+      {sources.isLoading && <Spinner />}
+      {sources.data?.length === 0 && <p className="text-sm text-muted">No sources yet. Add a repository to see its skills.</p>}
+      <ul className="divide-y divide-line">
+        {sources.data?.map((s) => {
+          const problem = found.data?.problems.find((p) => p.sourceId === s.id);
+          const error = reload.error && reload.variables === s.id ? errorMessage(reload.error) : problem?.message;
+          return (
+            <li key={s.id} className="flex items-center gap-3 py-2.5">
+              <FolderGit2 className="size-4 shrink-0 text-muted" />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <span className="truncate font-medium">{s.repo}</span>
+                  {(!problem || problem.outdated) && <span className="shrink-0 text-xs text-muted">{status(s)}</span>}
+                  {problem?.outdated && <Badge tone="warn">may be out of date</Badge>}
+                </div>
+                <div className="truncate text-[11px] text-muted" title={sourcePart(s)}>
+                  {sourcePart(s)}
+                </div>
+                {error && <p className="mt-0.5 text-xs text-danger">{error}</p>}
+              </div>
+              <Button
+                size="sm"
+                variant="ghost"
+                icon={<RefreshCw className="size-3.5" />}
+                title="Get the latest version now"
+                loading={reload.isPending && reload.variables === s.id}
+                disabled={reload.isPending}
+                onClick={() => reload.mutate(s.id)}
+              >
+                Refresh
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                icon={<Trash2 className="size-3.5" />}
+                loading={remove.isPending && remove.variables === s.id}
+                onClick={() => window.confirm(`Remove "${s.repo}" from your sources? Skills you installed from it stay installed, but Kumi can't update them until you add it again.`) && remove.mutate(s.id)}
+              >
+                Remove
+              </Button>
+            </li>
+          );
+        })}
+      </ul>
+      <div className="mt-3">
+        <AddSkillSource />
+      </div>
+      {(remove.error || found.error) && <p className="mt-2 text-xs text-danger">{errorMessage(remove.error ?? found.error)}</p>}
+      <p className="mt-2 text-xs text-muted">
+        A link can also point to a branch or a folder. Skills tell an agent what to do and can include scripts it may run, so add only repositories you trust.
+      </p>
     </Section>
   );
 }
@@ -238,30 +316,6 @@ const THEMES: { value: ThemeSetting; label: string; icon: React.ReactNode }[] = 
   { value: 'dark', label: 'Dark', icon: <Moon className="size-4" /> },
 ];
 
-/** A segmented control: one button per theme, the current one raised. */
-function ThemePicker({ value, onChange }: { value: ThemeSetting; onChange: (theme: ThemeSetting) => void }) {
-  return (
-    <div role="radiogroup" aria-label="Theme" className="inline-flex gap-1 rounded-xl border border-line bg-sunken p-1">
-      {THEMES.map((t) => (
-        <button
-          key={t.value}
-          type="button"
-          role="radio"
-          aria-checked={value === t.value}
-          onClick={() => onChange(t.value)}
-          className={cx(
-            'inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-colors',
-            value === t.value ? 'bg-panel text-ink shadow-sm ring-1 ring-line' : 'text-muted hover:text-ink',
-          )}
-        >
-          {t.icon}
-          {t.label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 export function Settings() {
   const queryClient = useQueryClient();
   const settings = useQuery({ queryKey: ['settings'], queryFn: api.settingsGet });
@@ -292,10 +346,12 @@ export function Settings() {
       <PageHeader title="Settings" />
 
       <Section title="Appearance" description="System follows your computer's light or dark mode.">
-        <ThemePicker value={settings.data?.theme ?? 'system'} onChange={(theme) => save.mutate({ theme })} />
+        <Segmented label="Theme" options={THEMES} value={settings.data?.theme ?? 'system'} onChange={(theme) => save.mutate({ theme })} />
       </Section>
 
       <Registries />
+
+      <SkillSources />
 
       <PrivateNetworks settings={settings.data} save={(patch) => save.mutate(patch)} />
 
@@ -334,7 +390,7 @@ export function Settings() {
         </Select>
       </Section>
 
-      <Section title="Apps" description="Where each app keeps its MCP configuration on this machine.">
+      <Section title="Apps" description="Where each app keeps its MCP configuration and its skills on this machine.">
         {clients.isLoading && <Spinner />}
         <ul className="divide-y divide-line">
           {clients.data?.map((c) => (
@@ -342,8 +398,15 @@ export function Settings() {
               <ClientMark id={c.id} />
               <span className="w-44 font-medium">{c.displayName}</span>
               {c.detected ? <Badge tone="ok">detected</Badge> : <Badge>not detected</Badge>}
-              <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-muted" title={c.userConfigPath}>
-                {c.userConfigPath}
+              <span className="min-w-0 flex-1 font-mono text-[11px] text-muted">
+                <span className="block truncate" title={c.userConfigPath}>
+                  {c.userConfigPath}
+                </span>
+                {c.userSkillsFolder && (
+                  <span className="block truncate" title={`Skills: ${c.userSkillsFolder}`}>
+                    {c.userSkillsFolder}
+                  </span>
+                )}
               </span>
               <Button size="sm" variant="ghost" icon={<FileCode className="size-3.5" />} onClick={() => api.openConfig(c.userConfigPath).catch((e) => window.alert(errorMessage(e)))}>
                 Open

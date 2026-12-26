@@ -43,7 +43,7 @@ Every path Kumi uses comes from `HOME`, the variables above, and `KUMI_DATA_DIR`
 ```
 src/shared/      types, registry schema, variant → ServerSpec resolution (used by both processes)
 src/main/        Electron main: app adapters, config I/O (JSON/JSONC/TOML/YAML), install planner,
-                 registry clients (API and static file), backups, state, health check, IPC
+                 registry clients (API and static file), skills, backups, state, health check, IPC
 src/preload/     the narrow `window.kumi` bridge
 src/renderer/    React UI
 tests/           Vitest suites with real-world config and registry fixtures
@@ -63,6 +63,7 @@ Tests live in `tests/` and run in Node, without Electron:
 | `install-service.test.ts` | Plan, apply, uninstall and backups on a temporary home, including a file changing between plan and apply. |
 | `catalog.test.ts` | Registry clients, merged search, registry storage and headers. |
 | `variants.test.ts` | `server.json` → form fields → `ServerSpec`. |
+| `skill*.test.ts` | Reading `SKILL.md`, which app reads which folder, downloading repositories, and installing, listing and removing skills on a temporary home. |
 
 Fixtures in `tests/fixtures/` are real-world config samples. They're compared byte for byte, so `.gitattributes` keeps them LF on every platform.
 

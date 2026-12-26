@@ -1,15 +1,17 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, ChevronDown, ChevronRight, FileCode, FolderPlus, Layers, Pencil, PlugZap, Plus, RefreshCw, Trash2, X } from 'lucide-react';
-import { useState } from 'react';
+import { AlertTriangle, BookOpen, ChevronDown, ChevronRight, FileCode, Layers, Pencil, PlugZap, Plus, RefreshCw, Server, Trash2, X } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
 import type { HealthResult, InstalledEntry, InstallTarget, ServerSpec } from '@shared/types';
 import { registryOfSpec } from '@shared/package-registry';
 import { privateNetworkFor } from '@shared/private-network';
-import { ClientMark, PrivateNetworkBadge, PrivateRegistryBadge, scopeLabel } from '../components/bits';
+import { ClientMark, ClientMarks, PrivateNetworkBadge, PrivateRegistryBadge, scopeLabel } from '../components/bits';
 import { HealthPanel, testingLabel, type WizardSource } from '../components/InstallWizard';
-import { Badge, Button, Callout, Empty, PageHeader, Spinner } from '../components/ui';
+import { ProjectFolders } from '../components/ProjectFolders';
+import { Badge, Button, Callout, Empty, PageHeader, Segmented, Spinner } from '../components/ui';
 import { api, errorMessage } from '../lib/api';
 import { OFFICIAL_REGISTRY_ID } from '@shared/registry';
-import { useInstalled, useRegistries, useSettings } from '../lib/hooks';
+import { useInstalled, useInstalledSkills, useRegistries, useServerCount, useSettings } from '../lib/hooks';
+import { InstalledSkills } from './InstalledSkills';
 
 interface Group {
   name: string;
@@ -90,7 +92,7 @@ function GroupRow({ group, onEdit }: { group: Group; onEdit: (source: WizardSour
     <div className="rounded-2xl border border-line bg-panel">
       <div className="flex items-center gap-3 px-4 py-3">
         <button type="button" onClick={() => setOpen((o) => !o)} className="flex min-w-0 flex-1 items-center gap-3 text-left" aria-expanded={open}>
-          {open ? <ChevronDown className="size-4 text-muted" /> : <ChevronRight className="size-4 text-muted" />}
+          {open ? <ChevronDown className="size-4 shrink-0 text-muted" /> : <ChevronRight className="size-4 shrink-0 text-muted" />}
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <span className="font-mono font-semibold">{group.name}</span>
@@ -104,11 +106,7 @@ function GroupRow({ group, onEdit }: { group: Group; onEdit: (source: WizardSour
             </div>
           </div>
         </button>
-        <div className="flex shrink-0 -space-x-1">
-          {[...new Set(group.entries.map((e) => e.clientId))].map((id) => (
-            <ClientMark key={id} id={id} />
-          ))}
-        </div>
+        <ClientMarks ids={[...new Set(group.entries.map((e) => e.clientId))]} />
         <div className="flex shrink-0 gap-1">
           <Button size="sm" variant="ghost" icon={<PlugZap className="size-3.5" />} loading={test.isPending} onClick={() => test.mutate()} title="Test connection">
             Test
@@ -174,36 +172,25 @@ function GroupRow({ group, onEdit }: { group: Group; onEdit: (source: WizardSour
   );
 }
 
-export function Installed({ onEdit, onAddCustom }: { onEdit: (source: WizardSource) => void; onAddCustom: () => void }) {
-  const queryClient = useQueryClient();
+function InstalledServers({ onEdit, onAddCustom, sides }: { onEdit: (source: WizardSource) => void; onAddCustom: () => void; sides: ReactNode }) {
   const installed = useInstalled();
   const groups = groupEntries(installed.data?.entries ?? []);
-
-  const addProject = useMutation({
-    mutationFn: async () => {
-      const dir = await api.pickDirectory();
-      if (dir) await api.projectsAdd(dir);
-    },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['installed'] }),
-  });
-  const removeProject = useMutation({
-    mutationFn: (dir: string) => api.projectsRemove(dir),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['installed'] }),
-  });
 
   return (
     <div>
       <PageHeader
         title="Installed"
-        subtitle="Every MCP server configured in your apps, including ones you added by hand."
+        subtitle="Every MCP server in your apps, including ones you added by hand."
         actions={
           <>
-            <Button icon={<RefreshCw className="size-4" />} loading={installed.isFetching} onClick={() => installed.refetch()}>
-              Refresh
+            <Button icon={<RefreshCw className="size-4" />} loading={installed.isFetching} onClick={() => installed.refetch()} title="Refresh">
+              <span className="max-lg:sr-only">Refresh</span>
             </Button>
             <Button variant="primary" icon={<Plus className="size-4" />} onClick={onAddCustom}>
-              Custom server
+              Custom MCP server
             </Button>
+            {/* Last, so it's in the same place on both sides. */}
+            {sides}
           </>
         }
       />
@@ -227,7 +214,7 @@ export function Installed({ onEdit, onAddCustom }: { onEdit: (source: WizardSour
         <Spinner label="Reading app configs…" />
       ) : groups.length === 0 ? (
         <Empty icon={<Layers className="size-8" />} title="No MCP servers yet">
-          Install one from Discover, or add a custom server.
+          Install one from Discover, or add a custom MCP server.
         </Empty>
       ) : (
         <div className="space-y-2">
@@ -237,30 +224,38 @@ export function Installed({ onEdit, onAddCustom }: { onEdit: (source: WizardSour
         </div>
       )}
 
-      <section className="mt-10">
-        <div className="mb-2 flex items-center justify-between gap-4">
-          <div>
-            <h2 className="text-sm font-semibold">Project folders</h2>
-            <p className="text-xs text-muted">Kumi also reads project-level configs (.mcp.json, .vscode/mcp.json, .cursor/mcp.json, opencode.json, .pi/mcp.json, .junie/mcp/mcp.json, .zed/settings.json, .agents/mcp_config.json) in these folders.</p>
-          </div>
-          <Button size="sm" icon={<FolderPlus className="size-3.5" />} onClick={() => addProject.mutate()} className="shrink-0">
-            Add folder
-          </Button>
-        </div>
-        {installed.data?.projects.length ? (
-          <ul className="divide-y divide-line rounded-xl border border-line bg-panel">
-            {installed.data.projects.map((p) => (
-              <li key={p} className="flex items-center justify-between px-3 py-2 font-mono text-xs">
-                {p}
-                <Button size="sm" variant="ghost" icon={<X className="size-3.5" />} onClick={() => removeProject.mutate(p)} aria-label={`Stop tracking ${p}`} />
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-xs text-muted">No project folders yet.</p>
-        )}
-        {addProject.error && <p className="mt-2 text-xs text-danger">{errorMessage(addProject.error)}</p>}
-      </section>
+      <ProjectFolders>
+        Kumi also reads project-level configs (.mcp.json, .vscode/mcp.json, .cursor/mcp.json, opencode.json, .pi/mcp.json, .junie/mcp/mcp.json, .zed/settings.json, .agents/mcp_config.json) in these folders.
+      </ProjectFolders>
     </div>
   );
+}
+
+export type InstalledSide = 'servers' | 'skills';
+
+export function Installed({
+  side,
+  onSide,
+  onEdit,
+  onAddCustom,
+}: {
+  side: InstalledSide;
+  onSide: (side: InstalledSide) => void;
+  onEdit: (source: WizardSource) => void;
+  onAddCustom: () => void;
+}) {
+  const servers = useServerCount();
+  const skills = useInstalledSkills().data?.skills.length;
+  const sides = (
+    <Segmented
+      label="What to show"
+      value={side}
+      onChange={onSide}
+      options={[
+        { value: 'servers', label: 'MCP servers', icon: <Server className="size-4 max-lg:hidden" />, count: servers },
+        { value: 'skills', label: 'Skills', icon: <BookOpen className="size-4 max-lg:hidden" />, count: skills },
+      ]}
+    />
+  );
+  return side === 'servers' ? <InstalledServers onEdit={onEdit} onAddCustom={onAddCustom} sides={sides} /> : <InstalledSkills sides={sides} />;
 }

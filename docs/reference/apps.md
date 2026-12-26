@@ -44,6 +44,49 @@ The examples install [Context7](https://context7.com) two ways: as a local npm p
 
 **via `mcp-remote`** means the app can't connect to that kind of server from its config file, so Kumi runs [`mcp-remote`](https://www.npmjs.com/package/mcp-remote), a stdio bridge, in its place. Headers are passed through environment variables named `MCP_HEADER_<NAME>`, which `mcp-remote` expands itself, so values with spaces need no quoting. The bridge needs Node.js.
 
+## Skills folders
+
+Kumi installs [skills](../guide/skills) into twelve of these apps: all but Claude Desktop and Air in JetBrains IDEs. *All compatible apps* uses the shared folder, plus an extra link or copy for the apps that need one. *Only these apps* uses each app's own folder.
+
+### Global
+
+| App | Shared folder | Its own folder | Also reads |
+|---|:-:|---|---|
+| Claude Code | – | `~/.claude/skills` | |
+| VS Code (Copilot) | ✅ | `~/.copilot/skills` | `~/.claude/skills` (Local mode) |
+| Grok Build (Cursor) | ✅ | `~/.cursor/skills` | `~/.claude/skills` |
+| OpenAI Codex | ✅ | – | |
+| GitHub Copilot CLI | ✅ | `~/.copilot/skills` | |
+| OpenCode | ✅ | `~/.config/opencode/skills` | `~/.claude/skills` |
+| Pi | ✅ | `~/.pi/agent/skills` | |
+| Junie | ✅ | `~/.junie/skills` | |
+| Zed | ✅ | – | |
+| Cline | ✅ | `~/.cline/skills` | |
+| Hermes Agent | – | `~/.hermes/skills` | |
+| Antigravity | ✅ | `~/.gemini/config/skills` | |
+
+The shared folder is `~/.agents/skills`. *All compatible apps* also gives Claude Code a link to it, and Hermes Agent a copy, if Kumi detects them. On Windows, the link is a directory junction, which doesn't need administrator rights; if Kumi can't make a link, it makes a copy. Some own folders follow an [environment variable](./environment#app-config-locations).
+
+### Project
+
+| App | Shared folder | Its own folder | Also reads |
+|---|:-:|---|---|
+| Claude Code | – | `.claude/skills` | |
+| VS Code (Copilot), GitHub Copilot CLI | ✅ | `.github/skills` | `.claude/skills` |
+| Grok Build (Cursor) | ✅ | `.cursor/skills` | `.claude/skills` |
+| OpenAI Codex, Zed, Antigravity | ✅ | – | |
+| OpenCode | ✅ | `.opencode/skills` | `.claude/skills` |
+| Pi | Once trusted | `.pi/skills` | |
+| Junie | Once trusted | `.junie/skills` | |
+| Cline | ✅ | `.cline/skills` | `.claude/skills` |
+| Hermes Agent | Once trusted | `.hermes/skills` | |
+
+The shared folder is `.agents/skills`. *Once trusted*: the app reads the project's skills, its own folder included, after you trust the project. In a project, *All compatible apps* gives Claude Code a copy instead of a link, because links in Git don't work on every computer.
+
+::: info How sure is this?
+Every app here except Junie, Cline and Hermes Agent was checked with a real global skill on macOS. Those three, the project folders and some of the *Also reads* entries come from each app's documentation or source code. If one is wrong, please [open an issue](https://github.com/tvcsantos/kumi/issues).
+:::
+
 ## Claude Desktop
 
 | | |

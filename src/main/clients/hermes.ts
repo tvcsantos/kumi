@@ -8,7 +8,7 @@ import type { ClientAdapter, HostEnv } from './types';
 const ROOT = 'mcp_servers';
 
 /** `$HERMES_HOME`, else `%LOCALAPPDATA%\hermes` on Windows and `~/.hermes` elsewhere (as `hermes_constants` resolves it). */
-function hermesHome(env: HostEnv): string {
+export function hermesHome(env: HostEnv): string {
   const override = env.vars.HERMES_HOME?.trim();
   if (override) return override.replace(/^~(?=$|[\\/])/, env.home);
   if (env.platform === 'win32') return join(env.localAppData || join(env.home, 'AppData', 'Local'), 'hermes');

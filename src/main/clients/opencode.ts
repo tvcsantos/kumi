@@ -4,7 +4,7 @@ import { anyExists, createJsonAdapter, requireProjectDir, stringRecord } from '.
 import type { HostEnv } from './types';
 
 // OpenCode uses ~/.config/opencode on every platform (it follows XDG_CONFIG_HOME, not %APPDATA%).
-function userDir(env: HostEnv): string {
+export function userDir(env: HostEnv): string {
   return join(env.xdgConfig, 'opencode');
 }
 

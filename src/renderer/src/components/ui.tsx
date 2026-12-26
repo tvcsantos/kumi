@@ -1,4 +1,4 @@
-import { ChevronDown, Loader2, X } from 'lucide-react';
+import { Check, ChevronDown, Loader2, X } from 'lucide-react';
 import { useEffect, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react';
 
 export function cx(...parts: (string | false | null | undefined)[]): string {
@@ -119,6 +119,76 @@ export function Modal({ title, onClose, children, footer, wide }: { title: React
   );
 }
 
+/** A few choices side by side, the current one raised. */
+export function Segmented<T extends string>({ label, options, value, onChange }: { label: string; options: { value: T; label: string; icon?: ReactNode; count?: number }[]; value: T; onChange: (value: T) => void }) {
+  return (
+    <div role="radiogroup" aria-label={label} className="inline-flex gap-1 rounded-xl border border-line bg-sunken p-1">
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          role="radio"
+          aria-checked={value === o.value}
+          onClick={() => onChange(o.value)}
+          className={cx(
+            'inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-sm font-medium whitespace-nowrap transition-colors',
+            value === o.value ? 'bg-panel text-ink shadow-sm ring-1 ring-line' : 'text-muted hover:text-ink',
+          )}
+        >
+          {o.icon}
+          {o.label}
+          {!!o.count && <span className="text-xs font-normal text-muted tabular-nums">{o.count}</span>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Rounded filter buttons, one of them on. */
+export function Chips<T extends string | undefined>({ label, options, value, onChange }: { label: string; options: { value: T; label: string }[]; value: T; onChange: (value: T) => void }) {
+  return (
+    <div className="mb-6 flex flex-wrap gap-1.5" role="group" aria-label={label}>
+      {options.map((o) => (
+        <button
+          key={o.value ?? 'all'}
+          type="button"
+          aria-pressed={value === o.value}
+          onClick={() => onChange(o.value)}
+          className={cx(
+            'rounded-full border px-3 py-1 text-xs font-medium transition',
+            value === o.value ? 'border-accent bg-accent-soft text-accent' : 'border-line bg-panel text-muted hover:text-ink',
+          )}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Where a wizard is. */
+export function Steps<T extends string>({ steps, current }: { steps: { id: T; label: string }[]; current: T }) {
+  const idx = steps.findIndex((s) => s.id === current);
+  return (
+    <ol className="flex items-center gap-2 text-xs">
+      {steps.map((s, i) => (
+        <li key={s.id} className="flex items-center gap-2">
+          <span
+            className={cx(
+              'flex size-5 items-center justify-center rounded-full text-[11px] font-semibold',
+              i < idx ? 'bg-ok text-paper' : i === idx ? 'bg-accent text-accent-ink' : 'bg-sunken text-muted',
+            )}
+          >
+            {i < idx ? <Check className="size-3" /> : i + 1}
+          </span>
+          <span className={cx(i === idx ? 'text-ink font-medium' : 'text-muted')}>{s.label}</span>
+          {i < steps.length - 1 && <span className="h-px w-5 bg-line" />}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 export function Empty({ icon, title, children }: { icon?: ReactNode; title: string; children?: ReactNode }) {
   return (
     <div className="flex flex-col items-center justify-center gap-2 py-16 text-center">
@@ -129,14 +199,15 @@ export function Empty({ icon, title, children }: { icon?: ReactNode; title: stri
   );
 }
 
+/** `actions` stay at the top right, and the subtitle gets the full width below them. */
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions?: ReactNode }) {
   return (
-    <div className="flex items-end justify-between gap-4 pb-5">
-      <div>
+    <div className="pb-5">
+      <div className="flex items-start justify-between gap-4">
         <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-        {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
+        {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
       </div>
-      {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+      {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
     </div>
   );
 }

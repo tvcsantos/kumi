@@ -22,6 +22,8 @@ Some apps let you move their config with an environment variable. Kumi follows t
 | `PI_CODING_AGENT_DIR` | Pi | Global config is `$PI_CODING_AGENT_DIR/mcp.json` instead of `~/.pi/agent/mcp.json`. |
 | `APPDATA`, `LOCALAPPDATA` | Windows | Where Claude Desktop, VS Code and Hermes Agent keep their config, and where Claude Desktop is detected. |
 
+`CLAUDE_CONFIG_DIR`, `XDG_CONFIG_HOME`, `CLINE_DIR`, `HERMES_HOME` and `PI_CODING_AGENT_DIR` also move the app's own [skills folder](./apps#skills-folders).
+
 ## Your login shell
 
 Apps opened from the Dock, Finder or a desktop launcher on macOS and Linux start with a minimal environment: no `PATH` additions from nvm, Homebrew or asdf, and none of the variables you export in your shell profile.

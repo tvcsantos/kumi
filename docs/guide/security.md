@@ -9,6 +9,16 @@ An MCP server is a program. When you install one, your AI apps start it with you
 - **What will run** in the install wizard shows the exact command or URL.
 - [Test connection](./test-connection) runs the server too, and the install wizard does it before you choose apps. Only test servers you trust.
 
+## Installing a skill
+
+A [skill](./skills) is instructions, and sometimes scripts, that your agents follow with the same access to your files and accounts that they have. A bad one can do as much harm as a bad server.
+
+- Read a skill before you install it, and only add sources you trust. Kumi shows every file, as plain text, and points out scripts, commands and hidden characters. That isn't a malware scan: a skill with no warnings can still be harmful.
+- Kumi installs exactly the version you reviewed, and never updates a skill by itself.
+- Kumi never runs anything from a skill.
+- Repositories are treated as untrusted input. There are limits on their size and number of files, nothing in one can be written outside its own folder, and a skill with a link that leads outside its repository can't be installed.
+- A skill in a project is shared with everyone who gets the project. Skills that others commit reach your agents the same way.
+
 ## Secrets
 
 - Secrets are masked in previews and diffs.
@@ -25,7 +35,7 @@ Kumi follows Electron's security recommendations:
 - The window talks to the rest of the app through a narrow, typed API (`window.kumi`). Every call is validated with [zod](https://zod.dev) before it runs.
 - Links open in your browser. The app window never navigates away, and permission requests (camera, notifications, …) are denied.
 - Commands are started with argument arrays, never through a shell string.
-- Registry responses are treated as untrusted input.
+- Registry responses and skill repositories are treated as untrusted input.
 
 ## Reporting a vulnerability
 

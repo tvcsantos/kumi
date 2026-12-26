@@ -14,7 +14,7 @@ You have two options:
 
 If you finish without any registries of your own, Kumi turns the official registry on, so there is always somewhere to search.
 
-You can change all of this later in **Settings → Registries**. See [Registries](./registries) for the details.
+You can change all of this later in **Settings → MCP registries**. See [MCP registries](./registries) for the details.
 
 ## Find your apps
 

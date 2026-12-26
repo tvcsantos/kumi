@@ -7,6 +7,15 @@
 - **Check the runtime.** Your app starts the server itself, with its own `PATH`. If it was opened from the Dock or a launcher, it may not see a runtime installed through nvm, asdf or similar. Using an absolute path for the command (a [custom server](./custom-servers)) works around this.
 - **Bridged servers need Node.js.** Servers routed through `mcp-remote` run `npx -y mcp-remote …`, so `npx` must be available to the app. When it isn't installed, the **Choose apps** step says so on each app that needs the bridge.
 
+## A skill doesn't show up in my app
+
+- **Start a new session**, or restart the app. Most apps look for skills when a session starts.
+- **Check that the app sees it.** Expand the skill in **Installed → Skills**: *Seen by* lists the apps that read the folders it's in.
+- **Zed: open a Zed Agent thread first.** Until then, its settings page says no global skills are installed. Threads with other agents don't use Zed's skills.
+- **Check the project.** A skill installed for one project only works there. Pi, Junie and Hermes Agent also need you to trust the project first.
+- **Check the skill's warnings** on its page in Discover. Some apps skip a skill whose `SKILL.md` has problems.
+- **Claude Code or Hermes Agent was installed later.** They don't read the shared folder, so *All compatible apps* only adds them if they're there when you install. Click **Install again** on the skill's page.
+
 ## "…wasn't installed by Kumi"
 
 There's already a server with that name in the config, and Kumi didn't put it there. Pick another server name, or on the review step tick **Replace existing servers with the same name that Kumi didn't install**. A backup is taken first.

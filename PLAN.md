@@ -66,7 +66,7 @@ Apps to consider later: Windsurf, Cline/Roo, Gemini CLI, Continue, LM Studio, Go
 
 ### Registries
 - **Official MCP Registry**: `https://registry.modelcontextprotocol.io/v0.1` (`/v0` timed out). Paginated with a cursor, supports `search`, returns versions. Some lookups take ~15s, so the client uses a 25s timeout.
-- **User-added registries** (Settings → Registries, or the first-run screen):
+- **User-added registries** (Settings → MCP registries, or the first-run screen):
   - **MCP Registry API** servers. Pasting just a host probes `/v0.1` then `/v0`.
   - **Static JSON files** listing `server.json` entries, from an `https` URL or a local path. Searched locally; a local file is re-read when it changes.
   - Per-registry **request headers**. Secret ones are encrypted with `safeStorage`, sent only over `https` (or `localhost`), and never sent back to the window. Kumi refuses to save them if the keychain isn't available.
@@ -99,7 +99,7 @@ Each entry is a `server.json` with:
 - Planned: a JSON file in a GitHub repo, fetched and cached, with icons, screenshots, a "verified" badge, better descriptions, **overrides** for incomplete `server.json` (missing env vars, wrong runtime hints), per-app compatibility notes, and a denylist.
 
 ### Custom servers
-- **Custom server** in Installed opens the same wizard with a plain form first: name, type (stdio / Streamable HTTP / SSE), command + args + env, or URL + headers. Env vars and headers are treated as secrets by name (`key`, `token`, `secret`, `auth`, …).
+- **Custom MCP server** in Installed opens the same wizard with a plain form first: name, type (stdio / Streamable HTTP / SSE), command + args + env, or URL + headers. Env vars and headers are treated as secrets by name (`key`, `token`, `secret`, `auth`, …).
 - Not yet: paste a JSON entry.
 
 ---
@@ -375,6 +375,12 @@ kumi/
 - [ ] Warn when Claude Code is running; watch config files for external changes.
 - [ ] Code signing, notarization.
 - [ ] App updates: see [§16](#16-app-updates) (in-app on all platforms done; Homebrew tap bump left).
+
+### Agent Skills
+Designed in [PLAN-SKILLS.md](PLAN-SKILLS.md), with tasks in [TASKS-SKILLS.md](TASKS-SKILLS.md).
+- [x] Install skills from GitHub repositories for all compatible apps or only some; list and remove them. Tested on macOS and Linux, not yet on Windows.
+- [ ] Keep them up to date: updates with a diff, changing apps, restoring a backup.
+- [ ] More sources: GitLab, website indexes, private repositories, local folders.
 
 ### Phase 3: Power features
 - [ ] `kumi-run` secure-launch shim with OS keychain.

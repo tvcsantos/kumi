@@ -4,6 +4,19 @@ import type { PreparedBundle } from './mcpb';
 import type { PrivateNetworkPattern } from './private-network';
 import type { CatalogPage, RegistryDraft, RegistryInfo, RegistryPatch, RegistryServer } from './registry';
 import type {
+  SkillApplyResult,
+  SkillDetail,
+  SkillFileContent,
+  SkillInstallRequest,
+  SkillPage,
+  SkillPlan,
+  SkillRemoveRequest,
+  SkillScope,
+  SkillSource,
+  SkillsView,
+  SkillTargets,
+} from './skill';
+import type {
   ApplyResult,
   BackupInfo,
   ClientId,
@@ -140,6 +153,27 @@ export interface KumiApi {
   uninstall(target: UninstallTarget, force?: boolean): Promise<ApplyResult>;
   backupsList(): Promise<BackupInfo[]>;
   backupsRestore(id: string): Promise<BackupInfo>;
+  skillSourcesList(): Promise<SkillSource[]>;
+  /** Takes `owner/repo` or a GitHub link. Downloads it and checks it has skills, then saves it. */
+  skillSourcesAdd(location: string): Promise<SkillSource>;
+  /** Skills installed from it stay installed. */
+  skillSourcesRemove(id: string): Promise<void>;
+  /** Gets the source's latest version now. Fails when it can't. */
+  skillSourcesRefresh(id: string): Promise<void>;
+  /** Searches one source, or all of them. Sources that couldn't be read are in `problems`. */
+  skillsSearch(query: string, sourceId?: string): Promise<SkillPage>;
+  skillsGet(sourceId: string, path: string): Promise<SkillDetail>;
+  /** One file of the skill at `path`, in the version `skillsGet` returned. */
+  skillsFile(sourceId: string, commit: string, path: string, file: string): Promise<SkillFileContent>;
+  /** Which apps a skill can be installed for on its own, and who else sees it then. */
+  skillTargets(kind: SkillScope['kind']): Promise<SkillTargets>;
+  skillPlan(request: SkillInstallRequest): Promise<SkillPlan>;
+  /** `confirmed` has the paths from the plan that the user agreed to replace. */
+  skillApply(planId: string, confirmed?: string[]): Promise<SkillApplyResult[]>;
+  skillsInstalled(): Promise<SkillsView>;
+  skillRemove(request: SkillRemoveRequest): Promise<SkillApplyResult[]>;
+  /** Shows one place of an installed skill in the file manager. */
+  skillReveal(id: string, location: string): Promise<void>;
   projectsAdd(dir: string): Promise<void>;
   projectsRemove(dir: string): Promise<void>;
   /** Never opens a browser unless `signIn` is set. */
@@ -190,6 +224,19 @@ export const API_METHODS = [
   'uninstall',
   'backupsList',
   'backupsRestore',
+  'skillSourcesList',
+  'skillSourcesAdd',
+  'skillSourcesRemove',
+  'skillSourcesRefresh',
+  'skillsSearch',
+  'skillsGet',
+  'skillsFile',
+  'skillTargets',
+  'skillPlan',
+  'skillApply',
+  'skillsInstalled',
+  'skillRemove',
+  'skillReveal',
   'projectsAdd',
   'projectsRemove',
   'healthTest',

@@ -5,7 +5,8 @@ import { join } from 'node:path';
 import { strToU8, zipSync, type Zippable } from 'fflate';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { BundleHost } from '@shared/mcpb';
-import { BundleStore, parseManifest, safeEntryPath } from '../src/main/bundles/store';
+import { BundleStore, parseManifest } from '../src/main/bundles/store';
+import { safeEntryPath } from '../src/main/download';
 import { BackupService } from '../src/main/state/backups';
 
 const host: BundleHost = { platform: 'darwin', home: '/h', desktop: '/h/Desktop', documents: '/h/Documents', downloads: '/h/Downloads', pathSeparator: '/', pathDelimiter: ':' };

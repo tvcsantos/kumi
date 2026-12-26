@@ -45,6 +45,8 @@ export interface ClientInfo {
   supportsSecureSecrets: boolean;
   detected: boolean;
   userConfigPath: string;
+  /** Where its skills go: its own folder, or the shared one. Missing when Kumi can't install skills into it. */
+  userSkillsFolder?: string;
 }
 
 export type SecretsMode = 'inline' | 'client-native';

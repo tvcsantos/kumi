@@ -8,16 +8,21 @@ Your apps' config files are never stored here. Kumi edits them where they are.
 ~/.kumi/
 ├─ settings.json       theme, default secrets mode, first-run done
 ├─ registries.json     the registries you added, and whether the official one is on
+├─ skill-sources.json  the repositories you added for skills
 ├─ state.json          what Kumi installed, where, and the project folders it knows
 ├─ cache/
-│  └─ registry.json    cached registry responses
+│  ├─ registry.json    cached registry responses
+│  └─ skills/          the downloaded skill repositories
 ├─ bundles/
 │  ├─ index.json       where each bundle was downloaded from
 │  └─ <sha256>/        one unpacked MCP Bundle, which app configs point at
 └─ backups/
    ├─ index.json       list of backups
-   └─ <app>/           one copy of a config file per write
-      └─ <timestamp>-<id>-<file>
+   ├─ <app>/           one copy of a config file per write
+   │  └─ <timestamp>-<id>-<file>
+   └─ skills/          copies of skills Kumi replaced or removed
+      ├─ index.json    where each one was
+      └─ <timestamp>-<id>-<skill>/
 ```
 
 Files are written atomically, like config files. New files are only readable by you (`0600`).
@@ -60,6 +65,10 @@ The registries you added. Plain header values are stored as they are; secret one
 }
 ```
 
+## skill-sources.json
+
+The GitHub repositories you added under **Settings → Skill sources**, each with its branch or tag and folder if you gave one.
+
 ## state.json
 
 One record per server Kumi installed, per app and scope. This is how Kumi knows which entries it [owns](../guide/safe-edits#ownership). It also lists the project folders shown in [Installed](../guide/installed#project-folders).
@@ -68,11 +77,17 @@ Each record holds the app, scope, config path and server name, where the server 
 
 Deleting a record doesn't touch your config; Kumi just treats that entry as added by hand.
 
+Skills have their own records: the name, scope and apps you chose, the repository and commit it came from, and every folder or link Kumi made, with a hash of its files. The hash is how Kumi knows a skill was edited. Deleting a record leaves the skill in place, listed as *added manually*.
+
 `updateMarkers` lists releases newer than this Kumi that were marked important or required, so the requirement still applies offline. Each entry drops out once Kumi is on that version.
 
 ## cache/registry.json
 
 Registry responses, keyed by URL. An entry is fresh for ten minutes; older entries are used only when the registry can't be reached. The cache keeps the 500 most recent responses. It's safe to delete.
+
+## cache/skills/
+
+The version of each skill source that Kumi last downloaded, unpacked. It's safe to delete: Kumi downloads the sources again, and installed skills are copies that don't depend on it.
 
 ## bundles/
 
@@ -84,6 +99,10 @@ Kumi deletes folders no config points at any more: when it starts, and after an 
 
 A copy of each config file from right before every write, grouped by app. Kumi keeps the last 20 per file and deletes older ones. Restore them from **Settings → Backups**, or copy one back by hand.
 
+### backups/skills/ {#backups-skills}
+
+A copy of each skill's folder from right before Kumi replaced or removed it. Kumi keeps the last five for each folder. They can't be restored from Settings yet: `index.json` says where each one was (`originalPath`), so copy it back there.
+
 ## Resetting Kumi
 
-Quit Kumi and delete the folder. Kumi starts again at the first-run screen. Servers it installed stay in your apps, now listed as *added manually*.
+Quit Kumi and delete the folder. Kumi starts again at the first-run screen. Servers and skills it installed stay in your apps, now listed as *added manually*.

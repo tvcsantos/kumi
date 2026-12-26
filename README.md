@@ -1,6 +1,6 @@
 # Kumi
 
-A desktop MCP marketplace. Browse MCP servers from the official [MCP Registry](https://registry.modelcontextprotocol.io) and your own registries, fill in their settings, and install them into the AI tools you use. Kumi writes the correct config, in the correct format and location, for each one.
+A desktop marketplace for MCP servers and [Agent Skills](https://agentskills.io). Browse MCP servers from the official [MCP Registry](https://registry.modelcontextprotocol.io) and your own registries, fill in their settings, and install them into the AI tools you use. Kumi writes the correct config, in the correct format and location, for each one. Skills come from GitHub repositories and go into the folders your apps read.
 
 **Documentation: [tvcsantos.github.io/kumi](https://tvcsantos.github.io/kumi/)**
 
@@ -22,6 +22,8 @@ A desktop MCP marketplace. Browse MCP servers from the official [MCP Registry](h
 | Cline | global | `~/.cline/data/settings/cline_mcp_settings.json` (CLI and VS Code extension; honors `CLINE_MCP_SETTINGS_PATH`, `CLINE_DATA_DIR`, `CLINE_DIR`) |
 | Hermes Agent | global | `~/.hermes/config.yaml` (YAML, `mcp_servers`; honors `HERMES_HOME`) |
 | Antigravity | global, project (`.agents/mcp_config.json`) | `~/.gemini/config/mcp_config.json` (shared by the app, Antigravity IDE and the `agy` CLI; SSE servers via `mcp-remote`) |
+
+Skills work in all of these except Claude Desktop and Air. See [which app reads which folder](docs/reference/apps.md#skills-folders).
 
 ## Showcase
 
@@ -82,6 +84,22 @@ A desktop MCP marketplace. Browse MCP servers from the official [MCP Registry](h
   <tr>
     <td width="50%">
       <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/skills-discover-dark.png">
+        <img alt="Discover: skills from GitHub repositories" src="docs/screenshots/skills-discover.png">
+      </picture>
+      <p align="center"><b>Skills</b>: browse Agent Skills from GitHub repositories, and read every file first.</p>
+    </td>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/skill-where-dark.png">
+        <img alt="Skill wizard: all compatible apps, or only some" src="docs/screenshots/skill-where.png">
+      </picture>
+      <p align="center"><b>Where</b>: install a skill for every compatible app, or only the ones you pick.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/welcome-dark.png">
         <img alt="Welcome: choose registries on first run" src="docs/screenshots/welcome.png">
       </picture>
@@ -103,6 +121,7 @@ Screenshots follow your GitHub theme (light or dark).
 
 - **Catalog**: search the official registry and your own at once, or filter to one; featured servers; offline cache.
 - **Multiple registries**: add any server that implements the MCP Registry API, or a static JSON file (URL or local path) listing `server.json` entries. Private registries can send request headers (`Authorization: Bearer …`, an API key, a tenant id, …); secret ones are stored encrypted with the OS keychain. The official registry can be turned off.
+- **Agent Skills**: add GitHub repositories as sources, read a skill's files and warnings, and install it for all compatible apps or only some, everywhere or in one project. Kumi shows which apps will see it, backs up what it replaces, and removes it cleanly.
 - **Generated install forms**: env vars, arguments, headers and URL variables come from each server's `server.json`. Secrets are masked.
 - **Preview before writing**: a per-file diff of the exact edit. Secrets are hidden in the preview.
 - **Safe edits**: comments, key order and unrelated settings are preserved. Writes are atomic, each file is backed up before every change (one-click restore), and a write is refused if the file changed after the preview or if the edit would touch anything outside the server entry.
@@ -167,13 +186,13 @@ xattr -dr com.apple.quarantine /Applications/Kumi.app
 ```
 src/shared/      types, registry schema, variant → ServerSpec resolution (used by both processes)
 src/main/        Electron main: client adapters, config I/O (JSON/JSONC/TOML), install planner,
-                 registry clients (API and static file), backups, state, health check, IPC
+                 registry clients (API and static file), skills, backups, state, health check, IPC
 src/preload/     the narrow `window.kumi` bridge
 src/renderer/    React UI
 tests/           Vitest suites with real-world config and registry fixtures
 ```
 
-See [PLAN.md](PLAN.md) for the design and roadmap.
+See [PLAN.md](PLAN.md) for the design and roadmap, and [PLAN-SKILLS.md](PLAN-SKILLS.md) for skills.
 
 ## License
 

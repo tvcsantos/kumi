@@ -3,7 +3,7 @@ import { anyExists, commonEntry, createJsonAdapter, requireProjectDir } from './
 import type { HostEnv } from './types';
 
 /** Shared by the Junie CLI and the Junie plugin in JetBrains IDEs. */
-function junieDir(env: HostEnv): string {
+export function junieDir(env: HostEnv): string {
   return join(env.home, '.junie');
 }
 

@@ -3,8 +3,8 @@ layout: home
 
 hero:
   name: Kumi
-  text: A desktop MCP marketplace
-  tagline: Find MCP servers, fill in their settings once, and install them into every AI tool you use. Kumi writes the right config, in the right format and place, for each one.
+  text: A desktop marketplace for MCP servers and skills
+  tagline: Find MCP servers, fill in their settings once, and install them into every AI tool you use. Kumi writes the right config, in the right format and place, for each one. Skills go in the right folders too.
   image:
     src: /logo.svg
     alt: Kumi
@@ -26,6 +26,10 @@ features:
   - icon: 🧩
     title: Eight apps, one install
     details: Claude Desktop, Claude Code, VS Code (Copilot), Grok Build (Cursor), OpenAI Codex, GitHub Copilot CLI, OpenCode and Pi. Pick several at once, each in the scope you want.
+  - icon: 📚
+    title: Skills for every agent
+    details: Install Agent Skills from GitHub for all your apps at once, or only some. Read every file first, and see exactly which apps will pick a skill up.
+    link: /guide/skills
   - icon: 📝
     title: Forms from server.json
     details: Environment variables, arguments, headers and URL variables come from each server's metadata. Required fields, choices and defaults included; secrets are masked.

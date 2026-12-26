@@ -1,23 +1,16 @@
 import { useInfiniteQuery, useQueries } from '@tanstack/react-query';
-import { Library, Search, Sparkles, TriangleAlert, WifiOff } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { BookOpen, Library, Search, Server, Sparkles, TriangleAlert, WifiOff } from 'lucide-react';
+import { useState } from 'react';
 import { FEATURED } from '@shared/featured';
 import { registryOfPackage } from '@shared/package-registry';
 import { privateNetworkFor, registryPrivateNetwork } from '@shared/private-network';
 import { OFFICIAL_REGISTRY_ID, type CatalogItem, type RegistryInfo } from '@shared/registry';
-import { ClientMark, displayName, PrivateNetworkBadge, PrivateRegistryBadge, ServerIcon } from '../components/bits';
-import { Badge, Button, Callout, cx, Empty, Input, PageHeader, Spinner } from '../components/ui';
+import type { SkillSummary } from '@shared/skill';
+import { ClientMarks, displayName, PrivateNetworkBadge, PrivateRegistryBadge, ServerIcon } from '../components/bits';
+import { Badge, Button, Callout, Chips, cx, Empty, Input, PageHeader, Segmented, Spinner } from '../components/ui';
 import { api, errorMessage } from '../lib/api';
-import { useInstalledByServer, useRegistries, useSettings } from '../lib/hooks';
-
-function useDebounced<T>(value: T, ms: number): T {
-  const [v, setV] = useState(value);
-  useEffect(() => {
-    const t = setTimeout(() => setV(value), ms);
-    return () => clearTimeout(t);
-  }, [value, ms]);
-  return v;
-}
+import { useDebounced, useInstalledByServer, useRegistries, useSettings } from '../lib/hooks';
+import { SkillList } from './SkillList';
 
 /** Short name for chips and badges. */
 const registryLabel = (r: RegistryInfo) => (r.builtIn ? 'Official' : r.name);
@@ -57,22 +50,18 @@ function ServerCard({ item, onOpen, category, registry }: { item: CatalogItem; o
         <PrivateRegistryBadge registry={privateRegistry} />
         <Badge>v{server.version}</Badge>
         {installed.length > 0 && (
-          <span className="ml-auto flex -space-x-1">
-            {[...new Set(installed.map((e) => e.clientId))].map((id) => (
-              <ClientMark key={id} id={id} size={18} />
-            ))}
-          </span>
+          <ClientMarks ids={[...new Set(installed.map((e) => e.clientId))]} size={18} className="ml-auto -space-x-1" />
         )}
       </div>
     </button>
   );
 }
 
-function Grid({ children }: { children: React.ReactNode }) {
+export function Grid({ children }: { children: React.ReactNode }) {
   return <div className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-3">{children}</div>;
 }
 
-export function Discover({ onOpen }: { onOpen: (item: CatalogItem) => void }) {
+function ServerList({ onOpen, sides }: { onOpen: (item: CatalogItem) => void; sides: React.ReactNode }) {
   const [query, setQuery] = useState('');
   const q = useDebounced(query, 300);
   const registries = useRegistries();
@@ -120,7 +109,7 @@ export function Discover({ onOpen }: { onOpen: (item: CatalogItem) => void }) {
   if (registries.data && enabled.length === 0) {
     return (
       <div>
-        <PageHeader title="Discover" />
+        <PageHeader title="Discover" actions={sides} />
         <Empty icon={<Library className="size-8" />} title="No registries are turned on">
           Turn on the official MCP Registry or add your own in Settings.
         </Empty>
@@ -130,28 +119,13 @@ export function Discover({ onOpen }: { onOpen: (item: CatalogItem) => void }) {
 
   return (
     <div>
-      <PageHeader title="Discover" subtitle={subtitle} />
+      <PageHeader title="Discover" subtitle={subtitle} actions={sides} />
       <div className={cx('relative', enabled.length > 1 ? 'mb-4' : 'mb-6')}>
         <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
         <Input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search servers — github, postgres, browser…" className="h-11 pl-9 text-[15px]" />
       </div>
       {enabled.length > 1 && (
-        <div className="mb-6 flex flex-wrap gap-1.5" role="group" aria-label="Registry">
-          {[{ id: undefined, label: 'All' }, ...enabled.map((r) => ({ id: r.id, label: registryLabel(r) }))].map((chip) => (
-            <button
-              key={chip.id ?? 'all'}
-              type="button"
-              aria-pressed={activeFilter === chip.id}
-              onClick={() => setFilter(chip.id)}
-              className={cx(
-                'rounded-full border px-3 py-1 text-xs font-medium transition',
-                activeFilter === chip.id ? 'border-accent bg-accent-soft text-accent' : 'border-line bg-panel text-muted hover:text-ink',
-              )}
-            >
-              {chip.label}
-            </button>
-          ))}
-        </div>
+        <Chips label="Registry" value={activeFilter} onChange={setFilter} options={[{ value: undefined, label: 'All' }, ...enabled.map((r) => ({ value: r.id, label: registryLabel(r) }))]} />
       )}
 
       {showFeatured && (
@@ -198,7 +172,7 @@ export function Discover({ onOpen }: { onOpen: (item: CatalogItem) => void }) {
           </Callout>
         ) : items.length === 0 ? (
           <Empty icon={<Search className="size-8" />} title="No servers found">
-            Try a different search, or add a custom server from the Installed page.
+            Try a different search, or add a custom MCP server from the Installed page.
           </Empty>
         ) : (
           <>
@@ -224,5 +198,49 @@ export function Discover({ onOpen }: { onOpen: (item: CatalogItem) => void }) {
         )}
       </section>
     </div>
+  );
+}
+
+export type DiscoverSide = 'servers' | 'skills';
+
+/** Both sides stay mounted, so each keeps its search. */
+export function Discover({
+  side,
+  onSide,
+  onOpen,
+  onOpenSkill,
+  onOpenSettings,
+}: {
+  side: DiscoverSide;
+  onSide: (side: DiscoverSide) => void;
+  onOpen: (item: CatalogItem) => void;
+  onOpenSkill: (skill: SkillSummary) => void;
+  onOpenSettings: () => void;
+}) {
+  // Skills can mean downloading repositories, so not before they're asked for.
+  const [skillsSeen, setSkillsSeen] = useState(side === 'skills');
+  if (side === 'skills' && !skillsSeen) setSkillsSeen(true);
+  const sides = (
+    <Segmented
+      label="What to look for"
+      value={side}
+      onChange={onSide}
+      options={[
+        { value: 'servers', label: 'MCP servers', icon: <Server className="size-4" /> },
+        { value: 'skills', label: 'Skills', icon: <BookOpen className="size-4" /> },
+      ]}
+    />
+  );
+  return (
+    <>
+      <div hidden={side !== 'servers'}>
+        <ServerList onOpen={onOpen} sides={sides} />
+      </div>
+      {skillsSeen && (
+        <div hidden={side !== 'skills'}>
+          <SkillList onOpen={onOpenSkill} onOpenSettings={onOpenSettings} sides={sides} />
+        </div>
+      )}
+    </>
   );
 }

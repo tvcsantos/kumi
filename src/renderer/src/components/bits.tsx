@@ -6,7 +6,7 @@ import type { RegistryServer } from '@shared/registry';
 import type { ClientId, DiffLine, ScopeRef } from '@shared/types';
 import iconDark from '../../../../build/icon-dark.svg';
 import iconLight from '../../../../build/icon-light.svg';
-import { useDarkMode, useSettings } from '../lib/hooks';
+import { useAppNames, useDarkMode, useSettings } from '../lib/hooks';
 import { Badge, cx } from './ui';
 
 const CLIENT_STYLE: Record<ClientId, { short: string; color: string }> = {
@@ -46,6 +46,32 @@ export function ClientMark({ id, size = 22 }: { id: ClientId; size?: number }) {
       aria-hidden
     >
       {s.short}
+    </span>
+  );
+}
+
+/** Marks for several apps, with names on hover. Past `max` the rest become "+N", so it stays the same size as Kumi supports more apps. */
+export function ClientMarks({ ids, size = 22, max = 6, className = '-space-x-1' }: { ids: ClientId[]; size?: number; max?: number; className?: string }) {
+  const { nameOf } = useAppNames();
+  const shown = ids.length > max ? ids.slice(0, max - 1) : ids;
+  const rest = ids.slice(shown.length).map(nameOf);
+  if (!ids.length) return null;
+  return (
+    <span role="img" aria-label={ids.map(nameOf).join(', ')} className={cx('flex shrink-0', className)}>
+      {shown.map((id) => (
+        <span key={id} title={nameOf(id)} className="inline-flex">
+          <ClientMark id={id} size={size} />
+        </span>
+      ))}
+      {rest.length > 0 && (
+        <span
+          title={rest.join(', ')}
+          className="inline-flex items-center justify-center rounded-md border border-line bg-sunken px-1 font-semibold text-muted"
+          style={{ height: size, minWidth: size, fontSize: size * 0.42 }}
+        >
+          +{rest.length}
+        </span>
+      )}
     </span>
   );
 }

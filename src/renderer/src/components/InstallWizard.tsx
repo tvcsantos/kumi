@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, Boxes, Check, CheckCircle2, FileText, FolderOpen, LogIn, Network, Package, PlugZap, RotateCcw, WifiOff, XCircle } from 'lucide-react';
+import { AlertTriangle, Boxes, CheckCircle2, FileText, FolderOpen, LogIn, Network, Package, PlugZap, RotateCcw, WifiOff, XCircle } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { bundleVariant } from '@shared/mcpb';
 import { satisfies } from '@shared/semver';
@@ -25,7 +25,7 @@ import { useRecheckRuntimesOnFocus, useRuntimes, useSettings } from '../lib/hook
 import { ClientMark, DiffView, displayName, privateNetworkDetail, scopeLabel, ServerIcon, useRegistryNetwork } from './bits';
 import { CustomServerForm, customFormFromSpec, specFromCustomForm, type CustomForm } from './CustomServerForm';
 import { FieldInput } from './FieldInput';
-import { Badge, Button, Callout, Input, Modal, Spinner, cx } from './ui';
+import { Badge, Button, Callout, Input, Modal, Spinner, Steps, cx } from './ui';
 
 export type WizardSource =
   | {
@@ -57,28 +57,6 @@ const SCOPE_TEXT: Record<ScopeKind, string> = {
   project: 'Project: saved in the repo, shared with your team',
   local: 'Local: this project, only for you',
 };
-
-function Steps({ current }: { current: Step }) {
-  const idx = STEPS.findIndex((s) => s.id === current);
-  return (
-    <ol className="flex items-center gap-2 text-xs">
-      {STEPS.map((s, i) => (
-        <li key={s.id} className="flex items-center gap-2">
-          <span
-            className={cx(
-              'flex size-5 items-center justify-center rounded-full text-[11px] font-semibold',
-              i < idx ? 'bg-ok text-paper' : i === idx ? 'bg-accent text-accent-ink' : 'bg-sunken text-muted',
-            )}
-          >
-            {i < idx ? <Check className="size-3" /> : i + 1}
-          </span>
-          <span className={cx(i === idx ? 'text-ink font-medium' : 'text-muted')}>{s.label}</span>
-          {i < STEPS.length - 1 && <span className="h-px w-5 bg-line" />}
-        </li>
-      ))}
-    </ol>
-  );
-}
 
 /** What "Test connection" is doing. A test never opens the browser; signing in is a separate step. */
 export function testingLabel(spec: ServerSpec | undefined, firstRun = false): string {
@@ -444,7 +422,7 @@ export function InstallWizard({ source, onClose, onViewInstalled }: { source: Wi
   ) : isEdit ? (
     `Edit ${custom.name}`
   ) : (
-    'Add a custom server'
+    'Add a custom MCP server'
   );
 
   const applicableChanges = plan?.changes.filter((c) => !c.error) ?? [];
@@ -541,7 +519,7 @@ export function InstallWizard({ source, onClose, onViewInstalled }: { source: Wi
   return (
     <Modal title={title} onClose={onClose} footer={footer} wide>
       <div className="mb-5">
-        <Steps current={step} />
+        <Steps steps={STEPS} current={step} />
       </div>
 
       {step === 'configure' && (

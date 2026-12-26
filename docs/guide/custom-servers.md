@@ -1,6 +1,6 @@
 # Custom servers
 
-Not every server is in a registry. To add one by hand, click **Custom server** in [Installed](./installed). The wizard is the same as for registry servers, except the first step is a plain form.
+Not every server is in a registry. To add one by hand, click **Custom MCP server** in [Installed](./installed). The wizard is the same as for registry servers, except the first step is a plain form.
 
 ## Fields
 
@@ -50,4 +50,4 @@ URL:     https://mcp.acme.example/mcp
 Headers: Authorization: Bearer sk-…
 ```
 
-From here, [choose apps, review and install](./install#_2-choose-apps) as usual.
+From here, [choose apps, review and install](./install#_3-choose-apps) as usual.

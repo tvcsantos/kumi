@@ -1,6 +1,6 @@
 # What is Kumi?
 
-Kumi is a desktop app for finding [MCP](https://modelcontextprotocol.io) servers and adding them to the AI tools you use. You pick a server, fill in its settings once, choose your apps, and Kumi writes the correct config for each one, in that app's format and location.
+Kumi is a desktop app for finding [MCP](https://modelcontextprotocol.io) servers and [skills](./skills) and adding them to the AI tools you use. You pick a server, fill in its settings once, choose your apps, and Kumi writes the correct config for each one, in that app's format and location.
 
 > *Kumi* (組) means "group" or "set", and also "to braid", as in *kumihimo*, braided cord. Kumi gathers your MCP servers into one set and weaves it into every tool you use.
 
@@ -22,10 +22,12 @@ Setting up one server in four apps means four different edits. Kumi does them fo
 3. **Install** into several apps at once, globally or for one project, after reviewing a diff of every file it will change.
 4. **Manage** everything from one list: every server in every app, including the ones you added by hand. Edit, remove, add to more apps, or restore a backup. See [Manage installed servers](./installed).
 5. **Test** a server: Kumi runs the MCP handshake and lists its tools. See [Test a connection](./test-connection).
+6. **Teach** your agents with skills from GitHub, for all your apps or only some. See [Skills](./skills).
 
 ## What Kumi doesn't do
 
 - **It doesn't run your servers.** Your apps start and talk to MCP servers as usual. Kumi only writes their configuration. (The one exception is [Test connection](./test-connection), which starts a server briefly while you install it, or when you ask.)
+- **It never runs anything from a skill.** Your agents do that, when they use it.
 - **It doesn't host a registry.** It reads the official MCP Registry and the registries you add.
 - **It doesn't touch what it doesn't own** without asking. Servers you added by hand are listed, but Kumi asks before changing or removing them. See [How Kumi edits configs](./safe-edits).
 

@@ -7,9 +7,13 @@
 
 **Theme**: System, Light or Dark. System follows your computer's light or dark mode.
 
-## Registries
+## MCP registries
 
-Where Kumi looks for MCP servers. Discover searches every registry that's turned on. Add, edit, remove and turn registries on and off. See [Registries](./registries).
+Where Kumi looks for MCP servers. Discover searches every registry that's turned on. Add, edit, remove and turn registries on and off. See [MCP registries](./registries).
+
+## Skill sources
+
+GitHub repositories where Kumi looks for skills. Add one, refresh it to look for a newer version now, or remove it; installed skills stay. See [Skills](./skills#add-a-source).
 
 ## Private networks
 
@@ -44,7 +48,7 @@ Some releases are marked:
 
 ## Apps
 
-Every app Kumi supports, whether it was detected on this machine, and where it keeps its global MCP config. **Open** opens the file in your default editor; the folder button shows it in Finder or Explorer. See [Supported apps](../reference/apps).
+Every app Kumi supports, whether it was detected on this machine, and where it keeps its global MCP config and its skills. **Open** opens the file in your default editor; the folder button shows it in Finder or Explorer. See [Supported apps](../reference/apps).
 
 ## Runtimes
 

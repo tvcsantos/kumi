@@ -4,7 +4,7 @@ import { anyExists, commonEntry, createJsonAdapter, parseCommonEntry } from './c
 import type { HostEnv } from './types';
 
 /** `~/.cline`, or `$CLINE_DIR`. */
-function clineDir(env: HostEnv): string {
+export function clineDir(env: HostEnv): string {
   return env.vars.CLINE_DIR?.trim() || join(env.home, '.cline');
 }
 

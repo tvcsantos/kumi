@@ -9,7 +9,7 @@ const base = process.env.DOCS_BASE ?? '/kumi/';
 
 export default defineConfig({
   title: 'Kumi',
-  description: 'A desktop MCP marketplace: browse MCP servers and install them into Claude, VS Code, Grok Build (Cursor), Codex, Copilot, OpenCode and Pi.',
+  description: 'A desktop marketplace for MCP servers and Agent Skills: browse them and install them into Claude, VS Code, Grok Build (Cursor), Codex, Copilot, OpenCode and Pi.',
   lang: 'en-US',
   base,
   cleanUrls: true,
@@ -19,8 +19,8 @@ export default defineConfig({
     ['link', { rel: 'icon', type: 'image/svg+xml', href: `${base}logo.svg` }],
     ['meta', { name: 'theme-color', content: '#1A2240' }],
     ['meta', { property: 'og:type', content: 'website' }],
-    ['meta', { property: 'og:title', content: 'Kumi: a desktop MCP marketplace' }],
-    ['meta', { property: 'og:description', content: 'Browse MCP servers and install them into every AI tool you use.' }],
+    ['meta', { property: 'og:title', content: 'Kumi: a desktop marketplace for MCP servers and skills' }],
+    ['meta', { property: 'og:description', content: 'Browse MCP servers and skills, and install them into every AI tool you use.' }],
   ],
 
   themeConfig: {
@@ -51,12 +51,13 @@ export default defineConfig({
             { text: 'Custom servers', link: '/guide/custom-servers' },
             { text: 'Manage installed servers', link: '/guide/installed' },
             { text: 'Test a connection', link: '/guide/test-connection' },
+            { text: 'Skills', link: '/guide/skills' },
           ],
         },
         {
           text: 'Configuration',
           items: [
-            { text: 'Registries', link: '/guide/registries' },
+            { text: 'MCP registries', link: '/guide/registries' },
             { text: 'Secrets', link: '/guide/secrets' },
             { text: 'Settings', link: '/guide/settings' },
           ],

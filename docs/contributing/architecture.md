@@ -3,7 +3,7 @@
 ```
 ┌──────────────────────────── Electron ─────────────────────────────┐
 │ Renderer (React, sandboxed, context isolation)                    │
-│   Discover · Server detail · Install wizard · Installed · Settings│
+│   Discover · Detail pages · Install wizards · Installed · Settings│
 │                     │  window.kumi (typed, zod-validated IPC)     │
 │ Preload  ───────────┘                                             │
 │                                                                   │
@@ -13,6 +13,11 @@
 │  │   ├─ FileRegistry  static JSON file (URL or path)              │
 │  │   └─ HttpCache     retries + disk cache, shared by all         │
 │  ├─ RegistryStore    registries.json, encrypted header secrets    │
+│  ├─ SkillCatalog     search and read skills in GitHub repositories│
+│  │   ├─ SkillSourceStore   skill-sources.json                     │
+│  │   └─ SkillRepositories  download and unpack a commit           │
+│  ├─ SkillService     skills: plan → apply, list, remove           │
+│  │   └─ SkillBackupService  copies of folders before every change │
 │  ├─ Adapters         one per app: paths, format, render, parse    │
 │  ├─ config-io        JSON/TOML/YAML edits, atomic write, diff     │
 │  ├─ InstallService   plan → preview → apply, ownership, uninstall │
@@ -91,6 +96,19 @@ Uninstalling checks ownership, backs up and removes the entry. **Installed** is 
 
 `HttpCache` serves fresh cache hits (under ten minutes), otherwise fetches with retries, and falls back to a stale copy if the network fails.
 
+## Skills
+
+An [Agent Skill](https://agentskills.io) is a folder, not a config entry, so skills have their own code in `src/main/skills/` and share little with servers beyond `HostEnv` and `StateStore`.
+
+- **Which app reads which folder** is one table, `SKILL_APPS` in `apps.ts`. From it, `placementsFor` works out where a skill goes, and `reachOf` lists every app that will see it, picked or not. The window never decides either.
+- **Parsing** (`src/shared/skill.ts`) is pure: it reads `SKILL.md`, picks the folder name and lists the findings shown before an install.
+- **Repositories** (`fetch.ts`, `repository.ts`, `scan.ts`) come from the same public addresses `git clone` uses, not GitHub's API, whose limit for signed-out users is easy to hit. Each is unpacked under its commit, with limits on size and number of files.
+- **Placements.** A placement is one copy or link of a skill. Copies are identified by a fingerprint: a hash of their paths, contents and executable bits. That's how Kumi tells its own copy, an edited one and someone else's folder apart.
+
+`SkillService` works like `InstallService`. **Plan** compares each destination with the version to install and says whether it's new, the same, replaced, edited or not Kumi's. **Apply** checks the fingerprints again, writes each new folder next to the skills folder, backs up the old one, renames the new one into place, and reads it back. Copies come before the links that lead to them. **Installed** is built by reading every skills folder and matching it with the records in `state.json`.
+
+The window sends ids, a scope and app names, never a path to write to. Paths come back only as confirmation, and are compared with the plan.
+
 ## IPC
 
-`src/shared/api.ts` defines the `KumiApi` interface. The preload exposes exactly those methods as `window.kumi`, each on a `kumi:<method>` channel. `src/main/ipc.ts` validates every argument with zod before calling a service; file paths sent from the window must be absolute and must belong to a known config or backup. Results travel as `{ ok, value }` or `{ ok: false, error }`.
+`src/shared/api.ts` defines the `KumiApi` interface. The preload exposes exactly those methods as `window.kumi`, each on a `kumi:<method>` channel. `src/main/ipc.ts` validates every argument with zod before calling a service; file paths sent from the window must be absolute and must belong to a known config or backup, and paths inside a skill can't lead out of it. Results travel as `{ ok, value }` or `{ ok: false, error }`.

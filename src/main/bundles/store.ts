@@ -5,11 +5,12 @@
 
 import { createHash, randomUUID } from 'node:crypto';
 import { promises as fs } from 'node:fs';
-import { dirname, isAbsolute, join, normalize, relative } from 'node:path';
+import { dirname, join } from 'node:path';
 import { unzipSync } from 'fflate';
 import { z } from 'zod';
 import { bundleCommand, type BundleHost, type McpbManifest, type PreparedBundle } from '@shared/mcpb';
 import { atomicWrite, readTextOrNull } from '../config-io/fs';
+import { download, safeEntryPath } from '../download';
 
 /** Largest download accepted. */
 export const MAX_BUNDLE_BYTES = 256 * 1024 * 1024;
@@ -68,16 +69,6 @@ export function parseManifest(text: string): McpbManifest {
   return { ...(rest as Omit<McpbManifest, 'manifest_version'>), manifest_version: version };
 }
 
-/** The path inside `root` for a zip entry, or null when it would land outside (absolute, `..`, drive letters). */
-export function safeEntryPath(root: string, name: string): string | null {
-  const clean = name.replace(/\\/g, '/');
-  if (!clean || clean.startsWith('/') || /^[a-z]:/i.test(clean) || clean.split('/').includes('..')) return null;
-  const target = normalize(join(root, clean));
-  const rel = relative(root, target);
-  if (!rel || rel.startsWith('..') || isAbsolute(rel)) return null;
-  return target;
-}
-
 /** Unpacks `zip` into `dir`, refusing entries that escape it and archives that unpack too big. */
 async function unpack(zip: Uint8Array, dir: string): Promise<void> {
   let total = 0;
@@ -120,29 +111,6 @@ async function markExecutable(manifest: McpbManifest, dir: string, platform: str
     const target = safeEntryPath(dir, c);
     if (target) await fs.chmod(target, 0o755).catch(() => undefined);
   }
-}
-
-async function download(fetchImpl: typeof fetch, url: string): Promise<Uint8Array> {
-  let res: Response;
-  try {
-    res = await fetchImpl(url, { redirect: 'follow' });
-  } catch (e) {
-    const cause = (e as { cause?: { code?: string; message?: string } }).cause;
-    throw new Error(`Couldn't download the bundle from ${new URL(url).host}: ${cause?.code ?? cause?.message ?? (e as Error).message}`);
-  }
-  if (!res.ok) throw new Error(`Couldn't download the bundle: ${new URL(url).host} answered ${res.status}${res.statusText ? ` ${res.statusText}` : ''}.`);
-  if (new URL(res.url || url).protocol !== 'https:') throw new Error('The bundle download was redirected away from HTTPS.');
-  const length = Number(res.headers.get('content-length'));
-  if (length > MAX_BUNDLE_BYTES) throw new Error('The bundle is larger than Kumi accepts.');
-  if (!res.body) return new Uint8Array(await res.arrayBuffer());
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  for await (const chunk of res.body as unknown as AsyncIterable<Uint8Array>) {
-    size += chunk.length;
-    if (size > MAX_BUNDLE_BYTES) throw new Error('The bundle is larger than Kumi accepts.');
-    chunks.push(chunk);
-  }
-  return new Uint8Array(Buffer.concat(chunks));
 }
 
 interface IndexEntry {
@@ -201,7 +169,7 @@ export class BundleStore {
       return { sha256: sha, dir, manifest, host };
     }
 
-    const zip = await download(this.fetchImpl, url);
+    const zip = await download(this.fetchImpl, url, { what: 'bundle', maxBytes: MAX_BUNDLE_BYTES });
     const actual = createHash('sha256').update(zip).digest('hex');
     if (actual !== sha) throw new Error("The downloaded bundle doesn't match the hash in the registry, so Kumi didn't use it.");
 
