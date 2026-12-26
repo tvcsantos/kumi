@@ -50,14 +50,14 @@ export function ClientMark({ id, size = 22 }: { id: ClientId; size?: number }) {
   );
 }
 
-/** Marks for several apps, with names on hover. Past `max` the rest become "+N", so it stays the same size as Kumi supports more apps. */
-export function ClientMarks({ ids, size = 22, max = 6, className = '-space-x-1' }: { ids: ClientId[]; size?: number; max?: number; className?: string }) {
+/** Marks for several apps, with names on hover. Past six the rest become "+N", so it stays the same size as Kumi supports more apps. */
+export function ClientMarks({ ids, size = 22, className }: { ids: ClientId[]; size?: number; className?: string }) {
   const { nameOf } = useAppNames();
-  const shown = ids.length > max ? ids.slice(0, max - 1) : ids;
+  const shown = ids.length > 6 ? ids.slice(0, 5) : ids;
   const rest = ids.slice(shown.length).map(nameOf);
   if (!ids.length) return null;
   return (
-    <span role="img" aria-label={ids.map(nameOf).join(', ')} className={cx('flex shrink-0', className)}>
+    <span role="img" aria-label={ids.map(nameOf).join(', ')} className={cx('flex shrink-0 -space-x-1', className)}>
       {shown.map((id) => (
         <span key={id} title={nameOf(id)} className="inline-flex">
           <ClientMark id={id} size={size} />

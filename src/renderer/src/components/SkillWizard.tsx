@@ -4,6 +4,7 @@ import { useState } from 'react';
 import {
   needsConfirmation,
   type PlannedSkillPlacement,
+  type SkillAppOption,
   type SkillApplyResult,
   type SkillAvailability,
   type SkillDetail,
@@ -15,7 +16,7 @@ import {
 import type { ClientId } from '@shared/types';
 import { api, errorMessage } from '../lib/api';
 import { useAppNames, useInstalledCopies } from '../lib/hooks';
-import { ClientMark, ClientMarks, scopeLabel } from './bits';
+import { ClientMark, scopeLabel } from './bits';
 import { SkillFiles, SkillFindings } from './SkillFiles';
 import { Badge, Button, Callout, cx, Modal, Segmented, Spinner, Steps } from './ui';
 
@@ -147,23 +148,23 @@ export function SkillWizard({ skill, onClose, onViewInstalled }: { skill: SkillD
     );
   }
 
-  const radio = (value: SkillAvailability['kind'], label: string, help: React.ReactNode, children?: React.ReactNode) => (
-    <div className={cx('rounded-xl border', mode === value ? 'border-accent ring-1 ring-accent' : 'border-line')}>
-      <label className="block cursor-pointer p-4">
-        <span className="flex items-center gap-2 text-sm font-medium">
-          <input type="radio" name="availability" className="accent-accent" checked={mode === value} onChange={() => (setChoice(value), planMutation.reset())} />
-          {label}
-          {value === 'all' && <Badge>recommended</Badge>}
-        </span>
-        <span className="mt-1 block pl-6 text-xs text-muted">{help}</span>
-      </label>
-      {mode === value && children}
-    </div>
-  );
-
   const reachNow = plan?.reach.filter((r) => isDetected(r.clientId)) ?? [];
   const reachLater = plan?.reach.filter((r) => !isDetected(r.clientId)) ?? [];
-  const allNow = targets.data?.all.filter((r) => isDetected(r.clientId)) ?? [];
+  /** What the app list says about an app. It's always there, so picking changes the words and never moves anything. */
+  const appRow = (o: SkillAppOption): { checked: boolean; locked: boolean; note?: { text: string; title?: string; tone?: 'accent' } } => {
+    const detected = isDetected(o.clientId);
+    if (mode === 'all') {
+      const seen = targets.data?.all.find((r) => r.clientId === o.clientId);
+      return { checked: !!seen && detected, locked: true, note: detected && seen?.only ? { text: seen.only } : undefined };
+    }
+    if (o.notAlone) return { checked: false, locked: true, note: { text: "can't be picked alone", title: o.notAlone } };
+    if (apps.includes(o.clientId)) return { checked: true, locked: false };
+    // Seen through the folder of an app that is picked.
+    const through = options.filter((x) => apps.includes(x.clientId)).flatMap((x) => x.also.filter((r) => r.clientId === o.clientId));
+    if (!detected || !through.length) return { checked: false, locked: false };
+    const only = through.every((r) => r.only) ? through[0]!.only : undefined;
+    return { checked: false, locked: false, note: { text: `will see it too${only ? ` (${only})` : ''}`, title: 'It reads the folder of an app you picked', tone: 'accent' } };
+  };
 
   return (
     <Modal title={`Install ${skill.name}`} onClose={onClose} footer={footer} wide>
@@ -214,58 +215,66 @@ export function SkillWizard({ skill, onClose, onViewInstalled }: { skill: SkillD
                 </Button>
               )}
             </div>
-            {kind === 'project' && <p className="text-xs text-muted">Kumi puts the files in the project's folder. If you commit them, your teammates get the skill too.</p>}
+            <p className="text-xs text-muted">
+              {kind === 'project' ? "The files go into the project's folder. If you commit them, your teammates get the skill too." : 'In every project, only for you.'}
+            </p>
           </section>
 
-          <section className="space-y-2" role="radiogroup" aria-label="Which apps">
+          <section className="space-y-2">
             <h3 className="text-sm font-semibold">Which apps should have it?</h3>
+            <Segmented
+              label="Which apps"
+              value={mode}
+              onChange={(m) => {
+                setChoice(m);
+                planMutation.reset();
+              }}
+              options={[
+                { value: 'all', label: 'All compatible apps' },
+                { value: 'only', label: 'Only these apps' },
+              ]}
+            />
+            <p className="text-xs text-muted">
+              {mode === 'all'
+                ? 'Recommended. One shared copy, which most apps you install later will read too.'
+                : "A copy in each app's own folder. Some apps read each other's folders, so others may see it too."}
+            </p>
             {targets.isLoading || clients.isLoading ? (
               <Spinner label="Looking for installed apps…" />
             ) : (
-              <>
-                {radio(
-                  'all',
-                  'All compatible apps',
-                  <>
-                    {allNow.length ? `${plural(allNow.length, 'app')} on this computer` : 'None of them was found on this computer yet'}. Apps you install later that read the shared folder get it too.
-                    <ClientMarks ids={allNow.map((r) => r.clientId)} max={10} className="mt-2 gap-1" />
-                  </>,
-                )}
-                {radio(
-                  'only',
-                  'Only these apps',
-                  "A copy in each app's own folder. Some apps also read other apps' folders, so they may see it as well.",
-                  <ul className="divide-y divide-line border-t border-line">
-                    {options.map((o) => {
-                      const also = o.also.filter((r) => isDetected(r.clientId));
-                      return (
-                        <li key={o.clientId}>
-                          <label className={cx('flex items-center gap-3 px-4 py-2.5', o.notAlone ? 'cursor-not-allowed' : 'cursor-pointer')}>
-                            <input
-                              type="checkbox"
-                              className="size-4 accent-accent"
-                              checked={apps.includes(o.clientId)}
-                              disabled={!!o.notAlone}
-                              onChange={(e) => {
-                                setPicked(e.target.checked ? [...apps, o.clientId] : apps.filter((id) => id !== o.clientId));
-                                planMutation.reset();
-                              }}
-                            />
-                            <span className={cx('flex min-w-0 flex-1 items-center gap-3', o.notAlone && 'opacity-60')}>
-                              <ClientMark id={o.clientId} />
-                              <span className="min-w-0">
-                                <span className="block text-sm font-medium">{nameOf(o.clientId)}</span>
-                                {(o.notAlone || also.length > 0) && <span className="block text-xs text-muted">{o.notAlone ?? `Also visible in ${names(also)}`}</span>}
-                              </span>
-                            </span>
-                            {!isDetected(o.clientId) && <Badge>not detected</Badge>}
-                          </label>
-                        </li>
-                      );
-                    })}
-                  </ul>,
-                )}
-              </>
+              <ul className="grid grid-cols-2 gap-x-2 rounded-xl border border-line p-1.5" aria-label="Apps">
+                {options.map((o) => {
+                  const { checked, locked, note } = appRow(o);
+                  return (
+                    <li key={o.clientId}>
+                      <label className={cx('flex h-10 items-center gap-3 rounded-lg px-2.5', !locked && 'cursor-pointer hover:bg-sunken')}>
+                        <input
+                          type="checkbox"
+                          className="size-4 shrink-0 accent-accent"
+                          checked={checked}
+                          disabled={locked}
+                          onChange={(e) => {
+                            setPicked(e.target.checked ? [...apps, o.clientId] : apps.filter((id) => id !== o.clientId));
+                            planMutation.reset();
+                          }}
+                        />
+                        <span className={cx('flex min-w-0 items-center gap-3', locked && !checked && 'opacity-60')}>
+                          <ClientMark id={o.clientId} />
+                          <span className="truncate text-sm font-medium">{nameOf(o.clientId)}</span>
+                          {/* One badge, as two don't fit in a small window. */}
+                          {note ? (
+                            <Badge tone={note.tone} title={note.title}>
+                              {note.text}
+                            </Badge>
+                          ) : (
+                            !isDetected(o.clientId) && <Badge>not detected</Badge>
+                          )}
+                        </span>
+                      </label>
+                    </li>
+                  );
+                })}
+              </ul>
             )}
           </section>
           {(planMutation.error || targets.error) && (

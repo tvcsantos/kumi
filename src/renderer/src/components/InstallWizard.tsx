@@ -25,7 +25,7 @@ import { useRecheckRuntimesOnFocus, useRuntimes, useSettings } from '../lib/hook
 import { ClientMark, DiffView, displayName, privateNetworkDetail, scopeLabel, ServerIcon, useRegistryNetwork } from './bits';
 import { CustomServerForm, customFormFromSpec, specFromCustomForm, type CustomForm } from './CustomServerForm';
 import { FieldInput } from './FieldInput';
-import { Badge, Button, Callout, Input, Modal, Spinner, Steps, cx } from './ui';
+import { Badge, Button, Callout, cx, Input, Modal, Select, Spinner, Steps } from './ui';
 
 export type WizardSource =
   | {
@@ -665,7 +665,8 @@ export function InstallWizard({ source, onClose, onViewInstalled }: { source: Wi
               const support = compat(c, spec);
               const update = (patch: Partial<TargetState>) => setTargets((prev) => ({ ...prev, [c.id]: { ...t, ...patch } }));
               return (
-                <div key={c.id} className={cx('flex flex-wrap items-center gap-3 px-4 py-3', support === 'unsupported' && 'opacity-50')}>
+                // Tall enough for the scope menu, so ticking an app doesn't move the ones below.
+                <div key={c.id} className={cx('flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-1.5', support === 'unsupported' && 'opacity-50')}>
                   <label className="flex min-w-56 flex-1 cursor-pointer items-center gap-3">
                     <input
                       type="checkbox"
@@ -695,8 +696,8 @@ export function InstallWizard({ source, onClose, onViewInstalled }: { source: Wi
                   {t.selected && (
                     <div className="flex items-center gap-2">
                       {c.scopes.length > 1 && (
-                        <select
-                          className="h-8 rounded-lg border border-line bg-panel px-2 text-xs"
+                        <Select
+                          size="sm"
                           value={t.scope}
                           onChange={(e) => update({ scope: e.target.value as ScopeKind })}
                           title={SCOPE_TEXT[t.scope]}
@@ -707,7 +708,7 @@ export function InstallWizard({ source, onClose, onViewInstalled }: { source: Wi
                               {isBundle && s === 'project' ? ' (not for bundles)' : ''}
                             </option>
                           ))}
-                        </select>
+                        </Select>
                       )}
                       {t.scope !== 'user' && (
                         <Button

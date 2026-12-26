@@ -50,7 +50,7 @@ function ServerCard({ item, onOpen, category, registry }: { item: CatalogItem; o
         <PrivateRegistryBadge registry={privateRegistry} />
         <Badge>v{server.version}</Badge>
         {installed.length > 0 && (
-          <ClientMarks ids={[...new Set(installed.map((e) => e.clientId))]} size={18} className="ml-auto -space-x-1" />
+          <ClientMarks ids={[...new Set(installed.map((e) => e.clientId))]} size={18} className="ml-auto" />
         )}
       </div>
     </button>

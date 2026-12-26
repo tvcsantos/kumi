@@ -348,20 +348,16 @@ As with configs, the window never sends a path to write to. It sends app ids, a 
 **Install:** Review → Where → Confirm → Done.
 
 ```
-Where should this skill be available?
+Where should it work?        [Everywhere | One project]  Choose folder…
 
-(•) All compatible apps   (recommended)
-    10 apps on this computer   [CC] [VS] [Cu] [Cx] … +2
+Which apps should have it?   [All compatible apps | Only these apps]
 
-( ) Only these apps
-    [x] Claude Code   also visible in OpenCode, Grok Build, VS Code (Local mode)
-    [ ] Junie
-    [–] Codex         only reads the shared folder. Use "All compatible apps"
-    [–] Zed           only reads the shared folder. Use "All compatible apps"
-
-Where should it work?  [Everywhere | One project]  Choose folder…
+[x] Claude Code                 [ ] VS Code        will see it too (Local mode)
+[ ] Grok Build  will see it too [–] Codex          can't be picked alone
+[ ] OpenCode    will see it too [–] Zed            can't be picked alone
 ```
 
+- **The app list is always there.** Under *All compatible apps* it's ticked and locked; under *Only these apps* the same rows can be picked. Nothing opens or moves.
 - **Project scope** notes that the files are likely to be committed, so teammates get the skill too.
 - **Confirm** lists each folder or link to be created, replaced or removed, and the apps that will see the skill.
 

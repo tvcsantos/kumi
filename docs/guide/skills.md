@@ -74,12 +74,12 @@ First choose where the skill works:
 - **Everywhere**: in every project, only for you.
 - **One project**: the files go into the project's folder. If you commit them, your teammates get the skill too.
 
-Then choose the apps:
+Then choose the apps. The list shows every app Kumi can install skills for, and which ones will get this one. Apps Kumi didn't find are marked **not detected**:
 
-- **All compatible apps** (recommended) puts one copy in `.agents/skills`, a shared folder that most apps read. Apps that don't read it, such as Claude Code, get their own link or copy if Kumi finds them on your computer. Apps you install later that read the shared folder see the skill too. Hover over an app's mark for its name; the next step lists them all.
+- **All compatible apps** (recommended) puts one copy in `.agents/skills`, a shared folder that most apps read. Apps that don't read it, such as Claude Code, get their own link or copy if Kumi finds them on your computer. Apps you install later that read the shared folder see the skill too.
 - **Only these apps** puts a copy in each chosen app's own folder, and nothing in the shared one.
 
-Some apps also read other apps' folders, so *only* isn't always only: a skill for Claude Code is also seen by OpenCode, for example. Kumi lists those under each app as **Also visible in**. Codex and Zed only read the shared folder, so they can't be picked alone; in a project, neither can Antigravity. See [Skills folders](../reference/apps#skills-folders) for who reads what.
+Some apps also read other apps' folders, so *only* isn't always only: a skill for Claude Code is also seen by OpenCode, for example. As you pick, Kumi marks those apps **will see it too**. Codex and Zed only read the shared folder, so they can't be picked alone; in a project, neither can Antigravity. See [Skills folders](../reference/apps#skills-folders) for who reads what.
 
 ### 3. Confirm
 

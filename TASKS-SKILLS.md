@@ -219,7 +219,7 @@ Settle §13's list with throwaway test skills, and remove them afterwards.
 
 - [x] Steps: Review, Where, Confirm, Done
 - [x] Review: scripts and warnings first, and a clear note on what a skill can make an agent do
-- [x] Where: *All compatible apps* (default) and *Only these apps*, with "also visible in" and the reason for disabled apps
+- [x] Where: *All compatible apps* (default) and *Only these apps*, in one list that's always shown, with "will see it too" and the reason for disabled apps
 - [x] Confirm: every folder or link to create or replace, and every app that will see the skill
 - [x] Ask before replacing something Kumi doesn't own
 - [x] Done: result per placement, and apps that need a restart or a new session

@@ -85,16 +85,20 @@ export function Input({ className, ...rest }: InputHTMLAttributes<HTMLInputEleme
   );
 }
 
-export function Select({ className, children, ...rest }: SelectHTMLAttributes<HTMLSelectElement>) {
+/** `sm` is only as wide as its longest option; the normal size fills its container. */
+export function Select({ size = 'md', className, children, ...rest }: Omit<SelectHTMLAttributes<HTMLSelectElement>, 'size'> & { size?: 'sm' | 'md' }) {
   return (
-    <div className={cx('relative w-full', className)}>
+    <div className={cx('relative', size === 'md' && 'w-full', className)}>
       <select
-        className="h-9 w-full appearance-none rounded-lg border border-line bg-panel pr-9 pl-2.5 text-sm text-ink focus:border-accent focus:ring-3 focus:ring-accent/12 focus:outline-none"
+        className={cx(
+          'w-full appearance-none rounded-lg border border-line bg-panel pl-2.5 text-ink focus:border-accent focus:ring-3 focus:ring-accent/12 focus:outline-none',
+          size === 'sm' ? 'h-8 pr-8 text-xs' : 'h-9 pr-9 text-sm',
+        )}
         {...rest}
       >
         {children}
       </select>
-      <ChevronDown className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted" />
+      <ChevronDown className={cx('pointer-events-none absolute top-1/2 -translate-y-1/2 text-muted', size === 'sm' ? 'right-2.5 size-3.5' : 'right-3 size-4')} />
     </div>
   );
 }
