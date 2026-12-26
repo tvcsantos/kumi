@@ -1,7 +1,7 @@
 import { BookOpen, Check, CircleSlash, Library, Search, Settings, TriangleAlert, WifiOff } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { shortSourceName, type SkillSource, type SkillSummary } from '@shared/skill';
-import { AddSkillSource } from '../components/AddSkillSource';
+import { AddSkillSource, SuggestedSources } from '../components/AddSkillSource';
 import { Badge, Button, Callout, Chips, Empty, Input, PageHeader, Spinner } from '../components/ui';
 import { errorMessage } from '../lib/api';
 import { useDebounced, useInstalledCopies, useSkillSearch, useSkillSources } from '../lib/hooks';
@@ -80,7 +80,8 @@ export function SkillList({ onOpen, onOpenSettings, sides }: { onOpen: (skill: S
           <Empty icon={<BookOpen className="size-8" />} title="Add a place to look for skills">
             Skills come from Git repositories, or a folder on this computer. Start with one of these, or add your own. They're suggestions, not recommendations: read a skill before you install it.
           </Empty>
-          <AddSkillSource suggest />
+          <SuggestedSources className="mb-4 rounded-2xl border border-line bg-panel px-4" />
+          <AddSkillSource />
         </div>
       </div>
     );

@@ -1,15 +1,17 @@
-// First-run screen: choose where Kumi looks for servers before showing the app.
+// First-run screen: choose where Kumi looks for servers and skills before showing the app. Nothing here is required.
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, FileJson, Globe, Info, Lock, Pencil, Plus, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { ArrowRight, FileJson, Folder, FolderGit2, Globe, Lock, Pencil, Plus, Trash2 } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
 import type { Settings } from '@shared/api';
 import type { RegistryInfo } from '@shared/registry';
+import type { SkillSource } from '@shared/skill';
+import { AddSkillSource, isSuggested, SuggestedSources } from '../components/AddSkillSource';
 import { AppIcon } from '../components/bits';
 import { RegistryDialog } from '../components/RegistryDialog';
 import { Badge, Button, Callout, Spinner } from '../components/ui';
 import { api, errorMessage } from '../lib/api';
-import { useRegistries } from '../lib/hooks';
+import { useRefreshSkills, useRegistries, useSkillSources } from '../lib/hooks';
 
 function RegistryRow({ registry: r, onEdit, onRemove, removing }: { registry: RegistryInfo; onEdit: () => void; onRemove: () => void; removing: boolean }) {
   return (
@@ -35,13 +37,44 @@ function RegistryRow({ registry: r, onEdit, onRemove, removing }: { registry: Re
   );
 }
 
+/** A source the user typed or picked. The suggested ones show it in their own row. */
+function SourceRow({ source }: { source: SkillSource }) {
+  const refresh = useRefreshSkills();
+  const remove = useMutation({ mutationFn: api.skillSourcesRemove, onSuccess: refresh });
+  const part = [source.ref, source.path].filter(Boolean).join(' · ');
+  return (
+    <li className="flex min-h-14 items-center gap-3 py-2">
+      {source.kind === 'folder' ? <Folder className="size-4 shrink-0 text-muted" /> : <FolderGit2 className="size-4 shrink-0 text-muted" />}
+      <div className="min-w-0 flex-1">
+        <div className="truncate font-medium" title={source.repo}>
+          {source.repo}
+        </div>
+        {(part || remove.error) && <div className={remove.error ? 'text-xs text-danger' : 'truncate text-xs text-muted'}>{remove.error ? errorMessage(remove.error) : part}</div>}
+      </div>
+      <Button size="sm" variant="ghost" aria-label={`Remove ${source.repo}`} icon={<Trash2 className="size-3.5" />} loading={remove.isPending} onClick={() => remove.mutate(source.id)} />
+    </li>
+  );
+}
+
+function Card({ title, description, children }: { title: string; description: string; children: ReactNode }) {
+  return (
+    <section aria-label={title} className="rounded-2xl border border-line bg-panel p-5">
+      <h2 className="font-semibold">{title}</h2>
+      <p className="mt-0.5 mb-2 text-sm text-muted">{description}</p>
+      {children}
+    </section>
+  );
+}
+
 export function Welcome() {
   const queryClient = useQueryClient();
   const registries = useRegistries();
+  const sources = useSkillSources();
   const [dialog, setDialog] = useState<{ registry?: RegistryInfo } | null>(null);
 
   const official = registries.data?.find((r) => r.builtIn);
   const added = registries.data?.filter((r) => !r.builtIn) ?? [];
+  const ownSources = sources.data?.filter((s) => !isSuggested(s)) ?? [];
   const refresh = () => {
     for (const key of ['registries', 'catalog']) void queryClient.invalidateQueries({ queryKey: [key] });
   };
@@ -65,86 +98,89 @@ export function Welcome() {
     },
   });
 
-  const error = toggleOfficial.error ?? remove.error ?? finish.error;
+  const error = registries.error ?? sources.error ?? toggleOfficial.error ?? remove.error ?? finish.error;
 
   return (
-    <div className="flex h-full flex-col overflow-y-auto">
+    <div className="flex h-full flex-col">
       <div className="drag h-10 shrink-0" />
-      <div className="mx-auto w-full max-w-xl flex-1 px-6 pb-12">
-        <div className="flex flex-col items-center text-center">
-          <AppIcon size={64} />
-          <h1 className="mt-4 text-2xl font-semibold tracking-tight">
-            Welcome to Kumi
-          </h1>
-          <p className="mt-2 text-muted">
-            Kumi finds MCP servers in registries and installs them into your apps. First, choose where it should look.
-          </p>
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="mx-auto w-full max-w-2xl px-6 pb-6">
+          <div className="flex flex-col items-center text-center">
+            <AppIcon size={56} />
+            <h1 className="mt-3 text-2xl font-semibold tracking-tight">Welcome to Kumi</h1>
+            <p className="mt-1.5 text-muted">Choose where Kumi should look for MCP servers and skills to install into your apps.</p>
+          </div>
+
+          <div className="mt-6 space-y-4">
+            <Card title="MCP servers" description="Tools and data your agents connect to, from public or company registries.">
+              {registries.isLoading && <Spinner />}
+              <ul className="divide-y divide-line">
+                {official && (
+                  <li className="flex items-center gap-3 py-2.5">
+                    <Globe className="size-4 shrink-0 text-muted" />
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate font-medium">{official.name}</div>
+                      <div className="truncate text-xs text-muted">Public servers from {new URL(official.location).host}</div>
+                    </div>
+                    <label className="flex items-center gap-1.5 text-xs text-muted" title={added.length === 0 ? 'Kumi needs at least one registry. Add your own to turn this one off.' : undefined}>
+                      <input
+                        type="checkbox"
+                        className="size-4 accent-accent"
+                        aria-label={`Search the ${official.name}`}
+                        checked={official.enabled || added.length === 0}
+                        disabled={added.length === 0 || toggleOfficial.isPending}
+                        onChange={(e) => toggleOfficial.mutate(e.target.checked)}
+                      />
+                      On
+                    </label>
+                  </li>
+                )}
+                {added.map((r) => (
+                  <RegistryRow
+                    key={r.id}
+                    registry={r}
+                    onEdit={() => setDialog({ registry: r })}
+                    onRemove={() => remove.mutate(r.id)}
+                    removing={remove.isPending && remove.variables === r.id}
+                  />
+                ))}
+              </ul>
+              <div className="mt-2">
+                <Button icon={<Plus className="size-4" />} onClick={() => setDialog({})}>
+                  Add a registry
+                </Button>
+              </div>
+            </Card>
+
+            <Card title="Skills" description="Instructions that teach your agents a task. Kumi hasn't checked these sources.">
+              <SuggestedSources />
+              {ownSources.length > 0 && (
+                <ul className="divide-y divide-line border-t border-line">
+                  {ownSources.map((s) => (
+                    <SourceRow key={s.id} source={s} />
+                  ))}
+                </ul>
+              )}
+              <div className="mt-2">
+                <AddSkillSource />
+              </div>
+            </Card>
+          </div>
+
+          {error && (
+            <div className="mt-4">
+              <Callout tone="danger">{errorMessage(error)}</Callout>
+            </div>
+          )}
         </div>
+      </div>
 
-        <section className="mt-8 rounded-2xl border border-line bg-panel p-5">
-          <h2 className="font-semibold">Your registries</h2>
-          <p className="mt-0.5 text-sm text-muted">
-            Add your company's registry, or a JSON file listing servers. Private registries can send headers such as a token.
-          </p>
-
-          {registries.isLoading ? (
-            <div className="mt-4">
-              <Spinner />
-            </div>
-          ) : added.length > 0 ? (
-            <ul className="mt-3 divide-y divide-line">
-              {added.map((r) => (
-                <RegistryRow
-                  key={r.id}
-                  registry={r}
-                  onEdit={() => setDialog({ registry: r })}
-                  onRemove={() => remove.mutate(r.id)}
-                  removing={remove.isPending && remove.variables === r.id}
-                />
-              ))}
-            </ul>
-          ) : (
-            <div className="mt-4">
-              <Callout tone="accent" icon={<Info className="size-4" />}>
-                No registries added yet. Kumi will use the default, the <strong>{official?.name ?? 'Official MCP Registry'}</strong>
-                {official && <span className="font-mono text-xs"> ({new URL(official.location).host})</span>}, which lists public MCP servers.
-              </Callout>
-            </div>
-          )}
-
-          <div className="mt-4">
-            <Button icon={<Plus className="size-4" />} onClick={() => setDialog({})}>
-              Add a registry
-            </Button>
-          </div>
-
-          {added.length > 0 && official && (
-            <label className="mt-4 flex items-start gap-2.5 border-t border-line pt-4 text-sm">
-              <input
-                type="checkbox"
-                className="mt-0.5 size-4 accent-accent"
-                checked={official.enabled}
-                disabled={toggleOfficial.isPending}
-                onChange={(e) => toggleOfficial.mutate(e.target.checked)}
-              />
-              <span>
-                <span className="font-medium">Also search the {official.name}</span>
-                <span className="block text-xs text-muted">Public servers from {new URL(official.location).host}, alongside your own.</span>
-              </span>
-            </label>
-          )}
-        </section>
-
-        {error && (
-          <div className="mt-4">
-            <Callout tone="danger">{errorMessage(error)}</Callout>
-          </div>
-        )}
-
-        <div className="mt-6 flex items-center justify-between gap-4">
-          <p className="text-xs text-muted">You can change this any time in Settings.</p>
+      {/* Outside the part that scrolls, so there's always a way on. */}
+      <div className="shrink-0 border-t border-line">
+        <div className="mx-auto flex w-full max-w-2xl items-center justify-between gap-4 px-6 py-4">
+          <p className="text-xs text-muted">All of this is optional. You can change it any time in Settings.</p>
           <Button variant="primary" loading={finish.isPending} disabled={registries.isLoading} onClick={() => finish.mutate()}>
-            {added.length > 0 ? 'Continue' : 'Use the default registry'}
+            Start
             <ArrowRight className="size-4" />
           </Button>
         </div>

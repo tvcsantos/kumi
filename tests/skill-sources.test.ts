@@ -151,6 +151,13 @@ describe('SkillSourceStore', () => {
     expect(await again()).toHaveLength(3);
   });
 
+  it('keeps every change when several are made at once', async () => {
+    const first = await store.add('acme/first');
+    const results = await Promise.allSettled([store.add('acme/a'), store.add('acme/b'), store.remove(first.id), store.add('acme/a'), store.add('acme/c')]);
+    expect(results.map((r) => r.status)).toEqual(['fulfilled', 'fulfilled', 'fulfilled', 'rejected', 'fulfilled']);
+    expect((await again()).map((s) => s.repo)).toEqual(['acme/a', 'acme/b', 'acme/c']);
+  });
+
   it('removes one, and only that one', async () => {
     const a = await store.add('anthropics/skills');
     const b = await store.add('openai/skills');

@@ -1,20 +1,23 @@
 # First run
 
-The first time you open Kumi, it asks where to look for MCP servers.
+The first time you open Kumi, it asks where to look for MCP servers and skills. All of it is optional: click **Start** to go on with the defaults.
 
-![Welcome screen: add your own registries and choose whether to also search the official one](../screenshots/welcome.png){.shot .light-only}
-![Welcome screen: add your own registries and choose whether to also search the official one](../screenshots/welcome-dark.png){.shot .dark-only}
+![Welcome screen: a card for MCP servers with the official registry and one of your own, and a card for skills with suggested sources](../screenshots/welcome.png){.shot .light-only}
+![Welcome screen: a card for MCP servers with the official registry and one of your own, and a card for skills with suggested sources](../screenshots/welcome-dark.png){.shot .dark-only}
 
-## Choose your registries
+## MCP servers
 
-You have two options:
+Kumi starts with the [Official MCP Registry](https://registry.modelcontextprotocol.io), which lists public MCP servers. This is right for most people.
 
-- **Use the default registry.** Click **Use the default registry** and Kumi searches the [Official MCP Registry](https://registry.modelcontextprotocol.io), which lists public MCP servers. This is right for most people.
-- **Add your own.** Click **Add a registry** to add your company's registry or a JSON file that lists servers. Private registries can send headers, such as a token. Once you've added one, a checkbox lets you choose whether to also search the official registry.
+Click **Add a registry** to add your company's registry or a JSON file that lists servers. Private registries can send headers, such as a token. Adding your first one turns the official registry off; tick **On** to search both. With no registry of your own, the official one stays on, so there is always somewhere to search.
 
-If you finish without any registries of your own, Kumi turns the official registry on, so there is always somewhere to search.
+You can change this later in **Settings → MCP registries**. See [MCP registries](./registries) for the details.
 
-You can change all of this later in **Settings → MCP registries**. See [MCP registries](./registries) for the details.
+## Skills
+
+There is no official list of skills, so Kumi suggests a few repositories to start with. None is added until you click **Add**, and suggesting one doesn't mean Kumi has checked its skills. You can also enter a repository or a folder of your own.
+
+If you skip this, **Discover → Skills** shows the same suggestions. You can change your sources later in **Settings → Skill sources**. See [Skills](./skills#add-a-source) for what you can enter.
 
 ## Find your apps
 
@@ -28,4 +31,5 @@ Kumi reads the config files of every supported app, so servers you set up by han
 
 ## Next
 
-[Discover servers →](./discover)
+- [Discover servers →](./discover)
+- [Find and install skills →](./skills)

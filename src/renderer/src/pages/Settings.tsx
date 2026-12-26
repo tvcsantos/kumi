@@ -196,7 +196,7 @@ function SkillSources() {
       </div>
       {(remove.error || found.error) && <p className="mt-2 text-xs text-danger">{errorMessage(remove.error ?? found.error)}</p>}
       <p className="mt-2 text-xs text-muted">
-        Private repositories work when Git on this computer can sign in to them. A link can also point to a branch or a folder. Skills tell an agent what to do and can include scripts it may run, so add only sources you trust.
+        A link can also point to a branch or a folder. Skills tell an agent what to do and can include scripts it may run, so add only sources you trust.
       </p>
     </Section>
   );

@@ -163,6 +163,10 @@ export function skillPage({ kind, repo, address }: SourceLocation, commit: strin
 const sameRepo = (a: SourceLocation, b: SourceLocation) => a.kind === b.kind && (a.kind ? a.repo === b.repo : a.repo.toLowerCase() === b.repo.toLowerCase());
 const sameSource = (a: SourceLocation, b: SourceLocation) => sameRepo(a, b) && a.ref === b.ref && a.path === b.path;
 
+function checkNew(sources: SkillSource[], source: SkillSource): void {
+  if (sources.some((s) => sameSource(s, source))) throw new Error(`${source.repo} is already in your list.`);
+}
+
 interface SourcesFile {
   version: 1;
   sources: SkillSource[];
@@ -171,6 +175,7 @@ interface SourcesFile {
 export class SkillSourceStore {
   private file: SourcesFile | null = null;
   private readonly path: string;
+  private last: Promise<unknown> = Promise.resolve();
 
   constructor(
     dataDir: string,
@@ -187,11 +192,16 @@ export class SkillSourceStore {
     return this.file;
   }
 
-  /** Writes the new list first, so a failed write doesn't leave Kumi showing something it didn't save. */
-  private async save(sources: SkillSource[]) {
-    const next: SourcesFile = { version: 1, sources };
-    await atomicWrite(this.path, JSON.stringify(next, null, 2) + '\n');
-    this.file = next;
+  /** One change at a time: two at once would each save a list without the other's change. */
+  private change(edit: (sources: SkillSource[]) => SkillSource[]): Promise<void> {
+    const run = this.last.then(async () => {
+      const next: SourcesFile = { version: 1, sources: edit((await this.load()).sources) };
+      // Written first, so a failed write doesn't leave Kumi showing something it didn't save.
+      await atomicWrite(this.path, JSON.stringify(next, null, 2) + '\n');
+      this.file = next;
+    });
+    this.last = run.catch(() => undefined);
+    return run;
   }
 
   /** In the order they were added. */
@@ -206,26 +216,23 @@ export class SkillSourceStore {
   /** Reads what the user typed, without adding it yet. */
   async prepare(location: string): Promise<SkillSource> {
     const source: SkillSource = { id: randomUUID(), ...parseSourceLocation(location, this.home), addedAt: new Date().toISOString() };
-    await this.checkNew(source);
+    checkNew((await this.load()).sources, source);
     return source;
   }
 
   /** @param source What `prepare` returned, or what the user typed. */
   async add(source: SkillSource | string): Promise<SkillSource> {
     const added = typeof source === 'string' ? await this.prepare(source) : source;
-    // Again, as it may have been added in the meantime.
-    await this.checkNew(added);
-    await this.save([...(await this.load()).sources, added]);
+    await this.change((sources) => {
+      // Again, as it may have been added in the meantime.
+      checkNew(sources, added);
+      return [...sources, added];
+    });
     return { ...added };
-  }
-
-  private async checkNew(source: SkillSource): Promise<void> {
-    if ((await this.load()).sources.some((s) => sameSource(s, source))) throw new Error(`${source.repo} is already in your list.`);
   }
 
   /** Skills installed from it stay installed. */
   async remove(id: string): Promise<void> {
-    const { sources } = await this.load();
-    await this.save(sources.filter((s) => s.id !== id));
+    await this.change((sources) => sources.filter((s) => s.id !== id));
   }
 }

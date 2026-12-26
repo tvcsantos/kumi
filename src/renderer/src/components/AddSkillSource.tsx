@@ -1,9 +1,10 @@
 import { useMutation } from '@tanstack/react-query';
-import { FolderOpen, Plus } from 'lucide-react';
+import { Check, FolderOpen, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import type { SkillSource } from '@shared/skill';
 import { api, errorMessage } from '../lib/api';
-import { useRefreshSkills } from '../lib/hooks';
-import { Button, Input } from './ui';
+import { useRefreshSkills, useSkillSources } from '../lib/hooks';
+import { Button, cx, Input } from './ui';
 
 /** Kumi only suggests these. It doesn't add them itself, and it hasn't checked their skills. */
 const SUGGESTED = [
@@ -12,8 +13,55 @@ const SUGGESTED = [
   { repo: 'vercel-labs/agent-skills', about: 'Web development and design, from Vercel' },
 ];
 
-/** Adds a repository or folder Kumi looks for skills in, typed by the user or picked from the suggestions. */
-export function AddSkillSource({ suggest }: { suggest?: boolean }) {
+type Suggestion = (typeof SUGGESTED)[number];
+
+/** The source a suggestion adds: the whole repository, on GitHub. */
+const isSource = (s: SkillSource, { repo }: Suggestion) => !s.kind && !s.ref && !s.path && s.repo.toLowerCase() === repo;
+export const isSuggested = (source: SkillSource) => SUGGESTED.some((s) => isSource(source, s));
+
+/** Everything about a row changes in place, so adding one never moves the rest of the page. */
+function SuggestedSource({ suggestion, source }: { suggestion: Suggestion; source?: SkillSource }) {
+  const { repo, about } = suggestion;
+  const refresh = useRefreshSkills();
+  const add = useMutation({ mutationFn: () => api.skillSourcesAdd(repo), onSuccess: refresh });
+  const remove = useMutation({ mutationFn: api.skillSourcesRemove, onSuccess: refresh });
+  const error = add.error ?? remove.error;
+  return (
+    <li className="flex min-h-14 items-center gap-3 py-2">
+      <div className="min-w-0 flex-1">
+        <div className="truncate font-medium">{repo}</div>
+        <div className={error ? 'text-xs text-danger' : 'truncate text-xs text-muted'}>{error ? errorMessage(error) : add.isPending ? 'Looking for skills. This can take a minute.' : about}</div>
+      </div>
+      {source ? (
+        <>
+          <span className="flex items-center gap-1 text-xs font-medium text-ok">
+            <Check className="size-3.5" /> Added
+          </span>
+          <Button size="sm" variant="ghost" aria-label={`Remove ${repo}`} icon={<Trash2 className="size-3.5" />} loading={remove.isPending} onClick={() => remove.mutate(source.id)} />
+        </>
+      ) : (
+        <Button size="sm" icon={<Plus className="size-3.5" />} aria-label={`Add ${repo}`} loading={add.isPending} onClick={() => add.mutate()}>
+          Add
+        </Button>
+      )}
+    </li>
+  );
+}
+
+/** Repositories to start with. */
+export function SuggestedSources({ className }: { className?: string }) {
+  const sources = useSkillSources();
+  return (
+    <ul className={cx('divide-y divide-line text-left', className)}>
+      {SUGGESTED.map((s) => (
+        <SuggestedSource key={s.repo} suggestion={s} source={sources.data?.find((source) => isSource(source, s))} />
+      ))}
+    </ul>
+  );
+}
+
+/** Adds a repository or folder Kumi looks for skills in. */
+export function AddSkillSource() {
   const refresh = useRefreshSkills();
   const [location, setLocation] = useState('');
   const add = useMutation({
@@ -33,21 +81,6 @@ export function AddSkillSource({ suggest }: { suggest?: boolean }) {
 
   return (
     <div className="text-left">
-      {suggest && (
-        <ul className="mb-4 divide-y divide-line rounded-2xl border border-line bg-panel px-4">
-          {SUGGESTED.map((s) => (
-            <li key={s.repo} className="flex items-center gap-3 py-3">
-              <div className="min-w-0 flex-1">
-                <div className="truncate font-medium">{s.repo}</div>
-                <div className="truncate text-xs text-muted">{s.about}</div>
-              </div>
-              <Button size="sm" icon={<Plus className="size-3.5" />} aria-label={`Add ${s.repo}`} loading={add.isPending && add.variables === s.repo} disabled={add.isPending} onClick={() => add.mutate(s.repo)}>
-                Add
-              </Button>
-            </li>
-          ))}
-        </ul>
-      )}
       <form
         className="flex items-start gap-2"
         onSubmit={(e) => {
@@ -61,21 +94,23 @@ export function AddSkillSource({ suggest }: { suggest?: boolean }) {
             setLocation(e.target.value);
             if (add.error) add.reset();
           }}
-          placeholder="owner/repo, a Git link or a folder"
+          placeholder="owner/repo, Git link or folder"
           className="max-w-md font-mono"
           aria-label="Repository or folder"
           spellCheck={false}
           disabled={add.isPending}
         />
-        <Button type="submit" icon={<Plus className="size-4" />} loading={add.isPending && add.variables === location.trim()} disabled={!location.trim() || add.isPending}>
+        <Button type="submit" icon={<Plus className="size-4" />} loading={add.isPending} disabled={!location.trim() || add.isPending}>
           Add source
         </Button>
         <Button type="button" variant="ghost" icon={<FolderOpen className="size-4" />} disabled={add.isPending} onClick={() => void pick()}>
           Choose folder
         </Button>
       </form>
-      {add.isPending && <p className="mt-2 text-xs text-muted">Looking for skills. A large repository can take a minute.</p>}
-      {add.error && <p className="mt-2 text-xs text-danger">{errorMessage(add.error)}</p>}
+      {/* Always there, so what it says changes without moving what's below. */}
+      <p role="status" className={cx('mt-2 text-xs', add.error ? 'text-danger' : 'text-muted')}>
+        {add.error ? errorMessage(add.error) : add.isPending ? 'Looking for skills. A large repository can take a minute.' : 'Private repositories work when Git on this computer can sign in to them.'}
+      </p>
     </div>
   );
 }

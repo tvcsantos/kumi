@@ -10,7 +10,7 @@ Agents may follow a skill's instructions and run its scripts, with the same acce
 
 ## Add a source
 
-Skills come from Git repositories, or from a folder on your computer. Open **Discover** and switch to **Skills**. The first time, Kumi suggests a few repositories to start with; none is added until you click **Add**, and suggesting one doesn't mean Kumi has checked its skills.
+Skills come from Git repositories, or from a folder on your computer. Add them on the [welcome screen](./first-run#skills), or later: open **Discover** and switch to **Skills**. Until you have a source, Kumi suggests a few repositories to start with; none is added until you click **Add**, and suggesting one doesn't mean Kumi has checked its skills.
 
 To add another, enter one of these:
 
