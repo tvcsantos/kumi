@@ -1,6 +1,6 @@
 import { BookOpen, Check, CircleSlash, Library, Search, Settings, TriangleAlert, WifiOff } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
-import type { SkillSource, SkillSummary } from '@shared/skill';
+import { shortSourceName, type SkillSource, type SkillSummary } from '@shared/skill';
 import { AddSkillSource } from '../components/AddSkillSource';
 import { Badge, Button, Callout, Chips, Empty, Input, PageHeader, Spinner } from '../components/ui';
 import { errorMessage } from '../lib/api';
@@ -28,7 +28,7 @@ function SkillCard({ skill, showSource, onOpen }: { skill: SkillSummary; showSou
       <div className="flex flex-wrap items-center gap-1 empty:hidden">
         {showSource && (
           <Badge title={`From ${skill.repo}`}>
-            <Library className="size-3" /> {skill.repo}
+            <Library className="size-3" /> {shortSourceName(skill.repo)}
           </Badge>
         )}
         {skill.partOf !== undefined && <Badge title={`Its folder is inside ${skill.partOf}, which is a skill too`}>part of {skill.partOf.split('/').at(-1)}</Badge>}
@@ -49,7 +49,7 @@ function SkillCard({ skill, showSource, onOpen }: { skill: SkillSummary; showSou
 
 /** The repository, with the branch or folder when the same repository was added more than once. */
 const sourceLabel = (s: SkillSource, all: SkillSource[]) =>
-  all.some((o) => o.id !== s.id && o.repo === s.repo) ? [s.repo, s.ref, s.path].filter(Boolean).join(' · ') : s.repo;
+  all.some((o) => o.id !== s.id && o.repo === s.repo) ? [shortSourceName(s.repo), s.ref, s.path].filter(Boolean).join(' · ') : shortSourceName(s.repo);
 
 export function SkillList({ onOpen, onOpenSettings, sides }: { onOpen: (skill: SkillSummary) => void; onOpenSettings: () => void; sides: ReactNode }) {
   const sources = useSkillSources();
@@ -78,7 +78,7 @@ export function SkillList({ onOpen, onOpenSettings, sides }: { onOpen: (skill: S
         {header}
         <div className="mx-auto max-w-xl">
           <Empty icon={<BookOpen className="size-8" />} title="Add a place to look for skills">
-            Skills come from GitHub repositories. Start with one of these, or add another. They're suggestions, not recommendations: read a skill before you install it.
+            Skills come from Git repositories, or a folder on this computer. Start with one of these, or add your own. They're suggestions, not recommendations: read a skill before you install it.
           </Empty>
           <AddSkillSource suggest />
         </div>
@@ -98,7 +98,7 @@ export function SkillList({ onOpen, onOpenSettings, sides }: { onOpen: (skill: S
           Sources
         </Button>
       </div>
-      {list.length > 1 && <Chips label="Source" value={activeFilter} onChange={setFilter} options={[{ value: undefined, label: 'All' }, ...list.map((s) => ({ value: s.id, label: sourceLabel(s, list) }))]} />}
+      {list.length > 1 && <Chips label="Source" value={activeFilter} onChange={setFilter} options={[{ value: undefined, label: 'All' }, ...list.map((s) => ({ value: s.id, label: sourceLabel(s, list), title: s.repo }))]} />}
 
       <h2 className="mt-2 mb-3 text-sm font-semibold">
         {q ? `Results for “${q}”` : 'All skills'}

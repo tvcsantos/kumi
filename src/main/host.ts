@@ -6,7 +6,8 @@ import type { HostEnv } from './clients/types';
 
 /**
  * Set in shell profiles, so GUI launches don't see them: variables that move client config files, and the CA bundles
- * that servers started for "Test connection" (Node, Python, curl) need behind a corporate proxy or internal CA.
+ * that servers started for "Test connection" (Node, Python, curl) need behind a corporate proxy or internal CA, and how
+ * Git signs in to private repositories.
  */
 const SHELL_VARS = [
   'CLAUDE_CONFIG_DIR',
@@ -21,6 +22,8 @@ const SHELL_VARS = [
   'SSL_CERT_DIR',
   'REQUESTS_CA_BUNDLE',
   'CURL_CA_BUNDLE',
+  'SSH_AUTH_SOCK',
+  'GIT_SSH_COMMAND',
 ];
 
 /** Merges PATH lists in order, dropping empty entries and duplicates. */
@@ -52,7 +55,8 @@ export async function loadShellEnv(): Promise<void> {
   const values = await readLoginShell(['PATH', ...SHELL_VARS]);
   for (const [name, value] of Object.entries(values)) {
     if (name === 'PATH') process.env.PATH = mergePath(value, process.env.PATH);
-    else if (value && !process.env[name]) process.env[name] = value;
+    // macOS gives every app its own ssh agent, which isn't the one of someone who chose another in their profile.
+    else if (value && (!process.env[name] || name === 'SSH_AUTH_SOCK')) process.env[name] = value;
   }
 }
 

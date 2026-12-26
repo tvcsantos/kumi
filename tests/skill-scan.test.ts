@@ -91,7 +91,7 @@ describe('scanSkills', () => {
   it('lists a skill with a file it cannot have, but not as installable', async () => {
     const found = await scanSkills(await repo([at('leaky'), { path: 'leaky/secrets', link: '../../../etc' }, at('fine')]), 'a/b');
     expect(found.map((s) => [s.name, s.installable])).toEqual([['fine', true], ['leaky', false]]);
-    expect(found[1].parsed).toMatchObject({ description: 'About leaky.', findings: [{ id: 'incomplete', level: 'error', message: expect.stringContaining('leads outside the repository') }] });
+    expect(found[1].parsed).toMatchObject({ description: 'About leaky.', findings: [{ id: 'incomplete', level: 'error', message: expect.stringContaining('leads outside its source') }] });
   });
 
   it('gives one reason when SKILL.md itself is unreadable', async () => {

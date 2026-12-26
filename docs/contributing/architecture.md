@@ -13,7 +13,7 @@
 │  │   ├─ FileRegistry  static JSON file (URL or path)              │
 │  │   └─ HttpCache     retries + disk cache, shared by all         │
 │  ├─ RegistryStore    registries.json, encrypted header secrets    │
-│  ├─ SkillCatalog     search and read skills in GitHub repositories│
+│  ├─ SkillCatalog     search and read the skills of every source   │
 │  │   ├─ SkillSourceStore   skill-sources.json                     │
 │  │   └─ SkillRepositories  download and unpack a commit           │
 │  ├─ SkillService     skills: plan → apply, list, remove           │
@@ -102,7 +102,11 @@ An [Agent Skill](https://agentskills.io) is a folder, not a config entry, so ski
 
 - **Which app reads which folder** is one table, `SKILL_APPS` in `apps.ts`. From it, `placementsFor` works out where a skill goes, and `reachOf` lists every app that will see it, picked or not. The window never decides either.
 - **Parsing** (`src/shared/skill.ts`) is pure: it reads `SKILL.md`, picks the folder name and lists the findings shown before an install.
-- **Repositories** (`fetch.ts`, `repository.ts`, `scan.ts`) come from the same public addresses `git clone` uses, not GitHub's API, whose limit for signed-out users is easy to hit. Each is unpacked under its commit, with limits on size and number of files.
+- **Sources** (`sources.ts`, `fetch.ts`) are read in one of three ways, and all end up as a snapshot on disk (`repository.ts`), with limits on size and number of files:
+  - Public GitHub repositories come from the same public addresses `git clone` uses, not GitHub's API, whose limit for signed-out users is easy to hit.
+  - Every other repository goes through the user's `git` (`git.ts`): private ones on GitHub, once the public address answers 401 or 404, and all other hosts. It fetches a single commit into a temporary bare repository and reads it with `git archive`, away from the user's settings, so no hook or filter runs.
+  - A local folder (`local.ts`) is copied. Its version is a hash of the copy, made again only when a file's size, date or mode changes.
+- **Finding skills** (`scan.ts`) works on a snapshot, so installing uses exactly the files that were reviewed.
 - **Placements.** A placement is one copy or link of a skill. Copies are identified by a fingerprint: a hash of their paths, contents and executable bits. That's how Kumi tells its own copy, an edited one and someone else's folder apart.
 
 `SkillService` works like `InstallService`. **Plan** compares each destination with the version to install and says whether it's new, the same, replaced, edited or not Kumi's. **Apply** checks the fingerprints again, writes each new folder next to the skills folder, backs up the old one, renames the new one into place, and reads it back. Copies come before the links that lead to them. **Installed** is built by reading every skills folder and matching it with the records in `state.json`.

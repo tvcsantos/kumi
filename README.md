@@ -85,9 +85,9 @@ Skills work in all of these except Claude Desktop and Air. See [which app reads 
     <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/skills-discover-dark.png">
-        <img alt="Discover: skills from GitHub repositories" src="docs/screenshots/skills-discover.png">
+        <img alt="Discover: skills from two repositories" src="docs/screenshots/skills-discover.png">
       </picture>
-      <p align="center"><b>Skills</b>: browse Agent Skills from GitHub repositories, and read every file first.</p>
+      <p align="center"><b>Skills</b>: browse Agent Skills from Git repositories, and read every file first.</p>
     </td>
     <td width="50%">
       <picture>
@@ -121,7 +121,7 @@ Screenshots follow your GitHub theme (light or dark).
 
 - **Catalog**: search the official registry and your own at once, or filter to one; featured servers; offline cache.
 - **Multiple registries**: add any server that implements the MCP Registry API, or a static JSON file (URL or local path) listing `server.json` entries. Private registries can send request headers (`Authorization: Bearer …`, an API key, a tenant id, …); secret ones are stored encrypted with the OS keychain. The official registry can be turned off.
-- **Agent Skills**: add GitHub repositories as sources, read a skill's files and warnings, and install it for all compatible apps or only some, everywhere or in one project. Kumi shows which apps will see it, backs up what it replaces, and removes it cleanly.
+- **Agent Skills**: add Git repositories (private ones too) or local folders as sources, read a skill's files and warnings, and install it for all compatible apps or only some, everywhere or in one project. Kumi shows which apps will see it, backs up what it replaces, and removes it cleanly.
 - **Generated install forms**: env vars, arguments, headers and URL variables come from each server's `server.json`. Secrets are masked.
 - **Preview before writing**: a per-file diff of the exact edit. Secrets are hidden in the preview.
 - **Safe edits**: comments, key order and unrelated settings are preserved. Writes are atomic, each file is backed up before every change (one-click restore), and a write is refused if the file changed after the preview or if the edit would touch anything outside the server entry.

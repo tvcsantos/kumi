@@ -7,8 +7,11 @@ import { Badge, Button, Callout, Spinner } from '../components/ui';
 import { api, errorMessage } from '../lib/api';
 import { useInstalledCopies } from '../lib/hooks';
 
-/** The skill's folder on GitHub, in the version shown. */
-const sourceUrl = (s: SkillSummary) => `https://github.com/${s.repo}/tree/${s.commit}${s.path ? `/${s.path.split('/').map(encodeURIComponent).join('/')}` : ''}`;
+/** "GitHub", or the host of any other. */
+const siteName = (url: string) => {
+  const { host } = new URL(url);
+  return host === 'github.com' ? 'GitHub' : host;
+};
 
 function Installed({ record }: { record: SkillRecord }) {
   return (
@@ -22,9 +25,11 @@ function Installed({ record }: { record: SkillRecord }) {
 }
 
 export function SkillDetail({ initial, onBack, onInstall }: { initial: SkillSummary; onBack: () => void; onInstall: (skill: Skill) => void }) {
-  const full = useQuery({ queryKey: ['skills', 'get', initial.sourceId, initial.path], queryFn: () => api.skillsGet(initial.sourceId, initial.path) });
+  // Not kept after leaving the page: a folder may have changed since, and Install must get what's shown.
+  const full = useQuery({ gcTime: 0, staleTime: 0, queryKey: ['skills', 'get', initial.sourceId, initial.path], queryFn: () => api.skillsGet(initial.sourceId, initial.path) });
   const skill = full.data;
   const shown: SkillSummary = skill ?? initial;
+  const { url } = shown;
   const installed = useInstalledCopies(shown.repo, shown.path).flatMap((s) => s.record ?? []);
   const facts = skill
     ? [
@@ -53,11 +58,13 @@ export function SkillDetail({ initial, onBack, onInstall }: { initial: SkillSumm
             </span>
             {shown.partOf !== undefined && <Badge>part of {shown.partOf.split('/').at(-1)}</Badge>}
           </div>
-          <div className="mt-3">
-            <Button size="sm" icon={<Code2 className="size-3.5" />} onClick={() => api.openExternal(sourceUrl(shown)).catch((e) => window.alert(errorMessage(e)))}>
-              View on GitHub
-            </Button>
-          </div>
+          {url && (
+            <div className="mt-3">
+              <Button size="sm" icon={<Code2 className="size-3.5" />} onClick={() => api.openExternal(url).catch((e) => window.alert(errorMessage(e)))}>
+                View on {siteName(url)}
+              </Button>
+            </div>
+          )}
         </div>
         <Button variant="primary" icon={<Download className="size-4" />} disabled={!skill?.installable} onClick={() => skill && onInstall(skill)}>
           {installed.length ? 'Install again' : 'Install'}

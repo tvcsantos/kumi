@@ -10,7 +10,7 @@ Agents may follow a skill's instructions and run its scripts, with the same acce
 
 ## Add a source
 
-Skills come from GitHub repositories. Open **Discover** and switch to **Skills**. The first time, Kumi suggests a few repositories to start with; none is added until you click **Add**, and suggesting one doesn't mean Kumi has checked its skills.
+Skills come from Git repositories, or from a folder on your computer. Open **Discover** and switch to **Skills**. The first time, Kumi suggests a few repositories to start with; none is added until you click **Add**, and suggesting one doesn't mean Kumi has checked its skills.
 
 To add another, enter one of these:
 
@@ -20,10 +20,25 @@ To add another, enter one of these:
 | `https://github.com/owner/repo` | The default branch |
 | `https://github.com/owner/repo/tree/v2` | That branch or tag |
 | `https://github.com/owner/repo/tree/main/skills` | Only that folder |
+| `https://gitlab.com/group/repo` | A repository on any other host, such as GitLab, Bitbucket, Azure DevOps or your company's server |
+| `git@git.example.com:team/repo.git` | The same, over ssh |
+| `~/code/my-skills` | A folder on your computer; **Choose folder** picks one for you |
 
-Kumi downloads the repository and lists every folder with a `SKILL.md`, up to ten levels down. Only public repositories on github.com work for now.
+Kumi lists every folder with a `SKILL.md`, up to ten levels down.
 
 **Settings → Skill sources** lists your sources. **Refresh** looks for a newer version right away; otherwise Kumi checks again after ten minutes. **Remove** forgets a source but leaves the skills you installed from it.
+
+### Private repositories and other hosts
+
+Kumi downloads public GitHub repositories by itself. For private ones, and for every other host, it uses the [Git](https://git-scm.com) on your computer, with the sign-in Git already has. If `git clone` works in your terminal, the same link works in Kumi. Kumi never asks for a password or token, and refuses links that contain one.
+
+If Git can't open a repository, run the `git clone` command from the message in a terminal, where Git can ask you to sign in or to trust the host. Then try again in Kumi.
+
+### A folder on your computer
+
+This is handy for trying a skill you're writing. Kumi sees your changes the next time you open the skill, without a refresh. Installing makes a copy, so later changes reach your apps only when you install the skill again.
+
+`.git` and `node_modules` folders are left out. A folder can have up to 10,000 files and 200 MB, so add the folder your skills are in, not your whole home folder.
 
 ## Find a skill
 
@@ -43,7 +58,7 @@ Click a card to read the skill.
 ![A skill's page: warnings, license and every file](../screenshots/skill-detail.png){.shot .light-only}
 ![A skill's page: warnings, license and every file](../screenshots/skill-detail-dark.png){.shot .dark-only}
 
-The page shows the skill's description, license, repository and version, and every file in it. The version is a Git commit, and **View on GitHub** opens the folder at that commit. Files are shown as plain text, never as a web page. Files that aren't text, and those over 1 MB, are listed but not shown.
+The page shows the skill's description, license, repository and version, and every file in it. The version is a Git commit, and **View on GitHub** (or the name of another host) opens the skill there. For a folder on your computer, the version is a fingerprint that changes when any file in it does. Files are shown as plain text, never as a web page. Files that aren't text, and those over 1 MB, are listed but not shown.
 
 **Before you install** points out things worth a look:
 

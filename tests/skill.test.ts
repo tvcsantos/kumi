@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canInstallSkill, hiddenCharacters, isScript, isValidSkillName, parseAllowedTools, parseSkill, revealHidden, type SkillFile, type SkillFindingId } from '@shared/skill';
+import { canInstallSkill, hiddenCharacters, isScript, isValidSkillName, parseAllowedTools, parseSkill, revealHidden, type SkillFile, type SkillFindingId, shortSourceName } from '@shared/skill';
 
 const skillMd = (fields: string, body = 'Do the thing.') => `---\n${fields}\n---\n\n${body}\n`;
 const basic = 'name: pdf\ndescription: Works with PDF files.';
@@ -262,5 +262,17 @@ describe('hidden characters', () => {
     expect(revealHidden('\uFEFF# Title')).toBe('# Title');
     const fine = '⚠️ 👩‍💻 \u{1F3F4}\u{E0067}\u{E0062}\u{E0065}\u{E006E}\u{E0067}\u{E007F} می\u200Cخواهم';
     expect(revealHidden(fine)).toBe(fine);
+  });
+});
+
+describe('shortSourceName', () => {
+  it.each([
+    ['anthropics/skills', 'anthropics/skills'],
+    ['~/code/my-skills', '~/code/my-skills'],
+    ['gitlab.example.com/platform/agents/shared-skills', '…/platform/agents/shared-skills'],
+    ['~\\projects\\a long folder name\\more\\skills', '…\\a long folder name\\more\\skills'],
+    [`/srv/${'x'.repeat(50)}`, `…/${'x'.repeat(30)}…`],
+  ])('shortens %s', (name, short) => {
+    expect(shortSourceName(name)).toBe(short);
   });
 });

@@ -294,10 +294,10 @@ Settle §13's list with throwaway test skills, and remove them afterwards.
 | S3-06 | Tests and documentation | S3-01 to S3-05 |
 
 - [ ] **S3-01 Project scope.** Project folders from §3, copies instead of links, the note about teammates, and the project list Kumi already keeps.
-- [ ] **S3-02 GitLab repositories.** URL parsing with nested groups, and GitLab's archive URL.
+- [x] **S3-02 GitLab repositories.** URL parsing with nested groups. Done with S3-04 for every Git host, without GitLab's archive URL.
 - [ ] **S3-03 Website indexes.** Read `/.well-known/agent-skills/index.json`, accept only known schema versions, check each SHA-256, and send encrypted request headers for private ones. Read the draft again first, as it may have changed.
-- [ ] **S3-04 Private repositories.** Use the user's own `git` with prompts disabled, after checking it's a real one and not the macOS install prompt.
-- [ ] **S3-05 Local folder sources.** For skill authors. Decide what "update" means without a commit.
+- [x] **S3-04 Private repositories.** Use the user's own `git` with prompts disabled, after checking it's a real one and not the macOS install prompt.
+- [x] **S3-05 Local folder sources.** For skill authors. The version is a hash of the folder's content, and Kumi looks for changes every time.
 - [ ] **S3-06 Tests and documentation.**
 
 ---

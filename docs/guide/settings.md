@@ -13,7 +13,7 @@ Where Kumi looks for MCP servers. Discover searches every registry that's turned
 
 ## Skill sources
 
-GitHub repositories where Kumi looks for skills. Add one, refresh it to look for a newer version now, or remove it; installed skills stay. See [Skills](./skills#add-a-source).
+Git repositories, and folders on your computer, where Kumi looks for skills. Add one, refresh it to look for a newer version now, or remove it; installed skills stay. See [Skills](./skills#add-a-source).
 
 ## Private networks
 

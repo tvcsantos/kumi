@@ -1,4 +1,4 @@
-// One commit of a repository on disk. The archive comes from someone Kumi doesn't know, so Kumi writes only plain files
+// One version of a skill source on disk. The archive comes from someone Kumi doesn't know, so Kumi writes only plain files
 // and never creates a link from it: it remembers the links instead, and follows them itself, inside the repository only.
 
 import { promises as fs } from 'node:fs';
@@ -17,7 +17,7 @@ export interface UnpackLimits {
 }
 
 /** What `snapshot.json` holds. Paths are relative to the repository, with `/`. */
-interface SnapshotData {
+export interface SnapshotData {
   files: SkillFile[];
   /** Links, with where each points as the repository has it. */
   links: [path: string, target: string][];
@@ -25,7 +25,8 @@ interface SnapshotData {
   lost: string[];
 }
 
-const FILES = 'files';
+/** The folder the files are in, next to `snapshot.json`. */
+export const FILES = 'files';
 const DATA = 'snapshot.json';
 /** Far more than a real skill has; links to links can multiply without end. */
 const MAX_SKILL_FILES = 10_000;
@@ -37,12 +38,16 @@ const WINDOWS_NAME = /[<>:"|?*\u0000-\u001F]|[. ]$|^(?:con|prn|aux|nul|com\d|lpt
 /** What writing a file fails with when its name is the problem, or another name differs only in case. */
 const NAME_ERRORS = new Set(['EEXIST', 'EINVAL', 'EISDIR', 'ENOTDIR', 'ENAMETOOLONG', 'EILSEQ']);
 
-/** The unpacked bytes of a `.tar.gz`, up to a limit. */
-async function* gunzip(archive: Uint8Array, maxBytes: number): AsyncGenerator<Uint8Array> {
+function gunzip(archive: Uint8Array): AsyncIterable<Uint8Array> {
   const stream = createGunzip({ chunkSize: 64 * 1024 });
   stream.end(archive);
+  return stream;
+}
+
+/** The bytes of a tar file, up to a limit. */
+async function* limited(tar: AsyncIterable<Uint8Array>, maxBytes: number): AsyncGenerator<Uint8Array> {
   let total = 0;
-  for await (const chunk of stream as AsyncIterable<Buffer>) {
+  for await (const chunk of tar) {
     // The tar reader would unpack another gzip file inside, past this limit.
     if (total === 0 && chunk[0] === 0x1f && chunk[1] === 0x8b) throw new Error('not a tar file');
     total += chunk.length;
@@ -54,10 +59,10 @@ async function* gunzip(archive: Uint8Array, maxBytes: number): AsyncGenerator<Ui
 class TooBig extends Error {}
 
 /**
- * Unpacks the `.tar.gz` of one commit into `dir`, which must not exist yet. The archive has everything in one folder,
- * which is left out.
+ * Unpacks one commit into `dir`, which must not exist yet: a `.tar.gz` in memory, or a tar file as it arrives. The
+ * archive has everything in one folder, which is left out.
  */
-export async function unpackRepository(archive: Uint8Array, dir: string, limits: UnpackLimits): Promise<void> {
+export async function unpackRepository(archive: Uint8Array | AsyncIterable<Uint8Array>, dir: string, limits: UnpackLimits): Promise<void> {
   const root = join(dir, FILES);
   await fs.mkdir(root, { recursive: true });
   const data: SnapshotData = { files: [], links: [], lost: [] };
@@ -100,15 +105,18 @@ export async function unpackRepository(archive: Uint8Array, dir: string, limits:
   };
 
   try {
-    for await (const entry of entries(gunzip(archive, maxTarBytes), { strict: true, platform: 'posix' })) await add(entry);
+    for await (const entry of entries(limited(archive instanceof Uint8Array ? gunzip(archive) : archive, maxTarBytes), { strict: true, platform: 'posix' })) await add(entry);
   } catch (e) {
     if (e instanceof TooBig) throw new Error('The repository unpacks to more than Kumi accepts.');
     const { code, tarCode } = e as { code?: string; tarCode?: string };
     if (tarCode || code?.startsWith('Z_') || (e as Error).message === 'not a tar file') throw new Error("The downloaded repository is damaged or isn't an archive Kumi can read. Try again.");
     throw e;
   }
-  await atomicWrite(join(dir, DATA), JSON.stringify(data) + '\n');
+  await saveSnapshot(dir, data);
 }
+
+/** Written last: a snapshot without it isn't complete. */
+export const saveSnapshot = (dir: string, data: SnapshotData) => atomicWrite(join(dir, DATA), JSON.stringify(data) + '\n');
 
 /** A file as a skill sees it, and where its content is in the repository. */
 export interface SnapshotFile extends SkillFile {
@@ -220,7 +228,7 @@ export class RepoSnapshot {
         const path = prefix + name;
         const at = real ? `${real}/${name}` : name;
         const target = kind === 'link' ? this.realPath(at) : at;
-        if (target === null) throw new Error(`The link "${path}" leads outside the repository, or to itself.`);
+        if (target === null) throw new Error(`The link "${path}" leads outside its source, or to itself.`);
         const file = this.files.get(target);
         if (file) found.push({ ...file, path, from: target });
         else if (this.folders.has(target)) walk(target, `${path}/`, [...above, real]);
@@ -230,7 +238,7 @@ export class RepoSnapshot {
       }
     };
     const real = this.realPath(folder);
-    if (real === null || !this.folders.has(real)) throw new Error(`There's no folder "${folder}" in the repository.`);
+    if (real === null || !this.folders.has(real)) throw new Error(`There's no folder "${folder}" in this source.`);
     walk(real, '', []);
     return found;
   }

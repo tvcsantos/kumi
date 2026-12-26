@@ -73,7 +73,7 @@ function withFinding(parsed: ParsedSkill, finding: SkillFinding): ParsedSkill {
 }
 
 async function read(snapshot: RepoSnapshot, repo: string, path: string): Promise<{ skill: Omit<ScannedSkill, 'partOf'>; files: SnapshotFile[] }> {
-  const folder = (path || repo).split('/').at(-1)!;
+  const folder = (path || repo).split(/[/\\]/).at(-1)!;
   let files: SnapshotFile[] = [];
   let problem: string | undefined;
   try {

@@ -4,7 +4,7 @@ import { promises as fs } from 'node:fs';
 import type { SkillDetail, SkillFileContent, SkillPage, SkillSource, SkillSourceProblem, SkillSummary } from '@shared/skill';
 import type { FetchedSource, SkillRepositories } from './fetch';
 import { readSkill, scanSkills, type ScannedSkill } from './scan';
-import type { SkillSourceStore } from './sources';
+import { skillPage, type SkillSourceStore } from './sources';
 
 /** The largest text file Kumi shows. */
 const MAX_SHOWN_FILE = 1024 * 1024;
@@ -27,10 +27,12 @@ function rank(skill: SkillSummary, query: string[]): number | null {
 }
 
 function summarize(source: SkillSource, commit: string, s: Pick<ScannedSkill, 'path' | 'name' | 'parsed' | 'installable' | 'partOf'>): SkillSummary {
+  const url = skillPage(source, commit, s.path);
   return {
     sourceId: source.id,
     repo: source.repo,
     commit,
+    ...(url ? { url } : {}),
     path: s.path,
     name: s.name,
     description: s.parsed.description,
@@ -48,7 +50,7 @@ export class SkillCatalog {
     private readonly repositories: SkillRepositories,
   ) {}
 
-  /** @param refresh Ask GitHub for a newer version even if Kumi did a moment ago. */
+  /** @param refresh Look for a newer version even if Kumi did a moment ago. */
   private async listing(source: SkillSource, refresh = false): Promise<Listing> {
     const fetched = await this.repositories.get(source, { refresh });
     const key = `${fetched.snapshot.commit}/${fetched.path}`;
@@ -91,7 +93,7 @@ export class SkillCatalog {
     return { skills: found.map((f) => f.skill), problems };
   }
 
-  /** Adds a repository, once Kumi has downloaded it and found skills in it. */
+  /** Adds a repository or folder, once Kumi has read it and found skills in it. */
   async addSource(location: string): Promise<SkillSource> {
     const source = await this.sources.prepare(location);
     try {

@@ -57,9 +57,12 @@ export function useSkillSources() {
   return useQuery({ queryKey: ['skill-sources'], queryFn: api.skillSourcesList });
 }
 
+/** The main process knows when to download again, and asking it is how a change in a local folder shows up. */
+const SKILLS_FRESH_MS = 5_000;
+
 /** Skills matching a search, in one source or all of them. Kumi downloads sources it hasn't checked for ten minutes. */
 export function useSkillSearch(query: string, sourceId?: string) {
-  return useQuery({ queryKey: ['skills', 'search', query, sourceId ?? null], queryFn: () => api.skillsSearch(query, sourceId), placeholderData: keepPreviousData });
+  return useQuery({ staleTime: SKILLS_FRESH_MS, queryKey: ['skills', 'search', query, sourceId ?? null], queryFn: () => api.skillsSearch(query, sourceId), placeholderData: keepPreviousData });
 }
 
 /** Loads sources and their skills again, after one was added, refreshed or removed. */

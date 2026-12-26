@@ -124,12 +124,21 @@ New placements always come before removals, so a failure never leaves the user w
 
 ### Git repositories (first)
 
-The user adds a repository as `owner/repo`, a GitHub URL (optionally with a branch or folder), or a GitLab URL. Kumi:
+The user adds a repository as `owner/repo`, or a link to any Git host, optionally with a branch or folder. For a public repository on GitHub, Kumi:
 
-1. **Finds the commit** from the repository's public ref list (`<repo>.git/info/refs?service=git-upload-pack`). This avoids the GitHub API and its limit for signed-out users. Checked against github.com; gitlab.com answers the same request.
-2. **Downloads that commit** as `.tar.gz` (`github.com/<owner>/<repo>/archive/<commit>.tar.gz`, or GitLab's archive URL). Unlike the current zip path in `src/main/bundles/store.ts`, a tarball keeps scripts executable and marks symlinks.
+1. **Finds the commit** from the repository's public ref list (`<repo>.git/info/refs?service=git-upload-pack`). This avoids the GitHub API and its limit for signed-out users. Checked against github.com.
+2. **Downloads that commit** as `.tar.gz` (`github.com/<owner>/<repo>/archive/<commit>.tar.gz`). Unlike the current zip path in `src/main/bundles/store.ts`, a tarball keeps scripts executable and marks symlinks.
 3. **Finds skills:** every folder with a `SKILL.md`, up to 10 levels deep, skipping `.git` and `node_modules`.
 4. **Caches** the unpacked commit in `~/.kumi/cache/skills/<source>/<commit>/`, and keeps the last good copy for offline use.
+
+**Private repositories and every other host** go through the user's own `git`, which already knows how to sign in, instead of a downloader for each host:
+
+- `git ls-remote` for step 1, then a fetch of that one commit into a temporary bare repository and `git archive` for step 2. Steps 3 and 4 are the same.
+- Only `https` and `ssh`, with prompts off, no hooks, and none of the user's settings while reading files, so a repository can't start a filter.
+- `owner/repo` tries GitHub's public address first, then `git` over https and ssh.
+- On a Mac without developer tools, `/usr/bin/git` only opens an install dialog, so Kumi checks for a real one first.
+
+**Local folders** are for skill authors. Kumi copies the folder and uses a hash of the copy as its version, so review and install work as for a commit. It looks for changes every time, without a refresh.
 
 Rules for untrusted archives:
 
@@ -145,9 +154,7 @@ The [discovery draft](https://github.com/cloudflare/agent-skills-discovery-rfc) 
 
 ### Later still
 
-- Private repositories and other Git hosts, through the user's own `git`, with prompts disabled. Look for a real `git` first: on a Mac without developer tools, `/usr/bin/git` opens an install dialog.
-- A local folder as a source, for skill authors.
-- skills.sh search, if its terms allow it. The endpoint works without a key, but no public API docs were found.
+- skills.sh search, if its terms allow it. Its [documented API](https://skills.sh/docs/api) signs in with a token for apps hosted on Vercel, which a desktop app doesn't have.
 
 ---
 
@@ -405,10 +412,8 @@ Each phase is usable by itself and can ship as one or more pull requests. [TASKS
 ### Phase 3: Projects and more sources
 
 - Project scope
-- GitLab repositories
 - Website indexes, with request headers for private ones
-- Private repositories through the user's `git`
-- Local folder sources
+- Done early: other Git hosts and private repositories through the user's `git`, and local folders
 
 ### Later
 

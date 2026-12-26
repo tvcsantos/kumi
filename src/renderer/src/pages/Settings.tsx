@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, CircleDashed, FileCode, FileJson, FolderGit2, FolderSearch, Globe, History, Lock, Monitor, Moon, Network, Pencil, Plus, RefreshCw, Sun, Trash2 } from 'lucide-react';
+import { CheckCircle2, CircleDashed, FileCode, FileJson, Folder, FolderGit2, FolderSearch, Globe, History, Lock, Monitor, Moon, Network, Pencil, Plus, RefreshCw, Sun, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { hostOf, matchHost, normalizePattern, patternError } from '@shared/private-network';
 import type { RegistryInfo } from '@shared/registry';
@@ -127,7 +127,7 @@ function Registries() {
 }
 
 /** Which part of the repository a source covers. */
-const sourcePart = (s: SkillSource) => [s.ref ? `from ${s.ref}` : 'from the default branch', s.path && `only the folder ${s.path}`].filter(Boolean).join(', ');
+const sourcePart = (s: SkillSource) => s.kind === 'folder' ? 'a folder on this computer' : [s.ref ? `from ${s.ref}` : 'from the default branch', s.path && `only the folder ${s.path}`].filter(Boolean).join(', ');
 
 function SkillSources() {
   const sources = useSkillSources();
@@ -146,16 +146,16 @@ function SkillSources() {
   };
 
   return (
-    <Section title="Skill sources" description="GitHub repositories where Kumi looks for skills: folders of instructions, and sometimes scripts, that agents load when they need them.">
+    <Section title="Skill sources" description="Git repositories and folders where Kumi looks for skills: folders of instructions, and sometimes scripts, that agents load when they need them.">
       {sources.isLoading && <Spinner />}
-      {sources.data?.length === 0 && <p className="text-sm text-muted">No sources yet. Add a repository to see its skills.</p>}
+      {sources.data?.length === 0 && <p className="text-sm text-muted">No sources yet. Add a repository or a folder to see its skills.</p>}
       <ul className="divide-y divide-line">
         {sources.data?.map((s) => {
           const problem = found.data?.problems.find((p) => p.sourceId === s.id);
           const error = reload.error && reload.variables === s.id ? errorMessage(reload.error) : problem?.message;
           return (
             <li key={s.id} className="flex items-center gap-3 py-2.5">
-              <FolderGit2 className="size-4 shrink-0 text-muted" />
+              {s.kind === 'folder' ? <Folder className="size-4 shrink-0 text-muted" /> : <FolderGit2 className="size-4 shrink-0 text-muted" />}
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                   <span className="truncate font-medium">{s.repo}</span>
@@ -196,7 +196,7 @@ function SkillSources() {
       </div>
       {(remove.error || found.error) && <p className="mt-2 text-xs text-danger">{errorMessage(remove.error ?? found.error)}</p>}
       <p className="mt-2 text-xs text-muted">
-        A link can also point to a branch or a folder. Skills tell an agent what to do and can include scripts it may run, so add only repositories you trust.
+        Private repositories work when Git on this computer can sign in to them. A link can also point to a branch or a folder. Skills tell an agent what to do and can include scripts it may run, so add only sources you trust.
       </p>
     </Section>
   );

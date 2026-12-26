@@ -149,13 +149,14 @@ export function Segmented<T extends string>({ label, options, value, onChange }:
 }
 
 /** Rounded filter buttons, one of them on. */
-export function Chips<T extends string | undefined>({ label, options, value, onChange }: { label: string; options: { value: T; label: string }[]; value: T; onChange: (value: T) => void }) {
+export function Chips<T extends string | undefined>({ label, options, value, onChange }: { label: string; options: { value: T; label: string; title?: string }[]; value: T; onChange: (value: T) => void }) {
   return (
     <div className="mb-6 flex flex-wrap gap-1.5" role="group" aria-label={label}>
       {options.map((o) => (
         <button
           key={o.value ?? 'all'}
           type="button"
+          title={o.title}
           aria-pressed={value === o.value}
           onClick={() => onChange(o.value)}
           className={cx(

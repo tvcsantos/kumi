@@ -154,7 +154,7 @@ export interface KumiApi {
   backupsList(): Promise<BackupInfo[]>;
   backupsRestore(id: string): Promise<BackupInfo>;
   skillSourcesList(): Promise<SkillSource[]>;
-  /** Takes `owner/repo` or a GitHub link. Downloads it and checks it has skills, then saves it. */
+  /** Takes `owner/repo`, a link to a Git repository or a folder. Reads it and checks it has skills, then saves it. */
   skillSourcesAdd(location: string): Promise<SkillSource>;
   /** Skills installed from it stay installed. */
   skillSourcesRemove(id: string): Promise<void>;

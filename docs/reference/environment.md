@@ -32,7 +32,8 @@ So at startup Kumi asks your login shell (`$SHELL -ilc`, falling back to `/bin/z
 
 - `PATH`, merged with the one Kumi started with, to find `npx`, `uvx`, `docker`, `dnx` and the app commands it uses for detection;
 - `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `HERMES_HOME`, `CLINE_DIR`, `CLINE_DATA_DIR`, `CLINE_MCP_SETTINGS_PATH` and `XDG_CONFIG_HOME`, if Kumi didn't already have them;
-- the [certificate variables](#certificates) below, if Kumi didn't already have them.
+- the [certificate variables](#certificates) below, if Kumi didn't already have them;
+- `SSH_AUTH_SOCK` and `GIT_SSH_COMMAND`, so Git can sign in to [private skill repositories](../guide/skills#private-repositories-and-other-hosts) the way it does in your terminal.
 
 This takes at most five seconds, and the window opens while it runs. On Windows, GUI apps already see the user's environment, so this step is skipped.
 

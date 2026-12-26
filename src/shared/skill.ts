@@ -38,11 +38,15 @@ export interface SkillRecord {
   updatedAt: string;
 }
 
-/** A repository Kumi looks for skills in. Only GitHub for now. */
+/** A place Kumi looks for skills in. */
 export interface SkillSource {
   id: string;
-  /** `owner/repo`. */
+  /** `git`: any other Git host, read with the user's own Git. `folder`: on this computer. Missing: GitHub. */
+  kind?: 'git' | 'folder';
+  /** What it's called: `owner/repo` on GitHub, `gitlab.com/group/repo` elsewhere, or a folder such as `~/code/skills`. */
   repo: string;
+  /** What Git fetches from. Only for `git`. */
+  address?: string;
   /** Branch, tag or commit. Missing: the repository's default branch. */
   ref?: string;
   /** Folder to look in, with `/`. Missing: the whole repository. */
@@ -50,13 +54,26 @@ export interface SkillSource {
   addedAt: string;
 }
 
+/** A source's name for small places. A long one keeps its end, which says the most: `…/team/skills`. */
+export function shortSourceName(repo: string): string {
+  const max = 32;
+  if (repo.length <= max) return repo;
+  const separator = repo.includes('/') ? '/' : '\\';
+  const parts = repo.split(separator);
+  let name = parts.pop()!;
+  while (parts.length && name.length + parts.at(-1)!.length < max - 2) name = parts.pop()! + separator + name;
+  return `…${separator}${name.length > max ? `${name.slice(0, max - 2)}…` : name}`;
+}
+
 /** A skill in a list. */
 export interface SkillSummary {
   sourceId: string;
-  /** `owner/repo`. */
+  /** What its source is called. */
   repo: string;
-  /** The commit it was read from. */
+  /** The commit it was read from. For a folder, a hash of what was in it. */
   commit: string;
+  /** Its page on the web, when Kumi knows it. */
+  url?: string;
   /** The skill's folder in the repository; empty when the repository itself is the skill. */
   path: string;
   /** The name it installs under, or its folder's name when it can't be installed. */

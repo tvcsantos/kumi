@@ -14,7 +14,8 @@ const repoPath = z
 
 export const sourceId = z.uuid();
 export const sourceLocation = z.string().max(2000);
-export const commit = z.string().regex(/^[0-9a-f]{40}$/, 'Not a commit');
+/** SHA-1; SHA-256 in repositories that use it, and for folders. */
+export const commit = z.string().regex(/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/, 'Not a commit');
 /** Empty when the repository itself is the skill. */
 export const skillPath = z.literal('').or(repoPath);
 export const skillFile = repoPath;

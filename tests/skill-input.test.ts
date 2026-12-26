@@ -26,6 +26,8 @@ describe('what the window may send about skills', () => {
       expect(ok(input.removeRequest, { id, location: bad })).toBe(false);
     }
     expect(ok(input.commit, 'main')).toBe(false);
+    expect(ok(input.commit, 'a'.repeat(41))).toBe(false);
+    expect(ok(input.commit, 'a'.repeat(64))).toBe(true);
     expect(ok(input.removeRequest, { id, location: '0'.repeat(32), confirmed: true })).toBe(true);
   });
 

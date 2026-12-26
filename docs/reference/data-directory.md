@@ -8,11 +8,11 @@ Your apps' config files are never stored here. Kumi edits them where they are.
 ~/.kumi/
 ├─ settings.json       theme, default secrets mode, first-run done
 ├─ registries.json     the registries you added, and whether the official one is on
-├─ skill-sources.json  the repositories you added for skills
+├─ skill-sources.json  the repositories and folders you added for skills
 ├─ state.json          what Kumi installed, where, and the project folders it knows
 ├─ cache/
 │  ├─ registry.json    cached registry responses
-│  └─ skills/          the downloaded skill repositories
+│  └─ skills/          copies of the skill repositories and folders
 ├─ bundles/
 │  ├─ index.json       where each bundle was downloaded from
 │  └─ <sha256>/        one unpacked MCP Bundle, which app configs point at
@@ -67,7 +67,7 @@ The registries you added. Plain header values are stored as they are; secret one
 
 ## skill-sources.json
 
-The GitHub repositories you added under **Settings → Skill sources**, each with its branch or tag and folder if you gave one.
+The repositories and folders you added under **Settings → Skill sources**. A repository has its branch or tag and folder if you gave one, and the link Git uses when it isn't on GitHub. No passwords or tokens are stored.
 
 ## state.json
 
@@ -77,7 +77,7 @@ Each record holds the app, scope, config path and server name, where the server 
 
 Deleting a record doesn't touch your config; Kumi just treats that entry as added by hand.
 
-Skills have their own records: the name, scope and apps you chose, the repository and commit it came from, and every folder or link Kumi made, with a hash of its files. The hash is how Kumi knows a skill was edited. Deleting a record leaves the skill in place, listed as *added manually*.
+Skills have their own records: the name, scope and apps you chose, the source and version it came from, and every folder or link Kumi made, with a hash of its files. The hash is how Kumi knows a skill was edited. Deleting a record leaves the skill in place, listed as *added manually*.
 
 `updateMarkers` lists releases newer than this Kumi that were marked important or required, so the requirement still applies offline. Each entry drops out once Kumi is on that version.
 

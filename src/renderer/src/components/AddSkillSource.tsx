@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
+import { FolderOpen, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { api, errorMessage } from '../lib/api';
 import { useRefreshSkills } from '../lib/hooks';
@@ -12,7 +12,7 @@ const SUGGESTED = [
   { repo: 'vercel-labs/agent-skills', about: 'Web development and design, from Vercel' },
 ];
 
-/** Adds a repository Kumi looks for skills in, typed by the user or picked from the suggestions. */
+/** Adds a repository or folder Kumi looks for skills in, typed by the user or picked from the suggestions. */
 export function AddSkillSource({ suggest }: { suggest?: boolean }) {
   const refresh = useRefreshSkills();
   const [location, setLocation] = useState('');
@@ -23,6 +23,13 @@ export function AddSkillSource({ suggest }: { suggest?: boolean }) {
       refresh();
     },
   });
+
+  const pick = async () => {
+    const dir = await api.pickDirectory();
+    if (!dir) return;
+    setLocation(dir);
+    add.mutate(dir);
+  };
 
   return (
     <div className="text-left">
@@ -54,17 +61,20 @@ export function AddSkillSource({ suggest }: { suggest?: boolean }) {
             setLocation(e.target.value);
             if (add.error) add.reset();
           }}
-          placeholder="owner/repo or a GitHub link"
+          placeholder="owner/repo, a Git link or a folder"
           className="max-w-md font-mono"
-          aria-label="Repository"
+          aria-label="Repository or folder"
           spellCheck={false}
           disabled={add.isPending}
         />
         <Button type="submit" icon={<Plus className="size-4" />} loading={add.isPending && add.variables === location.trim()} disabled={!location.trim() || add.isPending}>
           Add source
         </Button>
+        <Button type="button" variant="ghost" icon={<FolderOpen className="size-4" />} disabled={add.isPending} onClick={() => void pick()}>
+          Choose folder
+        </Button>
       </form>
-      {add.isPending && <p className="mt-2 text-xs text-muted">Downloading the repository and looking for skills. Large ones can take a minute.</p>}
+      {add.isPending && <p className="mt-2 text-xs text-muted">Looking for skills. A large repository can take a minute.</p>}
       {add.error && <p className="mt-2 text-xs text-danger">{errorMessage(add.error)}</p>}
     </div>
   );

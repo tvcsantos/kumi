@@ -6,6 +6,7 @@ import { Header } from 'tar';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { SkillSource } from '@shared/skill';
 import { parseRefs, resolveSource, SkillRepositories } from '../src/main/skills/fetch';
+import { Git, GitMissing } from '../src/main/skills/git';
 import { RepoSnapshot, unpackRepository } from '../src/main/skills/repository';
 
 const windows = process.platform === 'win32';
@@ -147,9 +148,9 @@ describe('links in a repository', () => {
   });
 
   it.each([
-    ['../../../etc/passwd', /leads outside the repository/],
-    ['/etc/passwd', /leads outside the repository/],
-    ['x', /leads outside the repository/],
+    ['../../../etc/passwd', /leads outside its source/],
+    ['/etc/passwd', /leads outside its source/],
+    ['x', /leads outside its source/],
     ['../nowhere', /isn't there/],
     ['.', /leads back to a folder it's in/],
     ['..', /leads back to a folder it's in/],
@@ -188,12 +189,12 @@ describe('refs', () => {
   });
 
   it("finds the commit, and where a branch name with slashes ends", () => {
-    expect(at()).toEqual({ commit: A, path: '' });
-    expect(at('main', 'skills/pdf')).toEqual({ commit: A, path: 'skills/pdf' });
-    expect(at('feat', 'ü/skills/pdf')).toEqual({ commit: B, path: 'skills/pdf' });
-    expect(at('feat', 'ü')).toEqual({ commit: B, path: '' });
-    expect(at('v1')).toEqual({ commit: A, path: '' });
-    expect(at('c'.repeat(40), 'x')).toEqual({ commit: 'c'.repeat(40), path: 'x' });
+    expect(at()).toEqual({ commit: A, path: '', name: 'HEAD' });
+    expect(at('main', 'skills/pdf')).toEqual({ commit: A, path: 'skills/pdf', name: 'refs/heads/main' });
+    expect(at('feat', 'ü/skills/pdf')).toEqual({ commit: B, path: 'skills/pdf', name: 'refs/heads/feat/ü' });
+    expect(at('feat', 'ü')).toEqual({ commit: B, path: '', name: 'refs/heads/feat/ü' });
+    expect(at('v1')).toEqual({ commit: A, path: '', name: 'refs/tags/v1' });
+    expect(at('c'.repeat(40), 'x')).toEqual({ commit: 'c'.repeat(40), path: 'x', name: 'c'.repeat(40) });
   });
 
   it("says when there's nothing to find", () => {
@@ -224,7 +225,8 @@ describe('SkillRepositories', () => {
     return commit && archives[commit] ? new Response(new Uint8Array(archives[commit])) : new Response('', { status: 404 });
   }) as typeof fetch;
   const offline = () => Object.assign(new TypeError('fetch failed'), { cause: { code: 'ENOTFOUND' } });
-  const make = () => new SkillRepositories({ dataDir: root, fetch: fakeFetch, limits: LIMITS, now: () => clock });
+  const noGit = new Git({ maxBytes: 1, find: () => Promise.reject(new GitMissing()) });
+  const make = () => new SkillRepositories({ dataDir: root, fetch: fakeFetch, limits: LIMITS, now: () => clock, git: noGit });
   const cached = async () => (await fs.readdir(join(root, 'cache', 'skills', 'src-1')).catch(() => [])).sort();
 
   beforeEach(() => {
@@ -289,8 +291,7 @@ describe('SkillRepositories', () => {
   });
 
   it.each([
-    [401, /can't find acme\/tool on GitHub.*Private repositories aren't supported/],
-    [404, /can't find acme\/tool on GitHub/],
+    [404, /can't find acme\/tool on GitHub.*If it's private, Kumi needs Git/],
     [429, /limiting requests/],
     [503, /error 503/],
   ])('explains a %i', async (status, message) => {
