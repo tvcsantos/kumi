@@ -231,14 +231,14 @@ Results are reported per placement. If the shared copy fails, Kumi stops there, 
 ### Remove
 
 - Removes every placement Kumi made, or single per-app copies.
-- For *All compatible apps* the confirmation says "This removes it from every app", and lists them.
+- The confirmation names up to three apps that lose the skill, and counts them when there are more.
 - A link is removed only if it still points to Kumi's shared copy.
 - Edited copies need a second confirmation. A backup is kept either way.
 - Kumi removes a skills folder only if Kumi created it and it's empty.
 
 ### Backups
 
-`BackupService` stores single files, so folders get their own store: `~/.kumi/backups/skills/<timestamp>-<id>-<name>/` with its own index, keeping the last 5 per destination. Restore backs up the current folder first, as configs do today.
+`BackupService` stores single files, so folders get their own store: `~/.kumi/backups/skills/<timestamp>-<id>-<name>/` with its own index, keeping the last 5 per destination. A backup holds Kumi's record of the skill, and equal copies of one skill are backed up once. Restoring is a plan like installing: it shows the changes, backs up what's there, and brings the skill back for the apps that had it.
 
 ---
 
@@ -266,6 +266,7 @@ interface SkillRecord {
   source: { sourceId: string; repo: string; path: string; ref?: string; commit: string };
   placements: SkillPlacement[];
   installedAt: string;
+  skipped?: string;             // fingerprint of a version the user turned down to keep their edits
   updatedAt: string;
 }
 ```
@@ -302,7 +303,10 @@ src/main/skills/
   catalog.ts            # new: list, search and read skills across sources
   folder.ts             # new: fingerprint, safe replace, link or copy
   parallel.ts           # new: a few files at a time
-  service.ts            # new: plan, apply, update, remove
+  service.ts            # new: plan, apply, remove; updating, changing apps and restoring are plans too
+  updates.ts            # new: which installed skills have a newer version
+  compare.ts            # new: the lines that change in one file
+  temp.ts               # new: a skill's files in a temporary folder
   installed.ts          # new: list what's on this computer
   input.ts              # new: zod checks for what the window sends
   backups.ts            # new: folder backups
@@ -312,7 +316,10 @@ src/main/
   download.ts           # new: safeEntryPath and the capped download, moved out of bundles/store.ts
 src/renderer/src/
   components/SkillWizard.tsx     # new; InstallWizard.tsx is already 877 lines
-  components/SkillFiles.tsx      # new: file list, viewer, diff
+  components/SkillFiles.tsx      # new: file list, viewer
+  components/SkillChanges.tsx    # new: changed files and their lines
+  components/SkillPlanView.tsx   # new: choosing apps, review and results, for the two dialogs
+  components/SkillChangeDialog.tsx  # new: update, change apps, restore
   pages/SkillDetail.tsx          # new
   pages/Discover.tsx, Installed.tsx, Settings.tsx   # MCP servers | Skills
 ```
@@ -331,13 +338,17 @@ skillsGet(sourceId: string, path: string): Promise<SkillDetail>;
 skillsFile(sourceId: string, commit: string, path: string, file: string): Promise<SkillFileContent>;
 skillTargets(kind: 'user' | 'project'): Promise<SkillTargets>;  // which apps can be picked, and who else sees the skill
 skillPlan(request: SkillInstallRequest): Promise<SkillPlan>;
+skillPlanUpdate(id: string): Promise<SkillPlan>;
+skillPlanApps(id: string, availability: SkillAvailability): Promise<SkillPlan>;
+skillPlanRestore(backupId: string): Promise<SkillPlan>;
+skillPlanDiff(planId: string, path: string, file: string): Promise<SkillFileDiff>;
+skillKeepMine(planId: string): Promise<void>;           // stop offering this version of an edited skill
 skillApply(planId: string, confirmed?: string[]): Promise<SkillApplyResult[]>;  // confirmed: paths from the plan
 skillsInstalled(): Promise<SkillsView>;
-skillsCheckUpdates(): Promise<SkillUpdate[]>;
+skillsCheckUpdates(refresh?: boolean): Promise<SkillUpdate[]>;
 skillRemove(request: SkillRemoveRequest): Promise<SkillApplyResult[]>;
 skillReveal(id: string, location: string): Promise<void>;       // "Show files"
 skillBackupsList(): Promise<SkillBackupInfo[]>;
-skillBackupsRestore(id: string): Promise<SkillBackupInfo>;
 ```
 
 As with configs, the window never sends a path to write to. It sends app ids, a scope and a project folder, and the main process works out the paths. Installed skills and their places have ids, so removing one needs no path either. `skillApply` takes back paths from the plan, but only compares them with it.

@@ -58,6 +58,10 @@ The programs local MCP servers need (`npx`, `uvx`, `docker`, `dnx`), where Kumi 
 
 Every config file Kumi has changed, with a copy from right before each change. Restore puts the file back; the current file is backed up first. See [Backups](./installed#backups).
 
+## Skill backups
+
+Every skill folder Kumi has replaced or removed. Restore shows what changes first, and brings the skill back for the apps that had it. See [Backups](./skills#backups).
+
 ## About
 
 The **About** page shows Kumi's version, the Electron, Chromium and Node.js versions it runs on, your platform, and Kumi's [data directory](../reference/data-directory).

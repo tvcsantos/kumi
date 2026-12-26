@@ -1,6 +1,7 @@
 // Finds the skills in a downloaded repository, and reads one for review.
 
 import { promises as fs } from 'node:fs';
+import { basename, join } from 'node:path';
 import {
   canInstallSkill,
   HIDDEN_MESSAGE,
@@ -11,6 +12,7 @@ import {
   type ParsedSkill,
   type SkillDetailFile,
   type SkillEvidence,
+  type SkillFile,
   type SkillFinding,
 } from '@shared/skill';
 import { mapSome } from './parallel';
@@ -114,10 +116,34 @@ export async function scanSkills(snapshot: RepoSnapshot, repo: string, root = ''
 /** One skill with all its files, each looked at for what a reviewer should know. */
 export async function readSkill(snapshot: RepoSnapshot, repo: string, path: string): Promise<Omit<ScannedSkill, 'partOf'> & { files: SkillDetailFile[] }> {
   const { skill, files } = await read(snapshot, repo, path);
-  files.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
-  const looked = await mapSome(files, async ({ from, ...file }) => {
+  return { ...skill, ...(await lookInside(skill.parsed, files.map(({ from, ...file }) => ({ file, disk: snapshot.diskPath(from) })))) };
+}
+
+/** What's in a skill's folder on this computer, such as an installed one. Links in it are left out: Kumi never makes them. */
+export async function readSkillFolder(dir: string): Promise<{ parsed: ParsedSkill; files: SkillDetailFile[] }> {
+  const found: { file: SkillFile; disk: string }[] = [];
+  const walk = async (folder: string, prefix: string) => {
+    for (const entry of await fs.readdir(folder, { withFileTypes: true })) {
+      const disk = join(folder, entry.name);
+      if (entry.isDirectory()) await walk(disk, `${prefix}${entry.name}/`);
+      else if (entry.isFile() && entry.name !== '.DS_Store') {
+        const { size, mode } = await fs.stat(disk);
+        found.push({ file: { path: prefix + entry.name, size, executable: process.platform !== 'win32' && !!(mode & 0o100) }, disk });
+      }
+    }
+  };
+  await walk(dir, '');
+  const main = found.find((f) => f.file.path === SKILL_FILE);
+  const text = main && main.file.size <= MAX_SKILL_FILE ? await fs.readFile(main.disk, 'utf8') : null;
+  return lookInside(parseSkill(text, basename(dir), found.map((f) => f.file)), found);
+}
+
+/** Looks at every file for what a reviewer should know. */
+async function lookInside(parsed: ParsedSkill, found: { file: SkillFile; disk: string }[]): Promise<{ parsed: ParsedSkill; files: SkillDetailFile[] }> {
+  const sorted = [...found].sort(({ file: a }, { file: b }) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+  const looked = await mapSome(sorted, async ({ file, disk }) => {
     const whole = file.size <= MAX_CHECKED_FILE;
-    const data = whole ? await fs.readFile(snapshot.diskPath(from)) : await readHead(snapshot.diskPath(from));
+    const data = whole ? await fs.readFile(disk) : await readHead(disk);
     const binary = data.subarray(0, HEAD).includes(0);
     const detail: SkillDetailFile = { ...file, script: isScript(file) || data.subarray(0, 2).toString('latin1') === '#!', binary };
     // SKILL.md has its own finding, with line numbers.
@@ -128,7 +154,7 @@ export async function readSkill(snapshot: RepoSnapshot, repo: string, path: stri
   const details = looked.map((l) => l.detail);
   const hidden = looked.flatMap((l) => l.hidden);
 
-  return { ...skill, parsed: addFindings(skill.parsed, details, hidden), files: details };
+  return { parsed: addFindings(parsed, details, hidden), files: details };
 }
 
 /** Adds what only the content of the files shows: hidden characters, and scripts with neither the name nor the mode of one. */
@@ -159,4 +185,15 @@ async function readHead(path: string): Promise<Buffer> {
   } finally {
     await file.close();
   }
+}
+
+/** What `after` has that a reviewer should know and `before` didn't have, down to the single line or file. */
+export function newFindings(before: SkillFinding[], after: SkillFinding[]): SkillFinding[] {
+  return after.flatMap((finding) => {
+    const known = before.find((f) => f.id === finding.id);
+    if (!known) return [finding];
+    const seen = new Set(known.evidence.map((e) => e.text));
+    const evidence = finding.evidence.filter((e) => !seen.has(e.text));
+    return evidence.length ? [{ ...finding, evidence }] : [];
+  });
 }

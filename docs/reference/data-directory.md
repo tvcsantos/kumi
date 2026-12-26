@@ -101,7 +101,7 @@ A copy of each config file from right before every write, grouped by app. Kumi k
 
 ### backups/skills/ {#backups-skills}
 
-A copy of each skill's folder from right before Kumi replaced or removed it. Kumi keeps the last five for each folder. They can't be restored from Settings yet: `index.json` says where each one was (`originalPath`), so copy it back there.
+A copy of each skill's folder from right before Kumi replaced or removed it. Kumi keeps the last five for each folder. Restore them from **Settings → Skill backups**. `index.json` says where each one was (`originalPath`) and which apps had the skill.
 
 ## Resetting Kumi
 

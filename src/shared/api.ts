@@ -5,8 +5,11 @@ import type { PrivateNetworkPattern } from './private-network';
 import type { CatalogPage, RegistryDraft, RegistryInfo, RegistryPatch, RegistryServer } from './registry';
 import type {
   SkillApplyResult,
+  SkillAvailability,
+  SkillBackupInfo,
   SkillDetail,
   SkillFileContent,
+  SkillFileDiff,
   SkillInstallRequest,
   SkillPage,
   SkillPlan,
@@ -15,6 +18,7 @@ import type {
   SkillSource,
   SkillsView,
   SkillTargets,
+  SkillUpdate,
 } from './skill';
 import type {
   ApplyResult,
@@ -168,12 +172,26 @@ export interface KumiApi {
   /** Which apps a skill can be installed for on its own, and who else sees it then. */
   skillTargets(kind: SkillScope['kind']): Promise<SkillTargets>;
   skillPlan(request: SkillInstallRequest): Promise<SkillPlan>;
-  /** `confirmed` has the paths from the plan that the user agreed to replace. */
+  /** The latest version of an installed skill. */
+  skillPlanUpdate(id: string): Promise<SkillPlan>;
+  /** An installed skill, as it is, for other apps. */
+  skillPlanApps(id: string, availability: SkillAvailability): Promise<SkillPlan>;
+  /** A skill as it was when Kumi made this backup. */
+  skillPlanRestore(backupId: string): Promise<SkillPlan>;
+  /** The lines that change in one file. `path` is a placement of the plan, and `file` one of its changes. */
+  skillPlanDiff(planId: string, path: string, file: string): Promise<SkillFileDiff>;
+  /** `confirmed` has the paths from the plan that the user agreed to replace or remove. */
   skillApply(planId: string, confirmed?: string[]): Promise<SkillApplyResult[]>;
+  /** Leaves an edited skill as it is, and stops offering it the version in this plan. */
+  skillKeepMine(planId: string): Promise<void>;
   skillsInstalled(): Promise<SkillsView>;
+  /** Whether the skills Kumi installed have newer versions. `refresh` looks again even if Kumi did a moment ago. */
+  skillsCheckUpdates(refresh?: boolean): Promise<SkillUpdate[]>;
   skillRemove(request: SkillRemoveRequest): Promise<SkillApplyResult[]>;
   /** Shows one place of an installed skill in the file manager. */
   skillReveal(id: string, location: string): Promise<void>;
+  /** Newest first. */
+  skillBackupsList(): Promise<SkillBackupInfo[]>;
   projectsAdd(dir: string): Promise<void>;
   projectsRemove(dir: string): Promise<void>;
   /** Never opens a browser unless `signIn` is set. */
@@ -233,10 +251,17 @@ export const API_METHODS = [
   'skillsFile',
   'skillTargets',
   'skillPlan',
+  'skillPlanUpdate',
+  'skillPlanApps',
+  'skillPlanRestore',
+  'skillPlanDiff',
   'skillApply',
+  'skillKeepMine',
   'skillsInstalled',
+  'skillsCheckUpdates',
   'skillRemove',
   'skillReveal',
+  'skillBackupsList',
   'projectsAdd',
   'projectsRemove',
   'healthTest',

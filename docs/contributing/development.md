@@ -63,7 +63,7 @@ Tests live in `tests/` and run in Node, without Electron:
 | `install-service.test.ts` | Plan, apply, uninstall and backups on a temporary home, including a file changing between plan and apply. |
 | `catalog.test.ts` | Registry clients, merged search, registry storage and headers. |
 | `variants.test.ts` | `server.json` → form fields → `ServerSpec`. |
-| `skill*.test.ts` | Reading `SKILL.md`, which app reads which folder, reading repositories (with a real `git`, on local ones) and folders, and installing, listing and removing skills on a temporary home. |
+| `skill*.test.ts` | Reading `SKILL.md`, which app reads which folder, reading repositories (with a real `git`, on local ones) and folders, and installing, updating, restoring, moving and removing skills on a temporary home. |
 
 Fixtures in `tests/fixtures/` are real-world config samples. They're compared byte for byte, so `.gitattributes` keeps them LF on every platform.
 

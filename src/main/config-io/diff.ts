@@ -1,5 +1,8 @@
 import type { DiffLine } from '@shared/types';
 
+/** Above this many pairs of lines, comparing them all would take too much memory. */
+const MAX_PAIRS = 4_000_000;
+
 /** Line diff with `context` lines around each change; unchanged stretches collapse to a `skip` line. */
 export function lineDiff(before: string, after: string, context = 3): DiffLine[] {
   const a = before === '' ? [] : before.replace(/\r\n/g, '\n').replace(/\n$/, '').split('\n');
@@ -18,10 +21,13 @@ export function lineDiff(before: string, after: string, context = 3): DiffLine[]
   const midB = b.slice(start, endB);
   const n = midA.length;
   const m = midB.length;
-  const lcs: Uint32Array[] = Array.from({ length: n + 1 }, () => new Uint32Array(m + 1));
-  for (let i = n - 1; i >= 0; i--) {
+  // Above the limit, the whole stretch is shown as removed and added.
+  const comparable = n * m <= MAX_PAIRS;
+  const width = m + 1;
+  const lcs = new Uint32Array(comparable ? (n + 1) * width : 0);
+  for (let i = comparable ? n - 1 : -1; i >= 0; i--) {
     for (let j = m - 1; j >= 0; j--) {
-      lcs[i][j] = midA[i] === midB[j] ? lcs[i + 1][j + 1] + 1 : Math.max(lcs[i + 1][j], lcs[i][j + 1]);
+      lcs[i * width + j] = midA[i] === midB[j] ? lcs[(i + 1) * width + j + 1] + 1 : Math.max(lcs[(i + 1) * width + j], lcs[i * width + j + 1]);
     }
   }
 
@@ -29,17 +35,17 @@ export function lineDiff(before: string, after: string, context = 3): DiffLine[]
   let i = 0;
   let j = 0;
   while (i < n || j < m) {
-    if (i < n && j < m && midA[i] === midB[j]) {
+    if (comparable && i < n && j < m && midA[i] === midB[j]) {
       all.push({ kind: 'context', text: midA[i] });
       i++;
       j++;
-    } else if (j < m && (i === n || lcs[i][j + 1] >= lcs[i + 1][j])) {
+    } else if (j < m && (i === n || (comparable && lcs[i * width + j + 1] > lcs[(i + 1) * width + j]))) {
       all.push({ kind: 'add', text: midB[j++] });
     } else {
       all.push({ kind: 'del', text: midA[i++] });
     }
   }
-  all.push(...a.slice(endA).map((text): DiffLine => ({ kind: 'context', text })));
+  for (const text of a.slice(endA)) all.push({ kind: 'context', text });
 
   const keep = all.map(() => false);
   all.forEach((line, idx) => {

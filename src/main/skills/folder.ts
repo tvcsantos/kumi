@@ -172,10 +172,13 @@ export interface Placed {
   createdFolder?: string;
 }
 
-/** Makes the new thing with `make` next to the skills folder, then swaps it in for whatever folder is at `dest`. */
-async function swapIn(dest: string, make: (staged: string) => Promise<void>): Promise<string | undefined> {
+/**
+ * Makes the new thing with `make` next to the skills folder, then swaps it in for whatever folder is at `dest`.
+ * @param oldLink Where a link at `dest` has to lead for it to be replaced too. The link goes, not what it leads to.
+ */
+async function swapIn(dest: string, make: (staged: string) => Promise<void>, oldLink?: string): Promise<string | undefined> {
   const kind = await kindOf(dest);
-  if (kind === 'link') throw new Error(`${dest} is a link, so Kumi won't write to it.`);
+  if (kind === 'link' && !(oldLink && (await linksTo(dest, oldLink)))) throw new Error(`${dest} is a link, so Kumi won't write to it.`);
   if (kind === 'other') throw new Error(`${dest} is a file, not a folder.`);
 
   const skillsFolder = dirname(dest);
@@ -187,11 +190,12 @@ async function swapIn(dest: string, make: (staged: string) => Promise<void>): Pr
   const old = join(dirname(real), besideName('old'));
   try {
     await make(staged);
-    if (kind === 'folder') await renameFolder(target, old);
+    const replaces = kind !== 'missing';
+    if (replaces) await renameFolder(target, old);
     try {
       await renameFolder(staged, target);
     } catch (e) {
-      if (kind === 'folder') {
+      if (replaces) {
         await renameFolder(old, target).catch(() => {
           throw new Error(`Kumi couldn't replace ${dest}, or put the previous version back. It's in ${old}.`);
         });
@@ -204,17 +208,17 @@ async function swapIn(dest: string, make: (staged: string) => Promise<void>): Pr
     throw e;
   }
   // The skill is in place by now, so a leftover isn't worth failing over.
-  await fs.rm(old, { recursive: true, force: true }).catch(() => undefined);
+  await (kind === 'link' ? fs.unlink(old) : fs.rm(old, { recursive: true, force: true })).catch(() => undefined);
   return createdFolder;
 }
 
-/** Copies `source` to `dest`, replacing the folder that's there. Refuses a `dest` that is a link. */
-export async function placeFolder(source: string, dest: string): Promise<Placed> {
+/** Copies `source` to `dest`, replacing the folder that's there. Refuses a `dest` that is a link, except one to `oldLink`. */
+export async function placeFolder(source: string, dest: string, oldLink?: string): Promise<Placed> {
   const fingerprint = await fingerprintFolder(source);
   const createdFolder = await swapIn(dest, async (staged) => {
     await copyFolder(source, staged);
     if ((await fingerprintFolder(staged)) !== fingerprint) throw new Error(`The copy for ${dest} doesn't match the original.`);
-  });
+  }, oldLink);
   return { mode: 'copy', fingerprint, createdFolder };
 }
 

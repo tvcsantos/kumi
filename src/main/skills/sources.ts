@@ -4,7 +4,7 @@
 import { randomUUID } from 'node:crypto';
 import { homedir } from 'node:os';
 import { isAbsolute, join, relative, resolve } from 'node:path';
-import type { SkillSource } from '@shared/skill';
+import type { SkillRecord, SkillSource } from '@shared/skill';
 import { atomicWrite, readTextOrNull } from '../config-io/fs';
 import { isInside } from './folder';
 
@@ -211,6 +211,12 @@ export class SkillSourceStore {
 
   async find(id: string): Promise<SkillSource | undefined> {
     return (await this.list()).find((s) => s.id === id);
+  }
+
+  /** The source an installed skill came from. One that was removed and added again has another id. */
+  async findFor({ sourceId, repo, ref }: SkillRecord['source']): Promise<SkillSource | undefined> {
+    const sources = await this.list();
+    return sources.find((s) => s.id === sourceId) ?? sources.find((s) => sameRepo(s, { kind: s.kind, repo }) && s.ref === ref);
   }
 
   /** Reads what the user typed, without adding it yet. */

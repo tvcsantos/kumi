@@ -17,9 +17,10 @@ const only: SkillAvailability = { kind: 'only', apps: ['claude-code'] };
 const ask = (s: InstalledSkill, location?: InstalledSkillLocation) => removalQuestion(s, ['Claude Code', 'Zed'], location).split('\n\n');
 
 describe('what to ask before removing a skill', () => {
-  it('names every app that loses it', () => {
-    expect(ask(skill(all, copy(), link()))).toEqual(['Remove "pdf"?', 'This removes it from every app: Claude Code, Zed.', 'Kumi keeps a backup.']);
-    expect(ask(skill(only, copy()))).toContain('This removes it from every app that sees it: Claude Code, Zed.');
+  it('names the apps that lose it, or counts them when there are many', () => {
+    expect(ask(skill(all, copy(), link()))).toEqual(['Remove "pdf"?', 'This removes it from Claude Code and Zed.', 'Kumi keeps a backup.']);
+    expect(removalQuestion(skill(all, copy()), ['A', 'B', 'C'])).toContain('This removes it from A, B and C.');
+    expect(removalQuestion(skill(only, copy()), ['A', 'B', 'C', 'D'])).toContain('This removes it from all 4 apps that see it.');
     expect(removalQuestion(skill(all, copy()), [])).toContain('This removes it from every app.');
   });
 
@@ -33,7 +34,7 @@ describe('what to ask before removing a skill', () => {
   it("doesn't promise a backup when only a link goes", () => {
     expect(ask(skill(null, link({ for: undefined })))).toEqual([
       'Remove "pdf"?',
-      'This removes it from every app that sees it: Claude Code, Zed.',
+      'This removes it from Claude Code and Zed.',
       "Kumi didn't install it.",
       'Only the link goes. The files it leads to stay.',
     ]);

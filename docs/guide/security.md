@@ -14,7 +14,7 @@ An MCP server is a program. When you install one, your AI apps start it with you
 A [skill](./skills) is instructions, and sometimes scripts, that your agents follow with the same access to your files and accounts that they have. A bad one can do as much harm as a bad server.
 
 - Read a skill before you install it, and only add sources you trust. Kumi shows every file, as plain text, and points out scripts, commands and hidden characters. That isn't a malware scan: a skill with no warnings can still be harmful.
-- Kumi installs exactly the version you reviewed, and never updates a skill by itself.
+- Kumi installs exactly the version you reviewed, and never updates a skill by itself. An update shows every line that changes, and points out new scripts and commands.
 - Kumi never runs anything from a skill.
 - Repositories are treated as untrusted input. There are limits on their size and number of files, nothing in one can be written outside its own folder, and a skill with a link that leads outside its source can't be installed.
 - For private repositories and hosts other than GitHub, Kumi runs the Git on your computer. Git uses its own sign-in, which Kumi never sees or stores. It may only use `https` and `ssh`, can't ask you anything, and runs no hooks or filters.

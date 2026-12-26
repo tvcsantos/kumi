@@ -2,12 +2,10 @@
 
 import { promises as fs } from 'node:fs';
 import type { SkillDetail, SkillFileContent, SkillPage, SkillSource, SkillSourceProblem, SkillSummary } from '@shared/skill';
+import { isBinary, MAX_SHOWN_FILE } from './compare';
 import type { FetchedSource, SkillRepositories } from './fetch';
 import { readSkill, scanSkills, type ScannedSkill } from './scan';
 import { skillPage, type SkillSourceStore } from './sources';
-
-/** The largest text file Kumi shows. */
-const MAX_SHOWN_FILE = 1024 * 1024;
 
 interface Listing extends FetchedSource {
   skills: ScannedSkill[];
@@ -147,7 +145,7 @@ export class SkillCatalog {
     const { size } = found;
     if (size > MAX_SHOWN_FILE) return { path: file, size, problem: 'This file is too large to show.' };
     const data = await fs.readFile(snapshot.diskPath(found.from));
-    if (data.subarray(0, 8000).includes(0)) return { path: file, size, problem: "This isn't a text file." };
+    if (isBinary(data)) return { path: file, size, problem: "This isn't a text file." };
     return { path: file, size, text: data.toString('utf8') };
   }
 

@@ -123,6 +123,12 @@ describe('lineDiff', () => {
       { kind: 'add', text: 'b' },
     ]);
   });
+
+  it("doesn't compare every line of two large files that have nothing in common", () => {
+    const lines = (of: string) => Array.from({ length: 50_000 }, (_, i) => `${of} ${i}`).join('\n');
+    const diff = lineDiff(`same\n${lines('a')}\nend`, `same\n${lines('b')}\nend`);
+    expect([diff.length, diff[1], diff[50_001], diff.at(-1)]).toEqual([100_002, { kind: 'del', text: 'a 0' }, { kind: 'add', text: 'b 0' }, { kind: 'context', text: 'end' }]);
+  });
 });
 
 describe('atomicWrite', () => {

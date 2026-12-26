@@ -1,7 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, BookOpen, CheckCircle2, ChevronDown, ChevronRight, FolderOpen, RefreshCw, Trash2, X } from 'lucide-react';
+import { AlertTriangle, AppWindow, ArrowUpCircle, BookOpen, CheckCircle2, ChevronDown, ChevronRight, FolderOpen, RefreshCw, Trash2, X } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import {
+  fewApps,
   removalNeedsConfirmation,
   removalQuestion,
   revealHidden,
@@ -9,13 +10,15 @@ import {
   type InstalledSkill,
   type InstalledSkillLocation,
   type SkillApplyResult,
+  type SkillUpdate,
 } from '@shared/skill';
 import type { ClientId } from '@shared/types';
 import { ClientMarks, scopeLabel } from '../components/bits';
 import { ProjectFolders } from '../components/ProjectFolders';
-import { Badge, Button, Callout, Empty, PageHeader, Spinner } from '../components/ui';
+import { SkillChangeDialog, type SkillChange } from '../components/SkillChangeDialog';
+import { Badge, Button, Callout, cx, Empty, PageHeader, Spinner } from '../components/ui';
 import { api, errorMessage } from '../lib/api';
-import { useAppNames, useInstalledSkills } from '../lib/hooks';
+import { refreshInstalledSkills, useAppNames, useCheckSkillUpdates, useInstalledSkills, useSkillUpdates } from '../lib/hooks';
 
 const ORIGIN = { kumi: null, 'skills-cli': 'added by the skills CLI', manual: 'added manually' } as const;
 
@@ -44,14 +47,29 @@ function StateBadges({ locations }: { locations: InstalledSkillLocation[] }) {
   });
 }
 
-function SkillRow({ skill, removing, busy, onRemove, onError }: { skill: InstalledSkill; removing: boolean; busy: boolean; onRemove: (location?: InstalledSkillLocation) => void; onError: (message: string) => void }) {
+function UpdateBadge({ update }: { update?: SkillUpdate }) {
+  if (update?.status === 'gone') return <Badge title={update.message}>gone from its source</Badge>;
+  if (update?.status !== 'available') return null;
+  return update.skipped ? <Badge title="You kept your own version instead of the latest one">update skipped</Badge> : <Badge tone="accent">update available</Badge>;
+}
+
+/** A row's button. In a small window it's only an icon, as there's no room for the words. */
+function Action({ icon, label, accent, ...rest }: { icon: ReactNode; label: string; accent?: boolean; loading?: boolean; disabled?: boolean; onClick: () => void }) {
+  return (
+    <Button size="sm" variant="ghost" icon={icon} title={label} className={cx(accent && 'text-accent')} {...rest}>
+      <span className="max-lg:sr-only">{label}</span>
+    </Button>
+  );
+}
+
+function SkillRow({ skill, update, removing, busy, onChange, onRemove, onError }: { skill: InstalledSkill; update?: SkillUpdate; removing: boolean; busy: boolean; onChange: (change: SkillChange) => void; onRemove: (location?: InstalledSkillLocation) => void; onError: (message: string) => void }) {
   const [open, setOpen] = useState(false);
   const { nameOf, isDetected, names } = useAppNames();
   const { record, locations } = skill;
   const reach = skill.reach.filter((r) => isDetected(r.clientId));
   const gone = locations.every((l) => l.state === 'missing');
   const seenBy = gone ? 'Its files are gone.' : reach.length ? `Seen by ${names(reach).join(', ')}.` : 'No app found on this computer sees it.';
-  const someApps = (ids: ClientId[]) => (ids.length > 3 ? `${ids.length} apps` : ids.map(nameOf).join(', '));
+  const someApps = (ids: ClientId[]) => fewApps(ids.map(nameOf));
   const label = !record
     ? someApps(reach.map((r) => r.clientId)) || 'No app found on this computer sees it'
     : record.availability.kind === 'all'
@@ -72,6 +90,7 @@ function SkillRow({ skill, removing, busy, onRemove, onError }: { skill: Install
               {skill.scope.kind === 'project' && <Badge title={skill.scope.projectDir}>{scopeLabel(skill.scope)}</Badge>}
               {origin && <Badge>{origin}</Badge>}
               <StateBadges locations={locations} />
+              <UpdateBadge update={update} />
             </span>
             <span className="block truncate text-xs text-muted">
               {label}
@@ -81,12 +100,12 @@ function SkillRow({ skill, removing, busy, onRemove, onError }: { skill: Install
         </button>
         <ClientMarks ids={reach.map((r) => r.clientId)} />
         <div className="flex shrink-0 gap-1">
-          <Button size="sm" variant="ghost" icon={<FolderOpen className="size-3.5" />} disabled={!present} onClick={() => present && show(present)}>
-            Show files
-          </Button>
-          <Button size="sm" variant="ghost" icon={<Trash2 className="size-3.5" />} loading={removing} disabled={busy} onClick={() => onRemove()}>
-            Remove
-          </Button>
+          {record && update?.status === 'available' && (
+            <Action icon={<ArrowUpCircle className="size-3.5" />} label="Update" disabled={busy} onClick={() => onChange({ kind: 'update', record })} accent={!update.skipped} />
+          )}
+          {record && <Action icon={<AppWindow className="size-3.5" />} label="Change apps" disabled={busy || gone} onClick={() => onChange({ kind: 'apps', record })} />}
+          <Action icon={<FolderOpen className="size-3.5" />} label="Show files" disabled={!present} onClick={() => present && show(present)} />
+          <Action icon={<Trash2 className="size-3.5" />} label="Remove" loading={removing} disabled={busy} onClick={() => onRemove()} />
         </div>
       </div>
 
@@ -97,6 +116,7 @@ function SkillRow({ skill, removing, busy, onRemove, onError }: { skill: Install
             <p className="text-xs text-muted">
               {seenBy}
               {record && ` Version ${record.source.commit.slice(0, 7)}.`}
+              {update?.message && ` ${update.message}`}
             </p>
           </div>
           {locations.map((l) => {
@@ -146,14 +166,29 @@ function RemovalResult({ name, results }: { name: string; results: SkillApplyRes
           Backup: {path}
         </div>
       ))}
+      {backups.length > 0 && <div className="text-xs opacity-80">You can restore it in Settings, under Skill backups.</div>}
     </>
   );
+}
+
+/** One line that's always there, so the list doesn't move when the answer comes. */
+function UpdateSummary({ updates, checking }: { updates?: SkillUpdate[]; checking: boolean }) {
+  if (!updates) return checking && 'Looking for new versions…';
+  if (!updates.length) return null;
+  const available = updates.filter((u) => u.status === 'available' && !u.skipped).length;
+  const unknown = updates.filter((u) => u.status === 'unknown').length;
+  if (available) return available === 1 ? '1 has an update.' : `${available} have updates.`;
+  if (updates.every((u) => u.status === 'current')) return 'All are up to date.';
+  return unknown ? `Kumi couldn't look for a new version of ${unknown === 1 ? 'one' : unknown}; open it to see why.` : 'No new updates.';
 }
 
 export function InstalledSkills({ sides }: { sides: ReactNode }) {
   const queryClient = useQueryClient();
   const installed = useInstalledSkills();
   const { clients, isDetected, nameOf } = useAppNames();
+  const updates = useSkillUpdates();
+  const check = useCheckSkillUpdates();
+  const [change, setChange] = useState<SkillChange | null>(null);
   const [error, setError] = useState<string | null>(null);
   const remove = useMutation({
     mutationFn: ({ skill, location }: Removal) =>
@@ -162,13 +197,17 @@ export function InstalledSkills({ sides }: { sides: ReactNode }) {
     onMutate: () => setError(null),
     onError: (e) => setError(errorMessage(e)),
     // Also after a failure, as part of it may be gone.
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ['skills-installed'] }),
+    onSettled: () => refreshInstalledSkills(queryClient),
   });
   const ask = (skill: InstalledSkill, location?: InstalledSkillLocation) => {
     const apps = skill.reach.filter((r) => isDetected(r.clientId)).map((r) => nameOf(r.clientId));
     if (window.confirm(removalQuestion(skill, apps, location))) remove.mutate({ skill, location });
   };
   const skills = installed.data?.skills ?? [];
+  const refresh = () => {
+    void installed.refetch();
+    check.mutate();
+  };
   const failed = remove.data?.some((r) => !r.ok);
   const dismiss = () => {
     setError(null);
@@ -179,10 +218,14 @@ export function InstalledSkills({ sides }: { sides: ReactNode }) {
     <div>
       <PageHeader
         title="Installed"
-        subtitle="Every skill in your apps' folders, including ones you added by hand."
+        subtitle={
+          <>
+            Every skill in your apps' folders, including ones you added by hand. <UpdateSummary updates={updates.data} checking={updates.isFetching || check.isPending} />
+          </>
+        }
         actions={
           <>
-            <Button icon={<RefreshCw className="size-4" />} loading={installed.isFetching} onClick={() => installed.refetch()} title="Refresh">
+            <Button icon={<RefreshCw className="size-4" />} loading={installed.isFetching || check.isPending} onClick={refresh} title="Look for changes and new versions">
               <span className="max-lg:sr-only">Refresh</span>
             </Button>
             {sides}
@@ -194,7 +237,7 @@ export function InstalledSkills({ sides }: { sides: ReactNode }) {
         <div className="mb-3" role="status">
           <Callout tone={error || failed ? 'danger' : 'ok'} icon={error || failed ? <AlertTriangle className="size-4" /> : <CheckCircle2 className="size-4" />}>
             <div className="flex items-start gap-3">
-              <div className="min-w-0">{error ?? <RemovalResult name={remove.variables!.skill.name} results={remove.data!} />}</div>
+              <div className="min-w-0 flex-1 break-words">{error ?? <RemovalResult name={remove.variables!.skill.name} results={remove.data!} />}</div>
               <button type="button" onClick={dismiss} aria-label="Dismiss">
                 <X className="size-4" />
               </button>
@@ -226,6 +269,11 @@ export function InstalledSkills({ sides }: { sides: ReactNode }) {
             <SkillRow
               key={s.id}
               skill={s}
+              update={s.record && updates.data?.find((u) => u.id === s.id)}
+              onChange={(c) => {
+                dismiss();
+                setChange(c);
+              }}
               busy={remove.isPending}
               removing={remove.isPending && remove.variables.skill.id === s.id}
               onRemove={(location) => ask(s, location)}
@@ -238,6 +286,7 @@ export function InstalledSkills({ sides }: { sides: ReactNode }) {
         </ul>
       )}
 
+      {change && <SkillChangeDialog change={change} onClose={() => setChange(null)} />}
       <ProjectFolders>Kumi also looks in the skills folders of these projects, such as .agents/skills and .claude/skills.</ProjectFolders>
     </div>
   );

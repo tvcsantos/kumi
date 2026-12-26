@@ -1,7 +1,7 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import type { RegistryInfo } from '@shared/registry';
-import type { InstalledSkill, SkillReach } from '@shared/skill';
+import type { InstalledSkill, SkillReach, SkillUpdate } from '@shared/skill';
 import type { ClientId, InstalledEntry, RuntimeStatus } from '@shared/types';
 import { api } from './api';
 
@@ -75,6 +75,24 @@ export function useRefreshSkills() {
 
 export function useInstalledSkills() {
   return useQuery({ queryKey: ['skills-installed'], queryFn: api.skillsInstalled, staleTime: 5_000 });
+}
+
+const SKILL_UPDATES_KEY = ['skill-updates'];
+
+/** Whether installed skills have newer versions. Kumi asks a source again after ten minutes. */
+export function useSkillUpdates() {
+  return useQuery({ queryKey: SKILL_UPDATES_KEY, queryFn: () => api.skillsCheckUpdates(), staleTime: SKILLS_FRESH_MS });
+}
+
+/** Asks every source right away. */
+export function useCheckSkillUpdates() {
+  const queryClient = useQueryClient();
+  return useMutation({ mutationFn: () => api.skillsCheckUpdates(true), onSuccess: (updates: SkillUpdate[]) => queryClient.setQueryData(SKILL_UPDATES_KEY, updates) });
+}
+
+/** Loads everything about installed skills again, after one was installed, changed or removed. */
+export function refreshInstalledSkills(queryClient: QueryClient): void {
+  for (const queryKey of [['skills-installed'], SKILL_UPDATES_KEY, ['skill-backups']]) void queryClient.invalidateQueries({ queryKey });
 }
 
 /** Names of the apps on this computer that see a skill, with when they do if that's not always. */

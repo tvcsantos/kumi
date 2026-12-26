@@ -36,7 +36,7 @@ If Git can't open a repository, run the `git clone` command from the message in 
 
 ### A folder on your computer
 
-This is handy for trying a skill you're writing. Kumi sees your changes the next time you open the skill, without a refresh. Installing makes a copy, so later changes reach your apps only when you install the skill again.
+This is handy for trying a skill you're writing. Kumi sees your changes the next time you open the skill, without a refresh. Installing makes a copy, so later changes reach your apps only when you [update the skill](#update-a-skill).
 
 `.git` and `node_modules` folders are left out. A folder can have up to 10,000 files and 200 MB, so add the folder your skills are in, not your whole home folder.
 
@@ -108,9 +108,13 @@ Every folder or link Kumi will create, and every app that will see the skill. If
 | **new** | Nothing is there yet. |
 | **already there** | It already has this version, so nothing is written. |
 | **replaces the installed version** | Kumi's own copy, unchanged since. It's replaced. |
+| **takes the place of the link** (or **of its copy**) | The app keeps the skill, but as a copy instead of a link, or the other way around. |
+| **will be removed** | You chose other apps for a skill that's already installed. |
 | **edited since Kumi installed it** | Tick the box to replace it. Your edits stay in the [backup](#backups). |
 | **not installed by Kumi** | Tick the box to replace it. |
 | **can't be used** | Kumi won't touch it, and says why. |
+
+For a folder that gets replaced, pick a file to see which lines change.
 
 Click **Install**. Kumi installs exactly the version you reviewed. If a folder changed in the meantime, it stops and asks you to review again.
 
@@ -132,28 +136,56 @@ The result for each folder. Start a new session in your apps to use the skill; i
 | **edited** | Its files changed since Kumi installed it. |
 | **missing** | Something other than Kumi removed it. |
 | **replaced** | Something Kumi didn't put there is in its place. |
+| **update available** | Its source has a newer version. See [Update a skill](#update-a-skill). |
+| **update skipped** | You kept your own version instead of the newest one. |
+| **gone from its source** | Its source doesn't have it any more. Your copy stays. |
 
-Expand a skill to see its description and every folder it's in. **Show files** opens a folder in Finder or your file manager.
+Expand a skill to see its description and every folder it's in. **Show files** opens a folder in Finder or your file manager. In a small window, the buttons are icons; point at one to see what it does.
 
 Skills in projects are listed for the folders under **Project folders**, and for those you installed a skill into. Hermes Agent also keeps skills in subfolders; Kumi doesn't list those.
 
 ### Remove a skill
 
-**Remove** takes a skill out of every folder it's in, and names the apps that lose it first. When a skill is installed only for some apps, you can also expand it and remove a single copy. If the skill was edited, or Kumi didn't install it, the question says so.
+**Remove** takes a skill out of every folder it's in, and first says which apps lose it, or how many. Expand the skill to see all their names. When a skill is installed only for some apps, you can also expand it and remove a single copy. If the skill was edited, or Kumi didn't install it, the question says so.
 
 If a skill is only a link to a folder somewhere else, Kumi removes the link and leaves that folder alone.
 
 ### Update a skill
 
-Kumi doesn't tell you about new versions yet. To update, open the skill in Discover and click **Install again**. The Confirm step lists the files that change.
+![Updating a skill: what's new in this version, and the lines that change in each file](../screenshots/skill-update.png){.shot .light-only}
+![Updating a skill: what's new in this version, and the lines that change in each file](../screenshots/skill-update-dark.png){.shot .dark-only}
+
+When you open **Installed → Skills**, Kumi checks whether the sources of your skills have newer versions. It asks a source again after ten minutes; **Refresh** asks right away. A skill is marked **update available** only when its own files changed, not when something else in its repository did.
+
+Click **Update** to review the new version. Nothing changes until you confirm:
+
+- **New in this version** lists scripts, commands and other warnings the installed version didn't have.
+- Every file that's added, changed or removed is listed. Pick one to see its lines. For files that aren't text, or are over 1 MB, Kumi only says that they changed.
+
+Every copy of the skill is updated together, and backed up first.
+
+If you edited the skill, Kumi can't combine your edits with the new version, so you choose:
+
+- **Keep mine** leaves your version alone. The skill is marked **update skipped** until there's another version. **Update** stays there in case you change your mind.
+- **Replace with the new version** installs it. Your edits stay in the [backup](#backups).
+
+Kumi never updates a skill by itself.
 
 ### Change its apps
 
-To switch between *All compatible apps* and *Only these apps*, remove the skill and install it again.
+**Change apps** switches a skill between *All compatible apps* and *Only these apps*, or changes which apps have it. Its files stay the same, edits included, and it works without a connection.
+
+Before anything changes, Kumi shows which folders it adds and removes, and which apps won't see the skill any more. It adds first and removes last: if it can't add one, it removes nothing.
+
+If you install an app later that needs its own link or copy, such as Claude Code, click **Change apps** and continue with *All compatible apps*. Kumi adds what's missing.
 
 ## Backups
 
-Kumi copies a skill's folder before it replaces or removes it, to `backups/skills` in its [data directory](../reference/data-directory#backups-skills). It keeps the last five for each folder. You can't restore them from Kumi yet: copy the folder back to where it was, without the date and code in front of its name.
+Kumi copies a skill's folder before it replaces or removes it. **Settings → Skill backups** lists the copies, newest first. **edited** marks one with changes that were made after Kumi installed it.
+
+Click **Restore** to review what changes, then confirm. The skill comes back as it was, for the apps that had it then. What's there now is backed up first, so you can undo a restore too. A skill Kumi didn't install only goes back to the folder it was in; links to it that were removed don't come back.
+
+Kumi keeps the last five backups for each folder, in its [data directory](../reference/data-directory#backups-skills).
 
 ## Offline
 

@@ -4,7 +4,8 @@ import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { Header } from 'tar';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { SkillAvailability, SkillInstallRequest, SkillPlan } from '@shared/skill';
+import type { SkillAvailability, SkillInstallRequest, SkillPlan, SkillSource } from '@shared/skill';
+import { backupHasEdits } from '@shared/skill';
 import type { HostEnv } from '../src/main/clients/types';
 import { SkillBackupService } from '../src/main/skills/backups';
 import type { SkillRepositories } from '../src/main/skills/fetch';
@@ -26,6 +27,9 @@ let state: StateStore;
 let backups: SkillBackupService;
 let service: SkillService;
 let snapshots: Record<string, RepoSnapshot>;
+/** What the source has now, or why it can't be read. */
+let latest: string | Error;
+let sources: SkillSource[];
 
 const md = (name: string, body: string) => `---\nname: ${name}\ndescription: About ${name}.\n---\n${body}\n`;
 
@@ -38,6 +42,7 @@ async function repo(commit: string, files: Record<string, string>) {
     parts.push(block, body, new Uint8Array((512 - (body.length % 512)) % 512));
   }
   const dir = join(root, 'repos', commit);
+  await fs.rm(dir, { recursive: true, force: true });
   await unpackRepository(gzipSync(Buffer.concat([...parts, new Uint8Array(1024)])), dir, { maxBytes: 100_000, maxFiles: 50 });
   snapshots[commit] = (await RepoSnapshot.open(dir, commit))!;
 }
@@ -58,6 +63,8 @@ beforeEach(async () => {
     exists: async (p) => fs.access(p).then(() => true, () => false),
   };
   snapshots = {};
+  latest = V1;
+  sources = [{ id: 'src', repo: 'acme/skills', addedAt: '' }];
   await repo(V1, { 'skills/pdf/SKILL.md': md('pdf', 'one'), 'skills/pdf/run.sh': 'echo 1', 'skills/pdf/old.md': 'old', 'other/pdf/SKILL.md': md('pdf', 'another'), 'bad/SKILL.md': 'no frontmatter' });
   await repo(V2, { 'skills/pdf/SKILL.md': md('pdf', 'two'), 'skills/pdf/run.sh': 'echo 1', 'skills/pdf/new.md': 'new' });
   state = new StateStore(join(root, 'data'));
@@ -65,8 +72,14 @@ beforeEach(async () => {
   service = new SkillService(
     env,
     state,
-    { find: async (id: string) => (id === 'src' ? { id, repo: 'acme/skills', addedAt: '' } : undefined) } as unknown as SkillSourceStore,
-    { open: async (_id: string, commit: string) => snapshots[commit] ?? null } as unknown as SkillRepositories,
+    { find: async (id: string) => sources.find((s) => s.id === id), findFor: async (from: { repo: string }) => sources.find((s) => s.repo === from.repo) } as unknown as SkillSourceStore,
+    {
+      open: async (_id: string, commit: string) => snapshots[commit] ?? null,
+      get: vi.fn(async () => {
+        if (latest instanceof Error) throw latest;
+        return { snapshot: snapshots[latest], path: '' };
+      }),
+    } as unknown as SkillRepositories,
     backups,
   );
 });
@@ -195,10 +208,6 @@ describe('installing for some apps', () => {
     expect((await record()).availability).toEqual({ kind: 'only', apps: ['claude-code', 'cursor'] });
   });
 
-  it('asks to remove it first when it is installed for other apps', async () => {
-    await install();
-    await expect(service.plan(request({ availability: { kind: 'only', apps: ['claude-code'] } }))).rejects.toThrow('"pdf" is already installed for all compatible apps. Remove it first to install it for only Claude Code.');
-  });
 });
 
 describe('replacing what is there', () => {
@@ -224,7 +233,7 @@ describe('replacing what is there', () => {
     await write(join(shared(), 'old.md'), 'my notes');
     const plan = await service.plan(request());
     expect(plan.placements[0]).toMatchObject({ status: 'edited', changes: [{ path: 'old.md', change: 'changed' }] });
-    await expect(service.apply(plan.id)).rejects.toThrow(`Confirm that Kumi may replace ${shared()}.`);
+    await expect(service.apply(plan.id)).rejects.toThrow(`Confirm that Kumi may replace or remove ${shared()}.`);
     expect(await fs.readFile(join(shared(), 'old.md'), 'utf8')).toBe('my notes');
     // The same review can still be confirmed.
     const [result] = await service.apply(plan.id, [shared()]);
@@ -238,7 +247,7 @@ describe('replacing what is there', () => {
     await write(join(claude(), 'SKILL.md'), 'also theirs');
     const plan = await service.plan(request());
     expect(statuses(plan)).toEqual(['foreign', 'foreign']);
-    await expect(service.apply(plan.id, [shared()])).rejects.toThrow(`may replace ${claude()}.`);
+    await expect(service.apply(plan.id, [shared()])).rejects.toThrow(`may replace or remove ${claude()}.`);
     expect(await fs.readFile(join(shared(), 'SKILL.md'), 'utf8')).toBe('theirs');
     const results = await service.apply(plan.id, [shared(), claude()]);
     expect(results.map((r) => [r.ok, r.mode])).toEqual([[true, 'copy'], [true, 'link']]);
@@ -326,18 +335,18 @@ describe('when something goes wrong', () => {
   it('keeps the old record of a folder it failed to update', async () => {
     const availability: SkillAvailability = { kind: 'only', apps: ['claude-code', 'cursor'] };
     await install({ availability });
-    const old = (await record()).placements[1];
+    const old = (await record()).placements[0];
     const create = backups.create.bind(backups);
-    vi.spyOn(backups, 'create').mockImplementation(async (path) => {
-      if (path.includes('.cursor')) throw new Error('Disk full.');
-      return create(path);
+    vi.spyOn(backups, 'create').mockImplementation(async (path, about) => {
+      if (path.includes('.claude')) throw new Error('Disk full.');
+      return create(path, about);
     });
     const results = await install({ availability, commit: V2 });
-    expect(results.map((r) => r.error)).toEqual([undefined, 'Disk full.']);
+    expect(results.map((r) => r.error)).toEqual(['Disk full.', undefined]);
     // No backup, no replacement.
-    expect(await read('.cursor/skills/pdf/old.md')).toBe('old');
+    expect(await read('.claude/skills/pdf/old.md')).toBe('old');
     expect((await record()).placements).toEqual(expect.arrayContaining([old]));
-    expect(statuses(await service.plan(request({ availability, commit: V2 })))).toEqual(['same', 'replace']);
+    expect(statuses(await service.plan(request({ availability, commit: V2 })))).toEqual(['replace', 'same']);
   });
 
   it('refuses a review that is used up, too old, or overtaken by another install', async () => {
@@ -546,5 +555,329 @@ describe('removing', () => {
     const [a, b] = await Promise.allSettled([service.apply(one.id), service.apply(two.id)]);
     expect([a.status, b.status]).toEqual(['fulfilled', 'rejected']);
     await expect(service.remove({ id: 'nothing' })).rejects.toThrow('no longer installed');
+  });
+});
+
+const V3 = '3'.repeat(40);
+const id = async () => (await record()).id;
+const update = async () => (await service.checkUpdates())[0];
+const appsOf = (reach: { clientId: string }[]) => reach.map((r) => r.clientId);
+
+describe('checking for updates', () => {
+  it("only reports a version that changes the skill itself", async () => {
+    await install();
+    expect(await update()).toEqual({ id: await id(), status: 'current' });
+    // Another commit, with the same skill.
+    await repo(V3, { 'skills/pdf/SKILL.md': md('pdf', 'one'), 'skills/pdf/run.sh': 'echo 1', 'skills/pdf/old.md': 'old', 'README.md': 'new' });
+    latest = V3;
+    expect((await update()).status).toBe('current');
+    latest = V2;
+    expect(await update()).toEqual({ id: await id(), status: 'available', commit: V2 });
+    // An edit of the user's isn't a new version.
+    latest = V1;
+    await write(join(shared(), 'old.md'), 'my notes');
+    expect((await update()).status).toBe('current');
+  });
+
+  it('says when the skill is gone, renamed or broken, and when the source is', async () => {
+    await install();
+    await repo(V3, { 'skills/other/SKILL.md': md('other', 'x') });
+    latest = V3;
+    expect(await update()).toMatchObject({ status: 'gone', message: expect.stringContaining("doesn't have this skill any more") });
+    await repo(V3, { 'skills/pdf/SKILL.md': md('pdf-tools', 'x') });
+    expect(await update()).toMatchObject({ status: 'unknown', message: expect.stringContaining('called "pdf-tools"') });
+    await repo(V2, { 'skills/pdf/SKILL.md': 'no frontmatter' });
+    latest = V2;
+    expect(await update()).toMatchObject({ status: 'unknown', message: expect.stringContaining("can't install its latest version") });
+    latest = new Error('No connection.');
+    expect(await update()).toMatchObject({ status: 'unknown', message: 'No connection.' });
+    sources = [];
+    expect(await update()).toMatchObject({ status: 'unknown', message: expect.stringContaining("isn't in your list") });
+    await expect(service.planUpdate(await id())).rejects.toThrow("isn't in your list");
+    // All of that leaves the installed skill alone.
+    expect(await read('.agents/skills/pdf/SKILL.md')).toBe(md('pdf', 'one'));
+  });
+
+  it("doesn't mention skills without files, or ones Kumi didn't install", async () => {
+    await write(at('.claude', 'skills', 'mine', 'SKILL.md'), md('mine', 'x'));
+    await install();
+    latest = V2;
+    await fs.rm(shared(), { recursive: true });
+    expect((await service.checkUpdates()).map((u) => u.status)).toEqual(['current']);
+  });
+});
+
+describe('updating', () => {
+  it('replaces every copy, and shows what is new in it', async () => {
+    await fs.mkdir(at('.hermes'));
+    await install();
+    await repo(V2, { 'skills/pdf/SKILL.md': md('pdf', 'two'), 'skills/pdf/run.sh': 'echo 1', 'skills/pdf/new.sh': 'rm -rf x', 'skills/pdf/logo': '\0' });
+    latest = V2;
+    const plan = await service.planUpdate(await id());
+    expect(plan).toMatchObject({ from: V1, commit: V2, removals: [], loses: [] });
+    expect(plan.placements.map((p) => [p.status, p.current === plan.placements[0].current])).toEqual([['replace', true], ['same', false], ['replace', true]]);
+    expect(plan.placements[0].changes).toEqual([
+      { path: 'SKILL.md', change: 'changed' },
+      { path: 'logo', change: 'added' },
+      { path: 'new.sh', change: 'added', script: true },
+      { path: 'old.md', change: 'removed' },
+    ]);
+    // The script it already had isn't news.
+    expect(plan.newFindings).toMatchObject([{ id: 'scripts', evidence: [{ text: 'new.sh' }] }]);
+
+    const diff = (file: string) => service.planDiff(plan.id, shared(), file);
+    expect((await diff('SKILL.md')).lines!.filter((l) => l.kind === 'add' || l.kind === 'del')).toEqual([{ kind: 'del', text: 'one' }, { kind: 'add', text: 'two' }]);
+    expect((await diff('old.md')).lines).toEqual([{ kind: 'del', text: 'old' }]);
+    expect((await diff('logo')).problem).toContain("isn't a text file");
+    await expect(diff('run.sh')).rejects.toThrow("doesn't change");
+    await expect(diff('../../../secret')).rejects.toThrow("doesn't change");
+    await expect(service.planDiff(plan.id, home, 'SKILL.md')).rejects.toThrow("doesn't change");
+
+    expect((await service.apply(plan.id)).map((r) => [r.ok, r.error])).toEqual([[true, undefined], [true, undefined], [true, undefined]]);
+    expect(await read('.hermes/skills/pdf/new.sh')).toBe('rm -rf x');
+    expect(await update()).toMatchObject({ status: 'current' });
+    // The same folder twice is backed up once.
+    expect(await backups.list()).toHaveLength(1);
+  });
+
+  it('is still offered when only part of it worked', async () => {
+    await install({ availability: only('claude-code', 'cursor') });
+    latest = V2;
+    vi.spyOn(backups, 'create').mockRejectedValueOnce(new Error('Disk full.'));
+    expect((await service.apply((await service.planUpdate(await id())).id)).map((r) => r.ok)).toEqual([false, true]);
+    expect((await record()).source.commit).toBe(V2);
+    expect((await update()).status).toBe('available');
+    expect(statuses(await service.planUpdate(await id()))).toEqual(['replace', 'same']);
+  });
+
+  it('asks about edits, and stops asking about a version the user turned down', async () => {
+    await install();
+    await write(join(shared(), 'old.md'), 'my notes');
+    latest = V2;
+    const plan = await service.planUpdate(await id());
+    expect(statuses(plan)).toEqual(['edited', 'same']);
+    await expect(service.apply(plan.id)).rejects.toThrow('Confirm');
+    await service.keepMine(plan.id);
+    expect(await update()).toMatchObject({ status: 'available', skipped: true });
+    expect(await fs.readFile(join(shared(), 'old.md'), 'utf8')).toBe('my notes');
+    // The next version is a new question.
+    await repo(V3, { 'skills/pdf/SKILL.md': md('pdf', 'three') });
+    latest = V3;
+    expect((await update()).skipped).toBeUndefined();
+    await service.apply((await service.planUpdate(await id())).id, [shared()]);
+    expect(await update()).toMatchObject({ status: 'current' });
+    expect(await fs.readdir(shared())).toEqual(['SKILL.md']);
+  });
+
+  it('works after its source was removed and added again', async () => {
+    await install();
+    sources = [{ id: 'new', repo: 'acme/skills', addedAt: '' }];
+    latest = V2;
+    await service.apply((await service.planUpdate(await id())).id);
+    expect((await record()).source).toMatchObject({ sourceId: 'new', commit: V2 });
+  });
+});
+
+describe('restoring a backup', () => {
+  const backup = async () => (await service.backupsList())[0];
+  const restore = async (confirmed?: string[]) => service.apply((await service.planRestore((await backup()).id)).id, confirmed);
+
+  it('goes back to the version before an update, which can then be offered again', async () => {
+    await install();
+    latest = V2;
+    await service.apply((await service.planUpdate(await id())).id);
+    const plan = await service.planRestore((await backup()).id);
+    expect(plan).toMatchObject({ from: V2, commit: V1, repo: 'acme/skills' });
+    expect(statuses(plan)).toEqual(['replace', 'same']);
+    await service.apply(plan.id);
+    expect(await read('.claude/skills/pdf/old.md')).toBe('old');
+    expect((await row()).locations.map((l) => l.state)).toEqual(['ok', 'ok']);
+    expect(await update()).toMatchObject({ status: 'available' });
+    // And that can be undone too.
+    await restore();
+    expect(await read('.claude/skills/pdf/new.md')).toBe('new');
+  });
+
+  it.each([['all compatible apps', all], ['some apps', only('claude-code', 'cursor')]])('brings back a removed skill for %s', async (_label, availability) => {
+    await install({ availability });
+    const before = await tree(home);
+    const was = await record();
+    await service.remove({ id: was.id });
+    expect((await restore()).every((r) => r.ok)).toBe(true);
+    expect(await tree(home)).toEqual(before);
+    expect(await record()).toMatchObject({ id: was.id, availability, source: was.source, placements: was.placements });
+  });
+
+  it('still knows that it was edited', async () => {
+    await install();
+    await write(join(shared(), 'old.md'), 'my notes');
+    await service.remove({ id: await id(), confirmed: true });
+    expect(backupHasEdits(await backup())).toBe(true);
+    await restore();
+    expect(await fs.readFile(join(shared(), 'old.md'), 'utf8')).toBe('my notes');
+    expect((await row()).locations[0].state).toBe('edited');
+    expect(statuses(await service.plan(request({ commit: V2 })))).toEqual(['edited', 'same']);
+  });
+
+  it('goes back to the apps it was for', async () => {
+    await install({ availability: only('cursor') });
+    await service.remove({ id: await id() });
+    await install({ commit: V2 });
+    const plan = await service.planRestore((await backup()).id);
+    expect(plan.removals.map((r) => r.path)).toEqual([claude(), shared()]);
+    await service.apply(plan.id);
+    expect((await record()).availability).toEqual(only('cursor'));
+    expect(await fs.readdir(home)).toEqual(['.claude', '.cursor']);
+  });
+
+  it("puts back a folder Kumi didn't install, but not over Kumi's own", async () => {
+    await write(join(shared(), 'SKILL.md'), md('pdf', 'theirs'));
+    await install({}, [shared()]);
+    const theirs = await backup();
+    expect(theirs.record).toBeUndefined();
+    await expect(service.planRestore(theirs.id)).rejects.toThrow('Remove it first');
+    await service.remove({ id: await id() });
+    const plan = await service.planRestore(theirs.id);
+    expect(plan.repo).toBeUndefined();
+    expect((await service.apply(plan.id)).map((r) => r.ok)).toEqual([true]);
+    expect(await fs.readFile(join(shared(), 'SKILL.md'), 'utf8')).toBe(md('pdf', 'theirs'));
+    expect(await state.skills()).toEqual([]);
+  });
+
+  it('asks before replacing someone else’s folder', async () => {
+    await install();
+    await service.remove({ id: await id() });
+    await write(join(shared(), 'SKILL.md'), md('pdf', 'theirs'));
+    const saved = await backup();
+    const plan = await service.planRestore(saved.id);
+    expect(statuses(plan)).toEqual(['foreign', 'create']);
+    await expect(service.apply(plan.id)).rejects.toThrow('Confirm');
+    expect((await service.apply(plan.id, [shared()])).every((r) => r.ok)).toBe(true);
+    expect(await read('.agents/skills/pdf/SKILL.md')).toBe(md('pdf', 'one'));
+  });
+});
+
+describe('changing the apps of an installed skill', () => {
+  const change = async (availability: SkillAvailability) => service.planApps(await id(), availability);
+
+  it('goes from all apps to some, and leaves nothing behind', async () => {
+    await install();
+    const plan = await change(only('claude-code', 'cursor'));
+    expect(plan.placements.map((p) => [p.path, p.mode, p.status])).toEqual([[claude(), 'copy', 'switch'], [at('.cursor', 'skills', 'pdf'), 'copy', 'create']]);
+    expect(plan.removals).toEqual([{ path: shared(), mode: 'copy', for: 'shared' }]);
+    expect(appsOf(plan.loses)).toEqual(expect.arrayContaining(['codex', 'zed']));
+    expect(appsOf(plan.loses)).not.toContain('claude-code');
+    // Nothing yet.
+    expect((await fs.lstat(claude())).isSymbolicLink()).toBe(true);
+
+    expect((await service.apply(plan.id)).map((r) => [r.path, r.ok, !!r.removed])).toEqual([[claude(), true, false], [at('.cursor', 'skills', 'pdf'), true, false], [shared(), true, true]]);
+    expect((await fs.lstat(claude())).isSymbolicLink()).toBe(false);
+    expect(await read('.claude/skills/pdf/SKILL.md')).toBe(md('pdf', 'one'));
+    expect(await fs.readdir(home)).toEqual(['.claude', '.cursor']);
+    expect(await record()).toMatchObject({ availability: only('claude-code', 'cursor'), source: { commit: V1 } });
+    expect((await row()).locations.map((l) => l.state)).toEqual(['ok', 'ok']);
+    expect(await leftovers()).toEqual([]);
+  });
+
+  it('goes from some apps to all, and back to where it started', async () => {
+    await install({ availability: only('claude-code', 'cursor') });
+    const before = await tree(home);
+    const plan = await change(all);
+    expect(plan.placements.map((p) => [p.path, p.mode, p.status])).toEqual([[shared(), 'copy', 'create'], [claude(), 'link', 'switch']]);
+    expect(plan.removals.map((r) => r.path)).toEqual([at('.cursor', 'skills', 'pdf')]);
+    // Cursor reads the shared folder too.
+    expect(plan.loses).toEqual([]);
+    expect((await service.apply(plan.id)).every((r) => r.ok)).toBe(true);
+    expect(await fs.realpath(claude())).toBe(await fs.realpath(shared()));
+    expect(await fs.readdir(home)).toEqual(['.agents', '.claude']);
+    expect((await record()).availability).toEqual(all);
+
+    await service.apply((await change(only('claude-code', 'cursor'))).id);
+    expect(await tree(home)).toEqual(before);
+    await service.remove({ id: await id() });
+    expect(await fs.readdir(home)).toEqual(['.claude']);
+  });
+
+  it('takes edits along, and still knows about them', async () => {
+    await install();
+    await write(join(shared(), 'old.md'), 'my notes');
+    const plan = await change(only('claude-code'));
+    expect(plan.removals.map((r) => r.confirm)).toEqual([undefined]);
+    await service.apply(plan.id);
+    expect(await read('.claude/skills/pdf/old.md')).toBe('my notes');
+    expect((await row()).locations.map((l) => l.state)).toEqual(['edited']);
+  });
+
+  it('asks when edits would go, and leaves the other copies alone', async () => {
+    await install({ availability: only('claude-code', 'cursor') });
+    const cursor = at('.cursor', 'skills', 'pdf');
+    await write(join(cursor, 'old.md'), 'my notes');
+    const adds = await change(only('claude-code', 'cursor', 'junie'));
+    expect(statuses(adds)).toEqual(['same', 'same', 'create']);
+    await service.apply(adds.id);
+    expect((await row()).locations.map((l) => l.state)).toEqual(['ok', 'edited', 'ok']);
+
+    const plan = await change(only('claude-code'));
+    expect(plan.removals.map((r) => [r.path, r.confirm])).toEqual([[cursor, 'edited'], [at('.junie', 'skills', 'pdf'), undefined]]);
+    await expect(service.apply(plan.id)).rejects.toThrow(`remove ${cursor}.`);
+    const results = await service.apply(plan.id, [cursor]);
+    expect(await fs.readFile(join(results[1].backupPath!, 'old.md'), 'utf8')).toBe('my notes');
+    expect((await record()).availability).toEqual(only('claude-code'));
+  });
+
+  it('asks about links that others made to the copy that goes', async () => {
+    await install();
+    const link = at('.cursor', 'skills', 'pdf');
+    await fs.mkdir(at('.cursor', 'skills'), { recursive: true });
+    await fs.symlink(shared(), link, linkType);
+    const plan = await change(only('claude-code'));
+    expect(plan.removals.map((r) => [r.path, r.confirm])).toEqual([[link, 'theirs'], [shared(), undefined]]);
+    await expect(service.apply(plan.id)).rejects.toThrow('Confirm');
+    expect((await service.apply(plan.id, [link])).every((r) => r.ok)).toBe(true);
+    expect(await fs.readdir(at('.cursor', 'skills'))).toEqual([]);
+  });
+
+  it('removes nothing when a new copy fails, and a second try finishes it', async () => {
+    await install();
+    await write(at('.cursor', 'skills'), 'in the way');
+    const results = await service.apply((await change(only('claude-code', 'cursor'))).id);
+    expect(results.map((r) => r.ok)).toEqual([true, false, false]);
+    expect(results[2].error).toContain('Left there');
+    expect(await read('.agents/skills/pdf/SKILL.md')).toBe(md('pdf', 'one'));
+    expect(await read('.claude/skills/pdf/SKILL.md')).toBe(md('pdf', 'one'));
+    // Every app still sees it, and Kumi says so.
+    expect((await record()).availability).toEqual(all);
+
+    await fs.rm(at('.cursor', 'skills'));
+    expect((await service.apply((await change(only('claude-code', 'cursor'))).id)).every((r) => r.ok)).toBe(true);
+    expect((await record()).availability).toEqual(only('claude-code', 'cursor'));
+    expect(await fs.readdir(home)).toEqual(['.claude', '.cursor']);
+  });
+
+  it('works for skills folders that are the same folder', async () => {
+    await fs.mkdir(at('.agents', 'skills'), { recursive: true });
+    await fs.symlink(at('.agents', 'skills'), at('.claude', 'skills'), linkType);
+    await install();
+    const plan = await change(only('claude-code'));
+    expect([statuses(plan), plan.removals, plan.loses]).toEqual([['same'], [], []]);
+    await service.apply(plan.id);
+    expect(await read('.claude/skills/pdf/SKILL.md')).toBe(md('pdf', 'one'));
+    expect((await row()).locations.map((l) => l.state)).toEqual(['ok']);
+  });
+
+  it('happens in one go with a new version, from Discover', async () => {
+    await install();
+    const plan = await service.plan(request({ commit: V2, availability: only('claude-code') }));
+    await service.apply(plan.id);
+    expect(await read('.claude/skills/pdf/new.md')).toBe('new');
+    expect(await fs.readdir(home)).toEqual(['.claude']);
+    expect(await record()).toMatchObject({ availability: only('claude-code'), source: { commit: V2 } });
+  });
+
+  it('needs files to work with', async () => {
+    await install();
+    await fs.rm(shared(), { recursive: true });
+    await expect(change(only('claude-code'))).rejects.toThrow('Install it again from Discover');
+    await expect(change(only())).rejects.toThrow();
   });
 });

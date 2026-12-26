@@ -5,7 +5,7 @@
 // Pure functions, so the renderer can use them too.
 
 import { FAILSAFE_SCHEMA, load, YAMLException } from 'js-yaml';
-import type { ClientId } from './types';
+import type { ClientId, DiffLine } from './types';
 
 /** `all`: every compatible app, through the shared folder. `only`: copies in the chosen apps' own folders. */
 export type SkillAvailability = { kind: 'all' } | { kind: 'only'; apps: ClientId[] };
@@ -34,8 +34,16 @@ export interface SkillRecord {
   availability: SkillAvailability;
   source: { sourceId: string; repo: string; path: string; ref?: string; commit: string };
   placements: SkillPlacement[];
+  /** Fingerprint of a newer version the user didn't want, because it would replace their edits. */
+  skipped?: string;
   installedAt: string;
   updatedAt: string;
+}
+
+/** What these places add up to: the shared copy, or a link to it, is what makes a skill one for all apps. */
+export function availabilityOf(placements: SkillPlacement[]): SkillAvailability {
+  if (placements.some((p) => p.for === 'shared' || p.mode === 'link')) return { kind: 'all' };
+  return { kind: 'only', apps: [...new Set(placements.flatMap((p) => (p.for === 'shared' ? [] : p.for)))] };
 }
 
 /** A place Kumi looks for skills in. */
@@ -133,6 +141,15 @@ export interface SkillFileContent {
 export interface SkillFileChange {
   path: string;
   change: 'added' | 'changed' | 'removed';
+  /** The new file is something a computer or an agent can run. */
+  script?: boolean;
+}
+
+/** The lines that change in one file. */
+export interface SkillFileDiff {
+  /** Missing when they can't be shown; `problem` says why. */
+  lines?: DiffLine[];
+  problem?: string;
 }
 
 /**
@@ -140,11 +157,12 @@ export interface SkillFileChange {
  * - `create`: there's nothing there.
  * - `same`: it already has this version, so nothing is written.
  * - `replace`: Kumi's own copy, as Kumi left it.
+ * - `switch`: Kumi's own copy becomes a link, or its link a copy. The skill stays the same.
  * - `edited`: Kumi's own copy, changed by someone since. Needs the user's OK.
  * - `foreign`: a folder Kumi didn't put there. Needs the user's OK.
  * - `blocked`: Kumi won't touch it; `error` says why.
  */
-export type SkillPlacementStatus = 'create' | 'same' | 'replace' | 'edited' | 'foreign' | 'blocked';
+export type SkillPlacementStatus = 'create' | 'same' | 'replace' | 'switch' | 'edited' | 'foreign' | 'blocked';
 
 export const needsConfirmation = (status: SkillPlacementStatus) => status === 'edited' || status === 'foreign';
 
@@ -152,7 +170,17 @@ export interface PlannedSkillPlacement extends Pick<SkillPlacement, 'path' | 'mo
   status: SkillPlacementStatus;
   /** How the files there differ from the version to install. Present for `replace`, `edited` and `foreign`. */
   changes?: SkillFileChange[];
+  /** Fingerprint of the folder that's there. Places with the same one change in the same way. */
+  current?: string;
   error?: string;
+}
+
+/** A place an installed skill is taken out of, as other apps should have it from now on. */
+export interface PlannedSkillRemoval extends Pick<SkillPlacement, 'path' | 'mode'> {
+  /** Missing for a link that Kumi didn't make. */
+  for?: SkillPlacement['for'];
+  /** Why the user has to agree: `edited` files would be gone, or it's a link of `theirs` that would lead nowhere. */
+  confirm?: 'edited' | 'theirs';
 }
 
 /** An app that will see a skill, whether the user picked it or not. */
@@ -181,17 +209,28 @@ export interface SkillTargets {
 export interface SkillPlan {
   id: string;
   name: string;
-  repo: string;
-  commit: string;
+  /** Missing for a folder Kumi didn't install, like `commit`. */
+  repo?: string;
+  commit?: string;
   /** The shared folder first. */
   placements: PlannedSkillPlacement[];
+  /** Done last, and only when every placement worked. */
+  removals: PlannedSkillRemoval[];
   reach: SkillReach[];
+  /** Apps that see the skill now and won't afterwards. */
+  loses: SkillReach[];
+  /** What a reviewer should know about these files that wasn't so for the installed ones. Empty when none are. */
+  newFindings: SkillFinding[];
+  /** The installed version, when there is one. */
+  from?: string;
   /** The skill Kumi installed under this name before, when it comes from somewhere else. */
   replaces?: { repo: string; path: string };
 }
 
 export interface SkillApplyResult extends Pick<SkillPlacement, 'path' | 'mode' | 'for'> {
   ok: boolean;
+  /** The skill was, or should have been, taken out of this place. */
+  removed?: boolean;
   error?: string;
   /** Copy of the folder that was replaced or removed. */
   backupPath?: string;
@@ -240,6 +279,23 @@ export interface SkillsView {
   errors: { path: string; error: string }[];
 }
 
+/**
+ * Whether the source of an installed skill has a newer version of it.
+ * - `current`: no. The source may have changed elsewhere.
+ * - `available`: yes, in `commit`.
+ * - `gone`: the source doesn't have the skill any more.
+ * - `unknown`: Kumi couldn't tell; `message` says why.
+ */
+export interface SkillUpdate {
+  /** The installed skill's id. */
+  id: string;
+  status: 'current' | 'available' | 'gone' | 'unknown';
+  commit?: string;
+  message?: string;
+  /** The user kept their own version when they saw this one. */
+  skipped?: boolean;
+}
+
 export interface SkillRemoveRequest {
   id: string;
   /** Only this place, by its id. Everywhere when missing. */
@@ -258,6 +314,9 @@ export function whyNotRemovedAlone(skill: InstalledSkill, location: InstalledSki
   return null;
 }
 
+/** Names a few apps, and counts more than that, so the text stays short however many apps Kumi supports. */
+export const fewApps = (names: string[]) => (names.length > 3 ? `${names.length} apps` : names.join(', ').replace(/, ([^,]*)$/, ' and $1'));
+
 /** What to ask before removing a skill, or one place of it. `apps` are the names of those that see it now. */
 export function removalQuestion(skill: InstalledSkill, apps: string[], location?: InstalledSkillLocation): string {
   const targets = location ? [location] : skill.locations;
@@ -267,8 +326,7 @@ export function removalQuestion(skill: InstalledSkill, apps: string[], location?
 
   const text = [location ? `Remove this ${location.mode} of "${skill.name}"?\n${location.path}` : `Remove "${skill.name}"?`];
   if (!location && there.length) {
-    const list = apps.length ? `: ${apps.join(', ')}` : '';
-    text.push(skill.record?.availability.kind === 'all' ? `This removes it from every app${list}.` : `This removes it from every app that sees it${list}.`);
+    text.push(`This removes it from ${!apps.length ? 'every app' : apps.length > 3 ? `all ${fewApps(apps)} that see it` : fewApps(apps)}.`);
   }
   if (there.length && !skill.record) text.push("Kumi didn't install it.");
   if (there.some((l) => l.state === 'edited')) text.push('Its files were changed since Kumi installed it.');
@@ -283,13 +341,18 @@ export function removalQuestion(skill: InstalledSkill, apps: string[], location?
 export interface SkillBackupInfo {
   id: string;
   name: string;
-  /** Where the folder was, and where a restore puts it back. */
+  scope: SkillScope;
+  /** Kumi's record of the skill then, so a restore brings it back for the same apps. Missing when Kumi didn't install it. */
+  record?: SkillRecord;
+  /** Where the folder was. */
   originalPath: string;
   backupPath: string;
+  fingerprint: string;
   createdAt: string;
-  /** False when there was nothing there yet: restoring removes the skill. */
-  existed: boolean;
 }
+
+/** Whether a backup has changes someone made after Kumi installed the skill. */
+export const backupHasEdits = ({ record, originalPath, fingerprint }: SkillBackupInfo) => !!record && record.placements.some((p) => p.path === originalPath && p.fingerprint !== fingerprint);
 
 export interface SkillFile {
   /** Relative to the skill's folder, with `/`. */

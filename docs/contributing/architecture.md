@@ -17,6 +17,7 @@
 │  │   ├─ SkillSourceStore   skill-sources.json                     │
 │  │   └─ SkillRepositories  download and unpack a commit           │
 │  ├─ SkillService     skills: plan → apply, list, remove           │
+│  │   ├─ SkillUpdates        newer versions of installed skills    │
 │  │   └─ SkillBackupService  copies of folders before every change │
 │  ├─ Adapters         one per app: paths, format, render, parse    │
 │  ├─ config-io        JSON/TOML/YAML edits, atomic write, diff     │

@@ -3,16 +3,17 @@ import { CheckCircle2, CircleDashed, FileCode, FileJson, Folder, FolderGit2, Fol
 import { useState } from 'react';
 import { hostOf, matchHost, normalizePattern, patternError } from '@shared/private-network';
 import type { RegistryInfo } from '@shared/registry';
-import type { SkillSource } from '@shared/skill';
+import { backupHasEdits, fewApps, revealHidden, type SkillBackupInfo, type SkillSource } from '@shared/skill';
 import type { Settings as SettingsData, ThemeSetting, UpdateChannel } from '@shared/api';
 import type { SecretsMode } from '@shared/types';
-import { ClientMark } from '../components/bits';
+import { ClientMark, scopeLabel } from '../components/bits';
 import { RegistryDialog } from '../components/RegistryDialog';
 import { AddSkillSource } from '../components/AddSkillSource';
+import { SkillChangeDialog } from '../components/SkillChangeDialog';
 import { useCheckForUpdates } from '../components/Updates';
 import { Badge, Button, Input, PageHeader, Segmented, Select, Spinner } from '../components/ui';
 import { api, errorMessage } from '../lib/api';
-import { useRecheckRuntimes, useRecheckRuntimesOnFocus, useRefreshSkills, useRegistries, useRuntimes, useSkillSearch, useSkillSources } from '../lib/hooks';
+import { useAppNames, useRecheckRuntimes, useRecheckRuntimesOnFocus, useRefreshSkills, useRegistries, useRuntimes, useSkillSearch, useSkillSources } from '../lib/hooks';
 
 function Section({ title, description, action, children }: { title: string; description?: string; action?: React.ReactNode; children: React.ReactNode }) {
   return (
@@ -310,6 +311,47 @@ const THEMES: { value: ThemeSetting; label: string; icon: React.ReactNode }[] = 
   { value: 'dark', label: 'Dark', icon: <Moon className="size-4" /> },
 ];
 
+function SkillBackups() {
+  const backups = useQuery({ queryKey: ['skill-backups'], queryFn: api.skillBackupsList });
+  const { nameOf } = useAppNames();
+  const [restoring, setRestoring] = useState<SkillBackupInfo | null>(null);
+  const wasFor = ({ record, originalPath }: SkillBackupInfo) =>
+    !record ? originalPath : record.availability.kind === 'all' ? 'All compatible apps' : `Only ${fewApps(record.availability.apps.map(nameOf))}`;
+  return (
+    <Section title="Skill backups" description="Kumi copies a skill's folder right before replacing or removing it. You see what changes before you restore one.">
+      {backups.isLoading ? (
+        <Spinner />
+      ) : backups.data?.length ? (
+        <ul className="max-h-80 divide-y divide-line overflow-y-auto">
+          {backups.data.map((b) => (
+            <li key={b.id} className="flex items-center gap-3 py-2 text-sm">
+              <span className="w-40 shrink-0 text-xs text-muted">{new Date(b.createdAt).toLocaleString()}</span>
+              <span className="min-w-0 flex-1 truncate" title={b.originalPath}>
+                <span className="font-mono font-medium">{revealHidden(b.name)}</span>
+                <span className="text-xs text-muted">
+                  {' '}
+                  · {wasFor(b)}
+                  {b.scope.kind === 'project' && ` · ${scopeLabel(b.scope)}`}
+                  {b.record && ` · version ${b.record.source.commit.slice(0, 7)}`}
+                </span>
+              </span>
+              {!b.record && <Badge>not installed by Kumi</Badge>}
+              {backupHasEdits(b) && <Badge tone="warn">edited</Badge>}
+              <Button size="sm" icon={<History className="size-3.5" />} onClick={() => setRestoring(b)}>
+                Restore
+              </Button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-sm text-muted">No backups yet.</p>
+      )}
+      {backups.error && <p className="mt-2 text-xs text-danger">{errorMessage(backups.error)}</p>}
+      {restoring && <SkillChangeDialog change={{ kind: 'restore', backup: restoring }} onClose={() => setRestoring(null)} />}
+    </Section>
+  );
+}
+
 export function Settings() {
   const queryClient = useQueryClient();
   const settings = useQuery({ queryKey: ['settings'], queryFn: api.settingsGet });
@@ -468,6 +510,8 @@ export function Settings() {
         )}
         {restore.error && <p className="mt-2 text-xs text-danger">{errorMessage(restore.error)}</p>}
       </Section>
+
+      <SkillBackups />
     </div>
   );
 }

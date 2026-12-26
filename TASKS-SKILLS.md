@@ -231,7 +231,7 @@ Settle §13's list with throwaway test skills, and remove them afterwards.
 - [x] **MCP servers | Skills** switch
 - [x] One row per skill, labelled "All compatible apps" or with app names
 - [x] Badges: *Edited*, *Added manually*, *Added by the skills CLI*
-- [x] Show files, and Remove with the right confirmation: "This removes it from every app"
+- [x] Show files, and Remove with a confirmation that says which apps lose it, or how many
 - [x] Decide whether the sidebar count includes skills: it does, and the switch shows each side's own count
 
 ### S1-18 Test the whole flow
@@ -270,12 +270,12 @@ Settle §13's list with throwaway test skills, and remove them afterwards.
 | S2-06 | Update a skill | S2-01, S2-02 |
 | S2-07 | Tests and documentation | S2-04, S2-05, S2-06 |
 
-- [ ] **S2-01 Check for updates.** Compare the latest commit, then the skill's fingerprint, so unrelated commits aren't reported. Say when a skill is gone from its source.
-- [ ] **S2-02 File-by-file diff.** Reuse `src/main/config-io/diff.ts` for text; for binary files show only that they changed. Use it in the wizard for edited skills too.
-- [ ] **S2-03 Change apps.** All ↔ Only (§4): create first, check, then remove. Going to *Only* lists the apps that lose the skill. Replaces the "remove it first" message from S1-11.
+- [x] **S2-01 Check for updates.** Compare the latest commit, then the skill's fingerprint, so unrelated commits aren't reported. Say when a skill is gone from its source. Done in `updates.ts`. Runs when Installed → Skills opens.
+- [x] **S2-02 File-by-file diff.** Reuse `src/main/config-io/diff.ts` for text; for binary files show only that they changed. Use it in the wizard for edited skills too. Done in `compare.ts`, shown by `SkillChanges.tsx`.
+- [x] **S2-03 Change apps.** All ↔ Only (§4): create first, check, then remove. Going to *Only* lists the apps that lose the skill. Replaces the "remove it first" message from S1-11. Works from the installed files, so it needs no source. A skill's availability now follows from its placements.
 - [ ] **S2-04 Add an app installed later.** "Claude Code can't see this yet", with **Add**.
-- [ ] **S2-05 Restore from a backup.** List and restore, next to config backups.
-- [ ] **S2-06 Update a skill.** Diff with new scripts and findings highlighted, then update every placement together. Edited skills get **Keep mine** or **Replace with the new version**.
+- [x] **S2-05 Restore from a backup.** List and restore, next to config backups. A restore is a plan like the others, so it shows the changes and brings back the right apps.
+- [x] **S2-06 Update a skill.** Diff with new scripts and findings highlighted, then update every placement together. Edited skills get **Keep mine** or **Replace with the new version**. **Keep mine** is remembered per version.
 - [ ] **S2-07 Tests and documentation.** Switching both ways, a failure halfway through, updating an edited skill, and a skill removed from its source.
 
 ---

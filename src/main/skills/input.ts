@@ -24,18 +24,23 @@ export const searchText = z.string().max(200);
 const appId = z.enum(CLIENT_IDS).refine((id) => SKILL_APP_IDS.includes(id), "Kumi can't install skills into this app");
 const projectDir = z.string().min(1).max(4096).refine(isAbsolute, 'Must be an absolute path');
 
+export const availability = z.discriminatedUnion('kind', [z.object({ kind: z.literal('all') }), z.object({ kind: z.literal('only'), apps: z.array(appId).min(1, 'Pick at least one app').max(CLIENT_IDS.length) })]);
+
 export const installRequest = z.object({
   sourceId,
   commit,
   path: skillPath,
-  availability: z.discriminatedUnion('kind', [z.object({ kind: z.literal('all') }), z.object({ kind: z.literal('only'), apps: z.array(appId).min(1, 'Pick at least one app').max(CLIENT_IDS.length) })]),
+  availability,
   scope: z.discriminatedUnion('kind', [z.object({ kind: z.literal('user') }), z.object({ kind: z.literal('project'), projectDir })]),
 });
 
 export const scopeKind = z.enum(['user', 'project']);
 export const planId = z.uuid();
-/** Paths from the plan. They're only compared with it, so they can't point anywhere else. */
-export const confirmedPaths = z.array(z.string().max(4096)).max(50).optional();
+export const backupId = z.uuid();
+/** A path from the plan. It's only compared with it, so it can't point anywhere else. */
+export const plannedPath = z.string().max(4096);
+export const confirmedPaths = z.array(plannedPath).max(50).optional();
+export const refresh = z.boolean().optional();
 
 const installedId = z.string().regex(/^[0-9a-f-]{32,36}$/, 'Not an installed skill');
 export const removeRequest = z.object({ id: installedId, location: installedId.optional(), confirmed: z.boolean().optional() });
