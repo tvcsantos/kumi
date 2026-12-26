@@ -85,7 +85,7 @@ describe('a repository read with Git', () => {
   it("runs nothing the repository asks for, nor the user's filters", async () => {
     const marker = join(root, 'ran');
     const config = join(root, 'gitconfig');
-    await fs.writeFile(config, `[filter "evil"]\n\tsmudge = touch ${marker}\n\trequired = true\n[core]\n\tautocrlf = true\n`);
+    await fs.writeFile(config, `[filter "evil"]\n\tsmudge = touch ${marker.replaceAll('\\', '/')}\n\trequired = true\n[core]\n\tautocrlf = true\n`);
     const before = process.env.GIT_CONFIG_GLOBAL;
     await write('pdf/SKILL.md', 'one\n');
     await write('.gitattributes', '*.md filter=evil\n');

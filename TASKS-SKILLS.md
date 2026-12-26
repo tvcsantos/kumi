@@ -241,7 +241,7 @@ Settle §13's list with throwaway test skills, and remove them afterwards.
 - [x] Drive the built app with Playwright on a throwaway home: add a source, install and remove with each option
 - [x] Install a real skill into the real apps on macOS and check it shows up: six command-line apps; the ones with only a window are left to S1-01
 - [x] Try Linux with Claude Code and one app that reads the shared folder (Codex)
-- [ ] Try Windows with the same. CI only runs the tests there for `main` and pull requests, so not yet for this branch; the app and a junction need a real machine
+- [ ] Try Windows with the same. CI runs the tests there; the app and a junction need a real machine
 - [x] Try a repository with no skills, one that doesn't exist, and no network
 
 **Done when** the Phase 1 result at the top is true on macOS, with known gaps on other systems written down.

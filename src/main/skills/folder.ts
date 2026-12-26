@@ -147,6 +147,11 @@ export async function renameFolder(from: string, to: string): Promise<void> {
 
 const besideName = (kind: 'new' | 'old') => `.kumi-${kind}-${randomBytes(6).toString('hex')}`;
 
+/** Node names the folders it makes on Windows as `\\?\C:\…`, which never compares equal to the same `C:\…`. */
+export function plainPath(path: string): string {
+  return path.replace(/^\\\\\?\\(UNC\\)?/i, (_, unc) => (unc ? '\\\\' : ''));
+}
+
 /** Whether `path` is `folder`, or somewhere in it. */
 export function isInside(folder: string, path: string): boolean {
   const inside = relative(folder, path);
@@ -182,7 +187,8 @@ async function swapIn(dest: string, make: (staged: string) => Promise<void>, old
   if (kind === 'other') throw new Error(`${dest} is a file, not a folder.`);
 
   const skillsFolder = dirname(dest);
-  const createdFolder = await fs.mkdir(skillsFolder, { recursive: true });
+  const made = await fs.mkdir(skillsFolder, { recursive: true });
+  const createdFolder = made && plainPath(made);
   // Next to the real folder: a rename can't cross disks, and the skills folder may be a link to another one.
   const real = await fs.realpath(skillsFolder);
   const target = join(real, basename(dest));

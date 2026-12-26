@@ -6,6 +6,7 @@ import { Header } from 'tar';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SkillAvailability, SkillInstallRequest, SkillPlan, SkillSource } from '@shared/skill';
 import { backupHasEdits } from '@shared/skill';
+import { hermesHome } from '../src/main/clients/hermes';
 import type { HostEnv } from '../src/main/clients/types';
 import { SkillBackupService } from '../src/main/skills/backups';
 import type { SkillRepositories } from '../src/main/skills/fetch';
@@ -100,6 +101,8 @@ const write = async (path: string, text: string) => {
 };
 const shared = () => at('.agents', 'skills', 'pdf');
 const claude = () => at('.claude', 'skills', 'pdf');
+/** Hermes keeps its files somewhere else on Windows. */
+const hermes = (...parts: string[]) => join(hermesHome(env), ...parts);
 const record = async () => (await state.skills())[0];
 /** Kumi's temporary folders next to the skills folders. */
 const leftovers = async () => (await fs.readdir(home, { recursive: true })).filter((n) => n.includes('.kumi-'));
@@ -184,7 +187,7 @@ describe('installing for all compatible apps', () => {
   it('writes nothing the second time, and adds an app that was installed since', async () => {
     await install();
     const before = (await fs.stat(join(shared(), 'SKILL.md'))).mtimeMs;
-    await fs.mkdir(at('.hermes'));
+    await fs.mkdir(hermes(), { recursive: true });
     const plan = await service.plan(request());
     expect(plan.placements.map((p) => [p.status, p.mode])).toEqual([['same', 'copy'], ['same', 'link'], ['create', 'copy']]);
     expect((await service.apply(plan.id)).every((r) => r.ok)).toBe(true);
@@ -291,11 +294,11 @@ describe('replacing what is there', () => {
   });
 
   it('uses a link another tool already made to the shared copy', async () => {
-    await fs.mkdir(at('.hermes', 'skills'), { recursive: true });
-    await fs.symlink(shared(), at('.hermes', 'skills', 'pdf'), linkType);
+    await fs.mkdir(hermes('skills'), { recursive: true });
+    await fs.symlink(shared(), hermes('skills', 'pdf'), linkType);
     const results = await install();
     expect(results.map((r) => [r.ok, r.mode])).toEqual([[true, 'copy'], [true, 'link'], [true, 'link']]);
-    expect(await read('.hermes/skills/pdf/SKILL.md')).toBe(md('pdf', 'one'));
+    expect(await fs.readFile(hermes('skills', 'pdf', 'SKILL.md'), 'utf8')).toBe(md('pdf', 'one'));
   });
 });
 
@@ -609,7 +612,7 @@ describe('checking for updates', () => {
 
 describe('updating', () => {
   it('replaces every copy, and shows what is new in it', async () => {
-    await fs.mkdir(at('.hermes'));
+    await fs.mkdir(hermes(), { recursive: true });
     await install();
     await repo(V2, { 'skills/pdf/SKILL.md': md('pdf', 'two'), 'skills/pdf/run.sh': 'echo 1', 'skills/pdf/new.sh': 'rm -rf x', 'skills/pdf/logo': '\0' });
     latest = V2;
@@ -634,7 +637,7 @@ describe('updating', () => {
     await expect(service.planDiff(plan.id, home, 'SKILL.md')).rejects.toThrow("doesn't change");
 
     expect((await service.apply(plan.id)).map((r) => [r.ok, r.error])).toEqual([[true, undefined], [true, undefined], [true, undefined]]);
-    expect(await read('.hermes/skills/pdf/new.sh')).toBe('rm -rf x');
+    expect(await fs.readFile(hermes('skills', 'pdf', 'new.sh'), 'utf8')).toBe('rm -rf x');
     expect(await update()).toMatchObject({ status: 'current' });
     // The same folder twice is backed up once.
     expect(await backups.list()).toHaveLength(1);
@@ -896,7 +899,7 @@ describe('apps installed after a skill', () => {
     expect(await service.planMissing()).toEqual([]);
     await write(join(shared(), 'SKILL.md'), md('pdf', 'mine'));
     await fs.mkdir(at('.claude'));
-    await fs.mkdir(at('.hermes'));
+    await fs.mkdir(hermes(), { recursive: true });
 
     const plans = await service.planMissing();
     expect(plans.map((p) => [p.name, statuses(p), p.placements.map((x) => x.mode), p.removals, p.loses])).toEqual(
@@ -904,7 +907,7 @@ describe('apps installed after a skill', () => {
     );
     for (const plan of plans) expect((await service.apply(plan.id)).map((r) => [r.ok, r.backupPath])).toEqual([[true, undefined], [true, undefined], [true, undefined]]);
     expect(await read('.claude/skills/pdf/SKILL.md')).toBe(md('pdf', 'mine'));
-    expect(await read('.hermes/skills/pdf/SKILL.md')).toBe(md('pdf', 'mine'));
+    expect(await fs.readFile(hermes('skills', 'pdf', 'SKILL.md'), 'utf8')).toBe(md('pdf', 'mine'));
     expect(await read('.claude/skills/docs/SKILL.md')).toBe(md('docs', 'one'));
     const [docs, pdf] = (await service.installed()).skills;
     expect([docs.unseenBy, pdf.unseenBy]).toEqual([undefined, undefined]);
@@ -913,15 +916,15 @@ describe('apps installed after a skill', () => {
   });
 
   it('get back a link that is gone, and nothing else changes', async () => {
-    await fs.mkdir(at('.hermes'));
+    await fs.mkdir(hermes(), { recursive: true });
     await install();
-    await write(at('.hermes/skills/pdf/SKILL.md'), md('pdf', 'mine'));
+    await write(hermes('skills', 'pdf', 'SKILL.md'), md('pdf', 'mine'));
     await fs.unlink(claude());
     const [plan] = await service.planMissing();
     expect(plan.placements.map((p) => [p.path, p.status])).toEqual([[shared(), 'same'], [claude(), 'create']]);
     await service.apply(plan.id);
     expect((await record()).placements).toHaveLength(3);
-    expect(await read('.hermes/skills/pdf/SKILL.md')).toBe(md('pdf', 'mine'));
+    expect(await fs.readFile(hermes('skills', 'pdf', 'SKILL.md'), 'utf8')).toBe(md('pdf', 'mine'));
   });
 
   it('only miss a skill that is for all apps and still there', async () => {
@@ -950,7 +953,7 @@ describe('apps installed after a skill', () => {
     await fs.rm(at('.claude'), { recursive: true });
     await install();
     await write(join(claude(), 'SKILL.md'), md('pdf', 'theirs'));
-    await fs.mkdir(at('.hermes'));
+    await fs.mkdir(hermes(), { recursive: true });
     expect((await service.installed()).skills.find((s) => s.record)?.unseenBy).toEqual(['hermes']);
     const [plan] = await service.planMissing();
     expect(plan.placements.map((p) => p.for)).toEqual(['shared', ['hermes']]);

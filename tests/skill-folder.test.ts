@@ -2,7 +2,7 @@ import { promises as fs } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { describeDestination, fingerprintFolder, linksTo, placeFolder, placeLink, realFolder, realFolders, removeEmptyFolders, removeFolder, removeLink } from '../src/main/skills/folder';
+import { describeDestination, fingerprintFolder, linksTo, placeFolder, placeLink, plainPath, realFolder, realFolders, removeEmptyFolders, removeFolder, removeLink } from '../src/main/skills/folder';
 import { mapSome } from '../src/main/skills/parallel';
 
 const windows = process.platform === 'win32';
@@ -267,6 +267,14 @@ describe('removing', () => {
     await removeFolder(join(shared, 'pdf'));
     await removeEmptyFolders(shared, createdFolder!);
     expect(await fs.readdir(join(root, 'home'))).toEqual([]);
+  });
+});
+
+describe('plainPath', () => {
+  it('drops what Node puts before a Windows path', () => {
+    expect(plainPath('\\\\?\\C:\\Users\\me\\.agents')).toBe('C:\\Users\\me\\.agents');
+    expect(plainPath('\\\\?\\UNC\\server\\share\\me')).toBe('\\\\server\\share\\me');
+    for (const path of ['C:\\Users\\me', '\\\\server\\share', '/home/me/.agents']) expect(plainPath(path)).toBe(path);
   });
 });
 
