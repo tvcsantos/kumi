@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, CircleDashed, FileCode, FileJson, FolderGit2, FolderSearch, Globe, History, Lock, Monitor, Moon, Network, Pencil, Plus, RefreshCw, Sun, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import { BUILT_IN_PATTERNS, hostOf, matchHost, normalizePattern, patternError, SINGLE_LABEL_RULE } from '@shared/private-network';
+import { hostOf, matchHost, normalizePattern, patternError } from '@shared/private-network';
 import type { RegistryInfo } from '@shared/registry';
 import type { SkillSource } from '@shared/skill';
 import type { Settings as SettingsData, ThemeSetting, UpdateChannel } from '@shared/api';
@@ -234,27 +234,22 @@ function PrivateNetworks({ settings, save }: { settings?: SettingsData; save: (p
       title="Private networks"
       description="Hosts that are only reachable on a VPN or office network. Kumi marks servers on them, and says so when a test can't reach one."
     >
-      <label className="flex items-start gap-2 text-sm">
+      <label className="flex items-center gap-2 text-sm">
         <input
           type="checkbox"
-          className="mt-0.5 size-4 accent-accent"
+          className="size-4 accent-accent"
           checked={settings?.privateNetworkBuiltIns ?? true}
           onChange={(e) => save({ privateNetworkBuiltIns: e.target.checked })}
         />
-        <span>
-          Include names and ranges that can only be private
-          <span className="mt-1 flex flex-wrap gap-1">
-            {[SINGLE_LABEL_RULE, ...BUILT_IN_PATTERNS].map((p) => (
-              <code key={p} className="rounded bg-sunken px-1.5 py-0.5 font-mono text-[11px] text-muted">
-                {p}
-              </code>
-            ))}
-          </span>
-        </span>
+        Include common private addresses
       </label>
+      <p className="mt-1 ml-6 text-xs text-muted">
+        Names without a dot, <code className="font-mono">*.internal</code>, <code className="font-mono">192.168.0.0/16</code> and similar.
+      </p>
 
+      <h3 className="mt-4 text-[13px] font-medium">Your patterns</h3>
       {patterns.length > 0 && (
-        <ul className="mt-4 divide-y divide-line">
+        <ul className="divide-y divide-line">
           {patterns.map((p) => (
             <li key={p.pattern} className="flex items-center gap-3 py-2">
               <Network className="size-4 shrink-0 text-muted" />
@@ -274,7 +269,7 @@ function PrivateNetworks({ settings, save }: { settings?: SettingsData; save: (p
       )}
 
       <form
-        className="mt-4 flex flex-wrap items-start gap-2"
+        className="mt-1 flex items-start gap-2"
         onSubmit={(e) => {
           e.preventDefault();
           add();
@@ -287,18 +282,17 @@ function PrivateNetworks({ settings, save }: { settings?: SettingsData; save: (p
             setError(null);
           }}
           placeholder="*.acme.com or 10.42.0.0/16"
-          className="max-w-72 font-mono"
+          className="max-w-72 flex-3 font-mono"
           aria-label="Host pattern"
         />
-        <Input value={vpn} onChange={(e) => setVpn(e.target.value)} placeholder="VPN name (optional)" className="max-w-56" aria-label="VPN name" maxLength={100} />
+        <Input value={vpn} onChange={(e) => setVpn(e.target.value)} placeholder="VPN name (optional)" className="max-w-56 flex-2" aria-label="VPN name" maxLength={100} />
         <Button type="submit" icon={<Plus className="size-4" />} disabled={!pattern.trim()}>
           Add
         </Button>
       </form>
       {error && <p className="mt-2 text-xs text-danger">{error}</p>}
       <p className="mt-2 text-xs text-muted">
-        A pattern is a host (<code className="font-mono">mcp.acme.com</code>), every host under a domain (<code className="font-mono">*.acme.com</code>), or an IP
-        address or range (<code className="font-mono">10.42.0.0/16</code>). The VPN name is used in messages: "connect to Acme GlobalProtect".
+        A host, a whole domain or an IP range. Kumi names the VPN when it can't reach a server.
       </p>
 
       <label className="mt-4 block space-y-1">
