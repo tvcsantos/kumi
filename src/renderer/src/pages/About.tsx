@@ -9,6 +9,7 @@ const LINKS = [
   { label: 'Source code', url: 'https://github.com/tvcsantos/kumi', icon: Code2 },
   { label: 'MCP Registry', url: 'https://registry.modelcontextprotocol.io', icon: Library },
   { label: 'Model Context Protocol', url: 'https://modelcontextprotocol.io', icon: BookOpen },
+  { label: 'Agent Skills', url: 'https://agentskills.io', icon: BookOpen },
 ];
 
 function open(url: string) {
@@ -45,7 +46,7 @@ export function About() {
         <h1 className="mt-2 text-3xl font-semibold tracking-tight">
           Kumi
         </h1>
-        <p className="max-w-md text-muted">Find MCP servers, fill in their settings once, and install them into every AI tool you use.</p>
+        <p className="max-w-md text-balance text-muted">Find MCP servers and skills, and install them into every AI tool you use.</p>
         {info.data && <Badge>Version {info.data.version}</Badge>}
         <div className="mt-2 flex flex-wrap justify-center gap-2">
           {LINKS.map(({ label, url, icon: Icon }) => (
@@ -63,7 +64,7 @@ export function About() {
             <span className="font-medium text-ink">Kumi</span> [kɯ.mi] (組) means a group, a set or a team. As a verb, <span className="italic">kumu</span> is to
             assemble, or to braid, as in <span className="italic">kumihimo</span>, the Japanese art of braided cord.
           </p>
-          <p className="mt-2 text-muted">Kumi assembles your MCP servers into one set and weaves them into each of your tools.</p>
+          <p className="mt-2 text-muted">Kumi assembles your MCP servers and skills into one set and weaves them into each of your tools.</p>
         </Card>
 
         <Card title="Works with">
