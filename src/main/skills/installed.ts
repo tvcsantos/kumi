@@ -3,9 +3,10 @@
 import { createHash } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
-import { parseSkill, type InstalledSkill, type InstalledSkillLocation, type SkillPlacement, type SkillRecord, type SkillScope, type SkillsView } from '@shared/skill';
+import { parseSkill, type InstalledSkill, type InstalledSkillLocation, type SkillPlacement, type SkillReach, type SkillRecord, type SkillScope, type SkillsView } from '@shared/skill';
+import type { ClientId } from '@shared/types';
 import type { HostEnv } from '../clients/types';
-import { reachOf, sharedFolder, skillFolders, type RealPath } from './apps';
+import { placementsFor, reachOf, sharedFolder, SKILL_APP_IDS, skillFolders, type RealPath } from './apps';
 import { describeDestination, linksTo, placeOf, realFolder, realFolders } from './folder';
 import { mapSome } from './parallel';
 
@@ -102,6 +103,21 @@ async function listScope(env: HostEnv, scope: SkillScope, records: SkillRecord[]
   const reach = (locations: InstalledSkillLocation[]) =>
     reachOf(env, locations.filter((l) => l.state === 'ok' || l.state === 'edited').map((l) => dirname(l.path)), scope, real);
 
+  // Most apps read the shared folder. The others were given something only if they were here when the skill was installed.
+  const needMore = placementsFor(env, { kind: 'all' }, scope, SKILL_APP_IDS).flatMap(({ for: apps, folder }) => (apps === 'shared' ? [] : apps.map((app) => ({ app, folder }))));
+  const missedBy = async (record: SkillRecord, locations: InstalledSkillLocation[], seenBy: SkillReach[]) => {
+    const shared = locations.some((l) => l.for === 'shared' && (l.state === 'ok' || l.state === 'edited'));
+    if (record.availability.kind !== 'all' || !shared) return {};
+    const unseenBy: ClientId[] = [];
+    for (const { app, folder } of needMore) {
+      if (seenBy.some((r) => r.clientId === app)) continue;
+      // An app with something else by that name isn't missing anything Kumi could simply add.
+      const taken = await fs.lstat(join(folder, record.name)).then(() => true, () => false);
+      if (!taken) unseenBy.push(app);
+    }
+    return unseenBy.length ? { unseenBy } : {};
+  };
+
   const own = await mapSome(records, async (record): Promise<InstalledSkill> => {
     const locations: InstalledSkillLocation[] = [];
     const places = new Set<string>();
@@ -119,7 +135,8 @@ async function listScope(env: HostEnv, scope: SkillScope, records: SkillRecord[]
       // Links that others made to Kumi's copy.
       for (const { path } of f.places) if (!places.has(await placeOf(path))) locations.push({ id: idOf(path), path, mode: 'link', state: 'ok' });
     }
-    return { id: record.id, name: record.name, description, scope, origin: 'kumi', from: record.source.repo, locations: locations.sort(copiesFirst), reach: reach(locations), record };
+    const seenBy = reach(locations);
+    return { id: record.id, name: record.name, description, scope, origin: 'kumi', from: record.source.repo, locations: locations.sort(copiesFirst), reach: seenBy, ...(await missedBy(record, locations, seenBy)), record };
   });
 
   const rest = found.filter((f) => !claimed.has(f));

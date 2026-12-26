@@ -269,6 +269,8 @@ export interface InstalledSkill {
   /** Copies before links. */
   locations: InstalledSkillLocation[];
   reach: SkillReach[];
+  /** Apps that don't see it although it's for all compatible apps, on this computer or not. They need their own link or copy, and there's room for it. */
+  unseenBy?: ClientId[];
   /** Present when Kumi installed it. */
   record?: SkillRecord;
 }

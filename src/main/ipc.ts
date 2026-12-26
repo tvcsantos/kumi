@@ -215,6 +215,7 @@ function createHandlers(s: Services): Handlers {
     skillPlan: (request) => s.skills.plan(skillInput.installRequest.parse(request)),
     skillPlanUpdate: (id) => s.skills.planUpdate(skillInput.installedId.parse(id)),
     skillPlanApps: (id, availability) => s.skills.planApps(skillInput.installedId.parse(id), skillInput.availability.parse(availability)),
+    skillPlanMissing: () => s.skills.planMissing(),
     skillPlanRestore: (id) => s.skills.planRestore(skillInput.backupId.parse(id)),
     skillPlanDiff: (id, path, file) => s.skills.planDiff(skillInput.planId.parse(id), skillInput.plannedPath.parse(path), skillInput.plannedPath.parse(file)),
     skillKeepMine: (id) => s.skills.keepMine(skillInput.planId.parse(id)),

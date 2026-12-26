@@ -102,7 +102,7 @@ A **placement** is one folder Kumi creates (or one link), at `<skills folder>/<s
 | Claude Code | **Link** to the shared copy | **Copy** |
 | Hermes | Copy | None: it reads the shared folder |
 
-- The app-specific placements are added only for apps Kumi detects. If Claude Code is installed later, Installed shows "Claude Code can't see this yet" with an **Add** button.
+- The app-specific placements are added only for apps Kumi detects. If Claude Code is installed later, Installed shows one line, "Some apps can't see all your skills", with one **Review** that adds them all.
 - In a project, Claude Code gets a copy because links in Git break on Windows checkouts without symlink support.
 - On Windows, a global link is a directory junction, which needs no administrator rights. If linking fails, Kumi copies instead and records that.
 - If two skills folders are the same real folder (people link `~/.claude/skills` to `~/.agents/skills`), Kumi resolves the real paths first and creates one placement.
@@ -320,6 +320,7 @@ src/renderer/src/
   components/SkillChanges.tsx    # new: changed files and their lines
   components/SkillPlanView.tsx   # new: choosing apps, review and results, for the two dialogs
   components/SkillChangeDialog.tsx  # new: update, change apps, restore
+  components/SkillMissingDialog.tsx # new: add skills to apps installed later
   pages/SkillDetail.tsx          # new
   pages/Discover.tsx, Installed.tsx, Settings.tsx   # MCP servers | Skills
 ```
@@ -340,6 +341,7 @@ skillTargets(kind: 'user' | 'project'): Promise<SkillTargets>;  // which apps ca
 skillPlan(request: SkillInstallRequest): Promise<SkillPlan>;
 skillPlanUpdate(id: string): Promise<SkillPlan>;
 skillPlanApps(id: string, availability: SkillAvailability): Promise<SkillPlan>;
+skillPlanMissing(): Promise<SkillPlan[]>;              // for apps installed later
 skillPlanRestore(backupId: string): Promise<SkillPlan>;
 skillPlanDiff(planId: string, path: string, file: string): Promise<SkillFileDiff>;
 skillKeepMine(planId: string): Promise<void>;           // stop offering this version of an edited skill
@@ -417,7 +419,7 @@ Each phase is usable by itself and can ship as one or more pull requests. [TASKS
 - Check for updates, diff, update every placement
 - *Edited* detection with Keep or Replace
 - Change apps on an installed skill (All ↔ Only)
-- "Can't see this yet" with **Add**, for apps installed later
+- One review that adds every skill to apps installed later
 - Restore a skill from a backup
 
 ### Phase 3: Projects and more sources

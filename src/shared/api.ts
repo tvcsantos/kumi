@@ -176,6 +176,8 @@ export interface KumiApi {
   skillPlanUpdate(id: string): Promise<SkillPlan>;
   /** An installed skill, as it is, for other apps. */
   skillPlanApps(id: string, availability: SkillAvailability): Promise<SkillPlan>;
+  /** Every skill that's for all compatible apps, for the apps on this computer that can't see it. Only adds, so there's nothing to confirm. */
+  skillPlanMissing(): Promise<SkillPlan[]>;
   /** A skill as it was when Kumi made this backup. */
   skillPlanRestore(backupId: string): Promise<SkillPlan>;
   /** The lines that change in one file. `path` is a placement of the plan, and `file` one of its changes. */
@@ -253,6 +255,7 @@ export const API_METHODS = [
   'skillPlan',
   'skillPlanUpdate',
   'skillPlanApps',
+  'skillPlanMissing',
   'skillPlanRestore',
   'skillPlanDiff',
   'skillApply',

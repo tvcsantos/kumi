@@ -881,3 +881,94 @@ describe('changing the apps of an installed skill', () => {
     await expect(change(only())).rejects.toThrow();
   });
 });
+
+describe('apps installed after a skill', () => {
+  const unseenBy = async () => (await service.installed()).skills.map((s) => s.unseenBy);
+  const linkTo = (path: string) => fs.symlink(shared(), path, linkType);
+
+  it('get every skill they miss, without touching the skills', async () => {
+    await fs.rm(at('.claude'), { recursive: true });
+    await repo(V3, { 'skills/docs/SKILL.md': md('docs', 'one') });
+    await install();
+    await install({ commit: V3, path: 'skills/docs' });
+    // Whether they're here is for the window to say, as it is for `reach`.
+    expect(await unseenBy()).toEqual([['claude-code', 'hermes'], ['claude-code', 'hermes']]);
+    expect(await service.planMissing()).toEqual([]);
+    await write(join(shared(), 'SKILL.md'), md('pdf', 'mine'));
+    await fs.mkdir(at('.claude'));
+    await fs.mkdir(at('.hermes'));
+
+    const plans = await service.planMissing();
+    expect(plans.map((p) => [p.name, statuses(p), p.placements.map((x) => x.mode), p.removals, p.loses])).toEqual(
+      ['docs', 'pdf'].map((name) => [name, ['same', 'create', 'create'], ['copy', 'link', 'copy'], [], []]),
+    );
+    for (const plan of plans) expect((await service.apply(plan.id)).map((r) => [r.ok, r.backupPath])).toEqual([[true, undefined], [true, undefined], [true, undefined]]);
+    expect(await read('.claude/skills/pdf/SKILL.md')).toBe(md('pdf', 'mine'));
+    expect(await read('.hermes/skills/pdf/SKILL.md')).toBe(md('pdf', 'mine'));
+    expect(await read('.claude/skills/docs/SKILL.md')).toBe(md('docs', 'one'));
+    const [docs, pdf] = (await service.installed()).skills;
+    expect([docs.unseenBy, pdf.unseenBy]).toEqual([undefined, undefined]);
+    expect(pdf.locations.map((l) => l.state)).toEqual(['edited', 'edited', 'ok']);
+    expect(await service.planMissing()).toEqual([]);
+  });
+
+  it('get back a link that is gone, and nothing else changes', async () => {
+    await fs.mkdir(at('.hermes'));
+    await install();
+    await write(at('.hermes/skills/pdf/SKILL.md'), md('pdf', 'mine'));
+    await fs.unlink(claude());
+    const [plan] = await service.planMissing();
+    expect(plan.placements.map((p) => [p.path, p.status])).toEqual([[shared(), 'same'], [claude(), 'create']]);
+    await service.apply(plan.id);
+    expect((await record()).placements).toHaveLength(3);
+    expect(await read('.hermes/skills/pdf/SKILL.md')).toBe(md('pdf', 'mine'));
+  });
+
+  it('only miss a skill that is for all apps and still there', async () => {
+    await install({ availability: only('claude-code') });
+    await write(at('.agents/skills/mine/SKILL.md'), md('mine', 'by hand'));
+    expect(await unseenBy()).toEqual([undefined, undefined]);
+    await fs.rm(at('.agents'), { recursive: true });
+    await install();
+    expect(await unseenBy()).toEqual([['hermes']]);
+    await fs.rm(shared(), { recursive: true });
+    expect(await unseenBy()).toEqual([undefined]);
+  });
+
+  it("don't miss it when they get to it in another way", async () => {
+    await fs.rm(at('.claude'), { recursive: true });
+    await install();
+    await fs.mkdir(at('.claude', 'skills'), { recursive: true });
+    await linkTo(claude());
+    expect(await unseenBy()).toEqual([['hermes']]);
+    await fs.rm(at('.claude', 'skills'), { recursive: true });
+    await fs.symlink(at('.agents', 'skills'), at('.claude', 'skills'), linkType);
+    expect(await unseenBy()).toEqual([['hermes']]);
+  });
+
+  it('keep another skill by that name', async () => {
+    await fs.rm(at('.claude'), { recursive: true });
+    await install();
+    await write(join(claude(), 'SKILL.md'), md('pdf', 'theirs'));
+    await fs.mkdir(at('.hermes'));
+    expect((await service.installed()).skills.find((s) => s.record)?.unseenBy).toEqual(['hermes']);
+    const [plan] = await service.planMissing();
+    expect(plan.placements.map((p) => p.for)).toEqual(['shared', ['hermes']]);
+    await service.apply(plan.id);
+    expect(await read('.claude/skills/pdf/SKILL.md')).toBe(md('pdf', 'theirs'));
+    expect(await service.planMissing()).toEqual([]);
+  });
+
+  it('get a copy in a project, where Hermes reads the shared folder', async () => {
+    const projectDir = join(root, 'project');
+    await fs.mkdir(projectDir);
+    await fs.rm(at('.claude'), { recursive: true });
+    await install({ scope: { kind: 'project', projectDir } });
+    expect(await unseenBy()).toEqual([['claude-code']]);
+    await fs.mkdir(at('.claude'));
+    const [plan] = await service.planMissing();
+    expect(plan.placements.map((p) => [p.status, p.mode])).toEqual([['same', 'copy'], ['create', 'copy']]);
+    await service.apply(plan.id);
+    expect(await unseenBy()).toEqual([undefined]);
+  });
+});

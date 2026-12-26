@@ -56,6 +56,7 @@ import {
   type Placed,
 } from './folder';
 import { listSkills } from './installed';
+import { mapSome } from './parallel';
 import { newFindings, readSkill, readSkillFolder } from './scan';
 import type { SkillSourceStore } from './sources';
 import { withCopyOf, withSnapshotFiles } from './temp';
@@ -94,6 +95,8 @@ interface Wanted {
   original?: string;
   /** Leave Kumi's own copies as they are: only the places change. */
   keep?: boolean;
+  /** Only add the targets: the skill stays everywhere else it is. */
+  adds?: boolean;
   /** The backup being restored. */
   backup?: string;
 }
@@ -201,16 +204,36 @@ export class SkillService {
     const { locations } = (await this.installed()).skills.find((s) => s.id === id)!;
     const copy = locations.find((l) => l.for && l.mode === 'copy' && (l.state === 'ok' || l.state === 'edited'));
     if (!copy) throw new Error(`The files of "${existing.name}" are gone. Install it again from Discover.`);
-    return this.prepare({
-      name: existing.name,
-      scope,
-      existing,
-      targets: await this.targetsFor(tidyAvailability(availability), scope, existing),
-      files: (use) => withCopyOf(copy.path, use),
-      record: { id, source: existing.source, ...(existing.skipped ? { skipped: existing.skipped } : {}) },
-      original: existing.placements.find((p) => p.path === copy.path)!.fingerprint,
-      keep: true,
+    return this.prepare({ ...this.asInstalled(existing, copy.path), scope, targets: await this.targetsFor(tidyAvailability(availability), scope, existing) });
+  }
+
+  /**
+   * One plan for each skill that's for all compatible apps and that some of them can't see, usually because the app was
+   * installed later. They only add links and copies, so there's nothing in them to confirm.
+   */
+  async planMissing(): Promise<SkillPlan[]> {
+    const [{ skills }, detected] = await Promise.all([this.installed(), this.detected()]);
+    const missing = skills.flatMap(({ record, unseenBy, locations }) => {
+      const apps = unseenBy?.filter((id) => detected.includes(id)) ?? [];
+      return record && apps.length ? [{ record, apps, shared: locations.find((l) => l.for === 'shared')!.path }] : [];
     });
+    return mapSome(missing, async ({ record, apps, shared }) => {
+      const scope = await this.checkScope(record.scope);
+      return this.prepare({ ...this.asInstalled(record, shared), scope, targets: placementsFor(this.env, { kind: 'all' }, scope, apps), adds: true });
+    });
+  }
+
+  /** The files of an installed skill as they are in one of Kumi's copies, to put them in more places. */
+  private asInstalled(existing: SkillRecord, copy: string) {
+    const { id, name, source, skipped, placements } = existing;
+    return {
+      name,
+      existing,
+      files: (use) => withCopyOf(copy, use),
+      record: { id, source, ...(skipped ? { skipped } : {}) },
+      original: placements.find((p) => p.path === copy)!.fingerprint,
+      keep: true,
+    } satisfies Partial<Wanted>;
   }
 
   /** A skill as it was, for the apps that had it then. A folder Kumi didn't install only goes back to where it was. */
@@ -260,7 +283,7 @@ export class SkillService {
       const findings = replaced ? newFindings((await readSkillFolder(replaced)).parsed.findings, (await readSkillFolder(files)).parsed.findings) : [];
       return { fingerprint, placements, findings };
     });
-    const { removals, loses } = await this.leaving(wanted, placements, fingerprint);
+    const { removals, loses } = wanted.adds ? { removals: [], loses: [] } : await this.leaving(wanted, placements, fingerprint);
 
     this.prune();
     const id = randomUUID();

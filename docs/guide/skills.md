@@ -177,7 +177,13 @@ Kumi never updates a skill by itself.
 
 Before anything changes, Kumi shows which folders it adds and removes, and which apps won't see the skill any more. It adds first and removes last: if it can't add one, it removes nothing.
 
-If you install an app later that needs its own link or copy, such as Claude Code, click **Change apps** and continue with *All compatible apps*. Kumi adds what's missing.
+### Apps you install later
+
+Most apps read the shared folder, so a newly installed app sees your *All compatible apps* skills right away. A few, such as Claude Code, need their own link or copy. If you install one of those after your skills, **Installed → Skills** says *Some apps can't see all your skills*, with the icons of those apps.
+
+Click **Review** to see which apps, and how many skills each one gets, then **Add** to add them all at once. Nothing that's already there is replaced: if an app has another skill by the same name, it keeps that one. If you installed the app while Kumi was open, click **Refresh** first.
+
+Skills installed for *Only these apps* aren't included. Use **Change apps** for those.
 
 ## Backups
 

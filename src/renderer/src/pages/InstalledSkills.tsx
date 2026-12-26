@@ -16,6 +16,7 @@ import type { ClientId } from '@shared/types';
 import { ClientMarks, scopeLabel } from '../components/bits';
 import { ProjectFolders } from '../components/ProjectFolders';
 import { SkillChangeDialog, type SkillChange } from '../components/SkillChangeDialog';
+import { SkillMissingDialog } from '../components/SkillMissingDialog';
 import { Badge, Button, Callout, cx, Empty, PageHeader, Spinner } from '../components/ui';
 import { api, errorMessage } from '../lib/api';
 import { refreshInstalledSkills, useAppNames, useCheckSkillUpdates, useInstalledSkills, useSkillUpdates } from '../lib/hooks';
@@ -204,8 +205,12 @@ export function InstalledSkills({ sides }: { sides: ReactNode }) {
     if (window.confirm(removalQuestion(skill, apps, location))) remove.mutate({ skill, location });
   };
   const skills = installed.data?.skills ?? [];
+  const missing = [...new Set(skills.flatMap((s) => s.unseenBy ?? []))].filter(isDetected);
+  const [adding, setAdding] = useState(false);
   const refresh = () => {
     void installed.refetch();
+    // An app may have been installed since.
+    void clients.refetch();
     check.mutate();
   };
   const failed = remove.data?.some((r) => !r.ok);
@@ -241,6 +246,19 @@ export function InstalledSkills({ sides }: { sides: ReactNode }) {
               <button type="button" onClick={dismiss} aria-label="Dismiss">
                 <X className="size-4" />
               </button>
+            </div>
+          </Callout>
+        </div>
+      )}
+      {missing.length > 0 && (
+        <div className="mb-3">
+          <Callout tone="accent">
+            <div className="flex items-center gap-3">
+              <span className="min-w-0 flex-1">Some apps can't see all your skills.</span>
+              <ClientMarks ids={missing} />
+              <Button size="sm" disabled={remove.isPending} onClick={() => setAdding(true)}>
+                Review
+              </Button>
             </div>
           </Callout>
         </div>
@@ -287,6 +305,7 @@ export function InstalledSkills({ sides }: { sides: ReactNode }) {
       )}
 
       {change && <SkillChangeDialog change={change} onClose={() => setChange(null)} />}
+      {adding && <SkillMissingDialog onClose={() => setAdding(false)} />}
       <ProjectFolders>Kumi also looks in the skills folders of these projects, such as .agents/skills and .claude/skills.</ProjectFolders>
     </div>
   );
