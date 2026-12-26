@@ -383,7 +383,7 @@ async function tree(dir: string): Promise<Record<string, string>> {
   }
   return out;
 }
-const only = (...apps: ('claude-code' | 'cursor' | 'junie')[]): SkillAvailability => ({ kind: 'only', apps });
+const only = (...apps: ('claude-code' | 'cursor' | 'junie' | 'antigravity')[]): SkillAvailability => ({ kind: 'only', apps });
 const row = async (name = 'pdf') => (await service.installed()).skills.find((s) => s.name === name)!;
 
 describe('installed skills', () => {
@@ -970,5 +970,128 @@ describe('apps installed after a skill', () => {
     expect(plan.placements.map((p) => [p.status, p.mode])).toEqual([['same', 'copy'], ['create', 'copy']]);
     await service.apply(plan.id);
     expect(await unseenBy()).toEqual([undefined]);
+  });
+});
+
+describe('a skill in a project', () => {
+  let projectDir: string;
+  let scope: SkillInstallRequest['scope'];
+  const inProject = (...parts: string[]) => join(projectDir, ...parts);
+  const text = (...parts: string[]) => fs.readFile(inProject(...parts), 'utf8');
+  /** Everything in the project but its own files. */
+  const added = async () => (await fs.readdir(projectDir, { recursive: true })).filter((p) => p.endsWith('SKILL.md')).map((p) => p.replaceAll('\\', '/')).sort();
+  const here = async () => (await service.installed()).skills.filter((s) => s.scope.kind === 'project');
+  const both = ['.agents/skills/pdf/SKILL.md', '.claude/skills/pdf/SKILL.md'];
+
+  beforeEach(async () => {
+    projectDir = join(root, 'webshop');
+    scope = { kind: 'project', projectDir };
+    await write(inProject('.claude', 'settings.json'), '{}');
+    await install({ scope });
+  });
+
+  it('is updated in every copy, and the global one stays as it is', async () => {
+    await install();
+    latest = V2;
+    const [skill] = await here();
+    expect((await service.checkUpdates()).map((u) => u.status)).toEqual(['available', 'available']);
+    const plan = await service.planUpdate(skill.id);
+    expect(plan.placements.map((p) => [p.path, p.mode, p.status])).toEqual([
+      [inProject('.agents', 'skills', 'pdf'), 'copy', 'replace'],
+      [inProject('.claude', 'skills', 'pdf'), 'copy', 'replace'],
+    ]);
+    expect((await service.apply(plan.id)).map((r) => r.ok)).toEqual([true, true]);
+    expect([await text(both[0]), await text(both[1]), await read('.agents/skills/pdf/SKILL.md')]).toEqual([md('pdf', 'two'), md('pdf', 'two'), md('pdf', 'one')]);
+    expect(await service.checkUpdates()).toEqual(expect.arrayContaining([{ id: skill.id, status: 'current' }, expect.objectContaining({ status: 'available' })]));
+    expect(await backups.list()).toMatchObject([{ scope, record: { scope } }]);
+  });
+
+  it('goes back to an earlier version, in the project it was in', async () => {
+    const [skill] = await here();
+    latest = V2;
+    await service.apply((await service.planUpdate(skill.id)).id);
+    const [backup] = await service.backupsList();
+    await service.apply((await service.planRestore(backup.id)).id);
+    expect([await text(both[0]), await text(both[1])]).toEqual([md('pdf', 'one'), md('pdf', 'one')]);
+    expect(await fs.readdir(home)).toEqual(['.claude']);
+
+    // Also after it was removed, but not when the whole project is gone.
+    await service.remove({ id: skill.id });
+    expect(await added()).toEqual([]);
+    const [last] = await service.backupsList();
+    await service.apply((await service.planRestore(last.id)).id);
+    expect(await added()).toEqual(both);
+    expect((await here()).map((s) => [s.origin, s.record?.availability.kind])).toEqual([['kumi', 'all']]);
+    await fs.rm(projectDir, { recursive: true });
+    await expect(service.planRestore(last.id)).rejects.toThrow("doesn't exist");
+  });
+
+  it('goes from all apps to some and back, always as copies', async () => {
+    const [skill] = await here();
+    const plan = await service.planApps(skill.id, only('claude-code', 'cursor'));
+    expect(plan.placements.map((p) => [p.path, p.mode, p.status])).toEqual([
+      [inProject('.claude', 'skills', 'pdf'), 'copy', 'same'],
+      [inProject('.cursor', 'skills', 'pdf'), 'copy', 'create'],
+    ]);
+    expect(plan.removals.map((r) => r.path)).toEqual([inProject('.agents', 'skills', 'pdf')]);
+    expect(appsOf(plan.loses)).toEqual(expect.arrayContaining(['codex', 'zed', 'antigravity']));
+    expect((await service.apply(plan.id)).every((r) => r.ok)).toBe(true);
+    expect(await added()).toEqual(['.claude/skills/pdf/SKILL.md', '.cursor/skills/pdf/SKILL.md']);
+    await expect(service.planApps(skill.id, only('antigravity'))).rejects.toThrow('in projects');
+
+    await service.apply((await service.planApps(skill.id, all)).id);
+    expect(await added()).toEqual(both);
+    expect((await fs.lstat(inProject('.claude', 'skills', 'pdf'))).isSymbolicLink()).toBe(false);
+    expect((await fs.readdir(projectDir)).sort()).toEqual(['.agents', '.claude']);
+  });
+
+  it('is removed from the project only, with the folders Kumi made', async () => {
+    await install();
+    const [skill] = await here();
+    expect((await service.remove({ id: skill.id })).map((r) => r.ok)).toEqual([true, true]);
+    expect(await fs.readdir(projectDir)).toEqual(['.claude']);
+    expect(await fs.readdir(inProject('.claude'))).toEqual(['settings.json']);
+    expect((await service.installed()).skills.map((s) => [s.scope.kind, s.locations.map((l) => l.state)])).toEqual([['user', ['ok', 'ok']]]);
+  });
+
+  it('can be forgotten when the project is gone', async () => {
+    const [skill] = await here();
+    await fs.rm(projectDir, { recursive: true });
+    expect((await here()).map((s) => s.locations.map((l) => l.state))).toEqual([['missing', 'missing']]);
+    expect((await service.checkUpdates()).map((u) => u.status)).toEqual(['current']);
+    expect((await service.remove({ id: skill.id })).map((r) => r.ok)).toEqual([true, true]);
+    expect(await state.skills()).toEqual([]);
+    await expect(fs.access(projectDir)).rejects.toThrow();
+  });
+
+  it('is up to date when a teammate updated it and the user pulled that', async () => {
+    const [skill] = await here();
+    latest = V2;
+    for (const folder of ['.agents', '.claude']) {
+      await write(inProject(folder, 'skills', 'pdf', 'SKILL.md'), md('pdf', 'two'));
+      await write(inProject(folder, 'skills', 'pdf', 'new.md'), 'new');
+      await fs.rm(inProject(folder, 'skills', 'pdf', 'old.md'));
+    }
+    expect(await service.checkUpdates()).toEqual([{ id: skill.id, status: 'current', caughtUp: true }]);
+    expect(await service.checkUpdates()).toEqual([{ id: skill.id, status: 'current' }]);
+    const [after] = await here();
+    expect(after.locations.map((l) => l.state)).toEqual(['ok', 'ok']);
+    expect(after.record!.source.commit).toBe(V2);
+    // Nothing was written, so there's nothing to back up.
+    expect(await backups.list()).toEqual([]);
+  });
+
+  it('is still an update when only one copy is the new version', async () => {
+    const [skill] = await here();
+    latest = V2;
+    await fs.rm(inProject('.agents', 'skills', 'pdf', 'old.md'));
+    await write(inProject('.agents', 'skills', 'pdf', 'SKILL.md'), md('pdf', 'two'));
+    await write(inProject('.agents', 'skills', 'pdf', 'new.md'), 'new');
+    expect((await service.checkUpdates()).map((u) => u.status)).toEqual(['available']);
+    const plan = await service.planUpdate(skill.id);
+    expect(statuses(plan)).toEqual(['same', 'replace']);
+    await service.apply(plan.id);
+    expect((await service.checkUpdates()).map((u) => u.status)).toEqual(['current']);
+    expect((await here())[0].locations.map((l) => l.state)).toEqual(['ok', 'ok']);
   });
 });

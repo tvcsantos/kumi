@@ -66,10 +66,11 @@ export class SkillUpdates {
   }
 
   /**
-   * @param skills Installed skills, with the fingerprint of each copy Kumi still has in place.
+   * @param skills Installed skills, with the recorded fingerprint of each copy Kumi still has in place.
    * @param refresh Look for newer versions even if Kumi did a moment ago.
+   * @param catchUp Records the newest version as installed if its files are already there, and says whether they are.
    */
-  async check(skills: { record: SkillRecord; copies: string[] }[], refresh: boolean): Promise<SkillUpdate[]> {
+  async check(skills: { record: SkillRecord; copies: string[] }[], refresh: boolean, catchUp: (record: SkillRecord, newest: NewestVersion) => Promise<boolean>): Promise<SkillUpdate[]> {
     const asked = new Map<string, Promise<FetchedSource>>();
     const get = (source: SkillSource) => {
       const answer = asked.get(source.id) ?? this.repositories.get(source, { refresh });
@@ -85,7 +86,10 @@ export class SkillUpdates {
           const newest = await this.newest(record, get);
           if ('status' in newest) return { id, ...newest };
           const { fingerprint, snapshot, problem } = newest;
-          if (copies.some((c) => c !== fingerprint)) return { id, status: 'available', commit: snapshot.commit, ...(record.skipped === fingerprint ? { skipped: true } : {}) };
+          if (copies.some((c) => c !== fingerprint)) {
+            if (await catchUp(record, newest)) return { id, status: 'current', caughtUp: true };
+            return { id, status: 'available', commit: snapshot.commit, ...(record.skipped === fingerprint ? { skipped: true } : {}) };
+          }
           return problem ? { id, status: 'unknown', message: problem } : { id, status: 'current' };
         } catch (e) {
           return { id, status: 'unknown', message: (e as Error).message };

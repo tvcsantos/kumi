@@ -241,7 +241,7 @@ Settle §13's list with throwaway test skills, and remove them afterwards.
 - [x] Drive the built app with Playwright on a throwaway home: add a source, install and remove with each option
 - [x] Install a real skill into the real apps on macOS and check it shows up: six command-line apps; the ones with only a window are left to S1-01
 - [x] Try Linux with Claude Code and one app that reads the shared folder (Codex)
-- [ ] Try Windows with the same. CI runs the tests there; the app and a junction need a real machine
+- [ ] Try Windows with the same. CI only runs the tests there for `main` and pull requests, so not yet for this branch; the app and a junction need a real machine
 - [x] Try a repository with no skills, one that doesn't exist, and no network
 
 **Done when** the Phase 1 result at the top is true on macOS, with known gaps on other systems written down.
@@ -293,7 +293,7 @@ Settle §13's list with throwaway test skills, and remove them afterwards.
 | S3-05 | Local folder sources | Phase 1 |
 | S3-06 | Tests and documentation | S3-01 to S3-05 |
 
-- [ ] **S3-01 Project scope.** Project folders from §3, copies instead of links, the note about teammates, and the project list Kumi already keeps.
+- [x] **S3-01 Project scope.** Project folders from §3, copies instead of links, the note about teammates, and the project list Kumi already keeps. Updating, restoring, changing apps and removing are tested in a project, also with a real Git repository. After a teammate's update is pulled, Kumi's record catches up by itself. The apps' project folders still come from their docs, not from trying them.
 - [x] **S3-02 GitLab repositories.** URL parsing with nested groups. Done with S3-04 for every Git host, without GitLab's archive URL.
 - [ ] **S3-03 Website indexes.** Read `/.well-known/agent-skills/index.json`, accept only known schema versions, check each SHA-256, and send encrypted request headers for private ones. Read the draft again first, as it may have changed.
 - [x] **S3-04 Private repositories.** Use the user's own `git` with prompts disabled, after checking it's a real one and not the macOS install prompt.

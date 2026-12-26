@@ -185,6 +185,14 @@ Click **Review** to see which apps, and how many skills each one gets, then **Ad
 
 Skills installed for *Only these apps* aren't included. Use **Change apps** for those.
 
+### Skills in a project
+
+You can update, restore, change and remove a project's skill like any other. It's separate from the same skill installed everywhere: changing one leaves the other alone. Kumi changes the files, and never commits them.
+
+If a teammate updates the skill and you pull that, Kumi notices that you already have the newest version. On a branch without the skill, it's marked **missing** until you switch back.
+
+Kumi's records stay on your computer. A teammate who gets the skill from the repository sees it as **added manually**, and Kumi doesn't check it for updates there.
+
 ## Backups
 
 Kumi copies a skill's folder before it replaces or removes it. **Settings → Skill backups** lists the copies, newest first. **edited** marks one with changes that were made after Kumi installed it.

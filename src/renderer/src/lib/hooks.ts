@@ -81,18 +81,26 @@ const SKILL_UPDATES_KEY = ['skill-updates'];
 
 /** Whether installed skills have newer versions. Kumi asks a source again after ten minutes. */
 export function useSkillUpdates() {
-  return useQuery({ queryKey: SKILL_UPDATES_KEY, queryFn: () => api.skillsCheckUpdates(), staleTime: SKILLS_FRESH_MS });
+  const queryClient = useQueryClient();
+  return useQuery({ queryKey: SKILL_UPDATES_KEY, queryFn: () => checkSkillUpdates(queryClient), staleTime: SKILLS_FRESH_MS });
+}
+
+async function checkSkillUpdates(queryClient: QueryClient, refresh?: boolean): Promise<SkillUpdate[]> {
+  const updates = await api.skillsCheckUpdates(refresh);
+  if (updates.some((u) => u.caughtUp)) void queryClient.invalidateQueries({ queryKey: ['skills-installed'] });
+  return updates;
 }
 
 /** Asks every source right away. */
 export function useCheckSkillUpdates() {
   const queryClient = useQueryClient();
-  return useMutation({ mutationFn: () => api.skillsCheckUpdates(true), onSuccess: (updates: SkillUpdate[]) => queryClient.setQueryData(SKILL_UPDATES_KEY, updates) });
+  return useMutation({ mutationFn: () => checkSkillUpdates(queryClient, true), onSuccess: (updates: SkillUpdate[]) => queryClient.setQueryData(SKILL_UPDATES_KEY, updates) });
 }
 
 /** Loads everything about installed skills again, after one was installed, changed or removed. */
 export function refreshInstalledSkills(queryClient: QueryClient): void {
-  for (const queryKey of [['skills-installed'], SKILL_UPDATES_KEY, ['skill-backups']]) void queryClient.invalidateQueries({ queryKey });
+  // `installed` has the project folders, and a skill may be the first thing in its project.
+  for (const queryKey of [['skills-installed'], SKILL_UPDATES_KEY, ['skill-backups'], ['installed']]) void queryClient.invalidateQueries({ queryKey });
 }
 
 /** Names of the apps on this computer that see a skill, with when they do if that's not always. */

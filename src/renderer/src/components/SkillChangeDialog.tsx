@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, RotateCcw, XCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import type { SkillApplyResult, SkillBackupInfo, SkillPlan, SkillRecord } from '@shared/skill';
+import { nameInScope, type SkillApplyResult, type SkillBackupInfo, type SkillPlan, type SkillRecord } from '@shared/skill';
 import { api, errorMessage } from '../lib/api';
 import { refreshInstalledSkills } from '../lib/hooks';
 import { SkillFindings } from './SkillFiles';
@@ -42,7 +42,7 @@ export function SkillChangeDialog({ change, onClose }: { change: SkillChange; on
   const queryClient = useQueryClient();
   const words = WORDS[change.kind];
   const record = change.kind === 'restore' ? change.backup.record : change.record;
-  const name = change.kind === 'restore' ? change.backup.name : change.record.name;
+  const { name, scope } = change.kind === 'restore' ? change.backup : change.record;
   const choice = useAppChoice(record?.scope.kind ?? 'user', record?.availability);
   const [plan, setPlan] = useState<SkillPlan | null>(null);
   const [confirmed, setConfirmed] = useState<string[]>([]);
@@ -142,7 +142,7 @@ export function SkillChangeDialog({ change, onClose }: { change: SkillChange; on
 
   const error = apply.error ?? keep.error ?? review.error;
   return (
-    <Modal title={`${words.title} ${name}`} onClose={onClose} footer={footer} wide>
+    <Modal title={`${words.title} ${nameInScope(name, scope)}`} onClose={onClose} footer={footer} wide>
       <div className="min-h-96 space-y-4">
         {results ? (
           <PlanResults name={name} results={results} done={words.done} />

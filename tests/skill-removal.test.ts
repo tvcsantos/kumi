@@ -24,6 +24,10 @@ describe('what to ask before removing a skill', () => {
     expect(removalQuestion(skill(all, copy()), [])).toContain('This removes it from every app.');
   });
 
+  it('says which project it is in', () => {
+    expect(ask({ ...skill(all, copy()), scope: { kind: 'project', projectDir: '/work/webshop' } })[0]).toBe('Remove "pdf" in webshop?');
+  });
+
   it('says what makes it need more care', () => {
     expect(ask(skill(only, copy({ state: 'edited' })))).toContain('Its files were changed since Kumi installed it.');
     expect(ask(skill(null, copy({ for: undefined })))).toContain("Kumi didn't install it.");

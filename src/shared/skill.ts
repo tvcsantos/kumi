@@ -296,6 +296,8 @@ export interface SkillUpdate {
   message?: string;
   /** The user kept their own version when they saw this one. */
   skipped?: boolean;
+  /** The newest files were already there, so Kumi changed its record to match. The skill isn't `edited` any more. */
+  caughtUp?: boolean;
 }
 
 export interface SkillRemoveRequest {
@@ -319,6 +321,9 @@ export function whyNotRemovedAlone(skill: InstalledSkill, location: InstalledSki
 /** Names a few apps, and counts more than that, so the text stays short however many apps Kumi supports. */
 export const fewApps = (names: string[]) => (names.length > 3 ? `${names.length} apps` : names.join(', ').replace(/, ([^,]*)$/, ' and $1'));
 
+/** The name of a skill, with the project's folder when it's in one: the same skill can also be installed globally. */
+export const nameInScope = (name: string, scope: SkillScope) => (scope.kind === 'project' ? `${name} in ${scope.projectDir.split(/[\\/]/).filter(Boolean).pop()}` : name);
+
 /** What to ask before removing a skill, or one place of it. `apps` are the names of those that see it now. */
 export function removalQuestion(skill: InstalledSkill, apps: string[], location?: InstalledSkillLocation): string {
   const targets = location ? [location] : skill.locations;
@@ -326,7 +331,7 @@ export function removalQuestion(skill: InstalledSkill, apps: string[], location?
   const gone = targets.every((l) => l.state === 'missing');
   if (gone) return `Remove "${skill.name}" from Kumi's list? Its files are already gone.`;
 
-  const text = [location ? `Remove this ${location.mode} of "${skill.name}"?\n${location.path}` : `Remove "${skill.name}"?`];
+  const text = [location ? `Remove this ${location.mode} of "${skill.name}"?\n${location.path}` : `Remove "${skill.name}"${skill.scope.kind === 'project' ? nameInScope('', skill.scope) : ''}?`];
   if (!location && there.length) {
     text.push(`This removes it from ${!apps.length ? 'every app' : apps.length > 3 ? `all ${fewApps(apps)} that see it` : fewApps(apps)}.`);
   }

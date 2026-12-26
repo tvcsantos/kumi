@@ -60,7 +60,7 @@ import { mapSome } from './parallel';
 import { newFindings, readSkill, readSkillFolder } from './scan';
 import type { SkillSourceStore } from './sources';
 import { withCopyOf, withSnapshotFiles } from './temp';
-import { SkillUpdates } from './updates';
+import { SkillUpdates, type NewestVersion } from './updates';
 
 const PLAN_TTL_MS = 30 * 60 * 1000;
 
@@ -541,7 +541,29 @@ export class SkillService {
         return [{ record, copies: record.placements.filter((p) => p.mode === 'copy' && here.has(p.path)).map((p) => p.fingerprint) }];
       }),
       refresh,
+      (record, newest) => this.catchUp(record, newest),
     );
+  }
+
+  /**
+   * In a project, a teammate may have updated the skill and the user pulled that. Its files are the newest version then,
+   * and only Kumi's record is behind. Writes nothing but the record.
+   */
+  private catchUp(record: SkillRecord, { source, snapshot, fingerprint }: NewestVersion): Promise<boolean> {
+    return this.inTurn(async () => {
+      if (!sameJson(await this.state.findSkill(record.id), record)) return false;
+      const copies = await Promise.all(record.placements.filter((p) => p.mode === 'copy').map((p) => describeDestination(p.path)));
+      const there = copies.filter((c) => c.kind !== 'missing');
+      if (!there.length || !there.every((c) => c.kind === 'folder' && c.fingerprint === fingerprint)) return false;
+      const { skipped: _, ...rest } = record;
+      await this.state.upsertSkill({
+        ...rest,
+        source: { ...record.source, sourceId: source.id, commit: snapshot.commit },
+        placements: record.placements.map((p) => ({ ...p, fingerprint })),
+        updatedAt: new Date().toISOString(),
+      });
+      return true;
+    });
   }
 
   /** Every skill in the skills folders of every app, globally and in the projects Kumi knows. */
