@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- Next Version Placeholder -->
 
+## [0.14.0-rc.3](https://github.com/tvcsantos/kumi/compare/v0.14.0-rc.2...v0.14.0-rc.3) - 2026-12-27
+
+### 🐛 Bug Fixes
+
+* Suggest mattpocock/skills instead of openai/skills ([606db5e](https://github.com/tvcsantos/kumi/commit/606db5e79ac3f00e6baeb94977faf8d10bd218d0))
+
 ## [0.14.0-rc.2](https://github.com/tvcsantos/kumi/compare/v0.14.0-rc.1...v0.14.0-rc.2) - 2026-12-27
 
 ### 🐛 Bug Fixes
