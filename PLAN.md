@@ -222,6 +222,10 @@ Most apps expect secret values **inline in their config file** (plaintext). Kumi
 
 Rules:
 - Never log secret values. Mask them in diffs, "What will run", backups metadata, and the UI.
+- Not yet: mask **other servers' secrets** in the install preview. `InstallService.plan` masks only the secrets of the server being installed, but the diff includes up to three unchanged lines around each change, so a neighbouring server's `env` or `headers` values can show in plain text. This affects every app, and only the preview: what Kumi writes is right. To reproduce, install a server with a secret, then review a second one going into the same file.
+  - Idea: read the file with the parser for its format, and mask every value under `env` and `headers`, plus values whose name looks secret (`SECRET_KEY` in `CustomServerForm.tsx`). Mask short values such as `true` only next to their key.
+  - Arguments and URLs need patterns (the value after `--api-key`, `?token=`, `user:pass@host`), so a secret argument with no name next to it would still show.
+  - Until then, "Secrets are hidden" in `docs/guide/install.md` and "Where secrets are hidden" in `docs/guide/secrets.md` say more than Kumi does.
 - So installs can be edited later, Kumi's `state.json` keeps entered values: plain ones as is, secret ones encrypted with `safeStorage`. Without a working keychain, secret values aren't kept and editing asks for them again.
 - Show the user clearly which mode is in use and where the secret ends up.
 
