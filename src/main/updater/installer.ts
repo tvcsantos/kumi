@@ -1,4 +1,4 @@
-import type { ReleaseInfo, UpdateChannel } from '@shared/api';
+import type { ReleaseInfo } from '@shared/api';
 
 /** Downloads and installs a release in place. One per kind of install that can update itself. */
 export interface Installer {
@@ -7,7 +7,7 @@ export interface Installer {
   /** Whether installing asks for an administrator's password. Such an update only installs on request, never on quit. */
   needsPassword?(): Promise<boolean>;
   /** Downloads and verifies the release. Once this resolves, the update installs when Kumi quits, unless it needs a password. */
-  download(release: ReleaseInfo, channel: UpdateChannel, onProgress: (fraction: number) => void): Promise<void>;
+  download(release: ReleaseInfo, onProgress: (fraction: number) => void): Promise<void>;
   /**
    * Whatever has to happen before Kumi may quit for `restart`, like asking for the password.
    * Rejects when the update can't go ahead; with `InstallCancelled` when the user chose not to.

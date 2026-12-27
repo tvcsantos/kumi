@@ -3,8 +3,8 @@
 // Unsigned Windows builds have no `publisherName` in app-update.yml, so it skips signature checks.
 
 import { AppImageUpdater, NsisUpdater, type AppUpdater, type ProgressInfo } from 'electron-updater';
-import type { ReleaseInfo, UpdateChannel } from '@shared/api';
-import type { ReleaseFeed } from './github';
+import type { ReleaseInfo } from '@shared/api';
+import { releaseBaseUrl, type ReleaseFeed } from './github';
 import type { Installer } from './installer';
 
 export class ElectronInstaller implements Installer {
@@ -13,8 +13,8 @@ export class ElectronInstaller implements Installer {
   constructor(
     kind: 'windows' | 'appimage',
     private readonly feed: ReleaseFeed,
+    updater: AppUpdater = kind === 'windows' ? new NsisUpdater() : new AppImageUpdater(),
   ) {
-    const updater = kind === 'windows' ? new NsisUpdater() : new AppImageUpdater();
     updater.autoDownload = false;
     updater.autoInstallOnAppQuit = true;
     updater.logger = null;
@@ -27,11 +27,13 @@ export class ElectronInstaller implements Installer {
     return this.updater.isUpdaterActive() ? null : "This copy of Kumi can't update itself.";
   }
 
-  async download(release: ReleaseInfo, channel: UpdateChannel, onProgress: (fraction: number) => void): Promise<void> {
+  async download(release: ReleaseInfo, onProgress: (fraction: number) => void): Promise<void> {
     const u = this.updater;
-    u.allowPrerelease = channel === 'prerelease';
     u.allowDowngrade = false;
-    if (this.feed.custom) u.setFeedURL({ provider: 'generic', url: `${this.feed.downloadBase}/v${release.version}` });
+    // Point it at the release Kumi picked. Its GitHub provider would pick one itself, and from a
+    // release candidate it only finds other release candidates, never the stable release.
+    // GitHub doesn't serve several ranges in one request, which the generic provider would ask for.
+    u.setFeedURL({ provider: 'generic', url: releaseBaseUrl(this.feed, release.version), useMultipleRangeRequest: false });
 
     const progress = (p: ProgressInfo) => onProgress(Math.min(1, p.percent / 100));
     u.on('download-progress', progress);

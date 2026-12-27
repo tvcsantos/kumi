@@ -106,8 +106,7 @@ export class UpdateService {
     this.status = { ...this.status, state: 'downloading', progress: 0, error: undefined };
     this.downloading = (async () => {
       try {
-        const { updateChannel } = await this.opts.settings();
-        await installer.download(latest, updateChannel, (progress) => {
+        await installer.download(latest, (progress) => {
           if (this.status.state === 'downloading') this.status = { ...this.status, progress };
         });
         this.ready = latest.version;

@@ -24,7 +24,7 @@ import { pipeline } from 'node:stream/promises';
 import { promisify } from 'node:util';
 import { load } from 'js-yaml';
 import { z } from 'zod';
-import type { ReleaseInfo, UpdateChannel } from '@shared/api';
+import type { ReleaseInfo } from '@shared/api';
 import { networkReason, type Fetch } from '../catalog/http';
 import { ADMIN_SCRIPT, runAsAdmin, type RunAsAdmin } from './admin-install';
 import { releaseFileUrl, type ReleaseFeed } from './github';
@@ -185,7 +185,7 @@ export class MacInstaller implements Installer {
     }
   }
 
-  async download(release: ReleaseInfo, _channel: UpdateChannel, onProgress: (fraction: number) => void): Promise<void> {
+  async download(release: ReleaseInfo, onProgress: (fraction: number) => void): Promise<void> {
     const fetchImpl = this.opts.fetch ?? fetch;
     const { feed, arch } = this.opts;
     const version = release.version;

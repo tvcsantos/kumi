@@ -4,9 +4,11 @@ import { promises as fs } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
+import { NsisUpdater } from 'electron-updater';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ReleaseInfo, UpdateChannel } from '@shared/api';
 import type { Fetch } from '../src/main/catalog/http';
+import { ElectronInstaller } from '../src/main/updater/electron-installer';
 import { checkReleases, DOWNLOAD_BASE, releaseFeed, releaseFileUrl, RELEASES_URL } from '../src/main/updater/github';
 import { markersIn, mergeMarkers, releasePlatform, urgencyOf, type UpdateMarker } from '../src/main/updater/levels';
 import { ADMIN_SCRIPT, adminCommand, adminError, InstallCancelled, type RunAsAdmin } from '../src/main/updater/admin-install';
@@ -496,7 +498,7 @@ releaseDate: '2026-11-12T14:20:09.149Z'
     it('swaps the app and leaves nothing behind', async () => {
       const { make } = await setup();
       const inst = make();
-      await inst.download(release, 'stable', () => {});
+      await inst.download(release, () => {});
       expect(await versionOf(dest())).toBe('0.1.0');
       await inst.prepareRestart();
       expect(await versionOf(dest())).toBe('0.2.0');
@@ -512,7 +514,7 @@ releaseDate: '2026-11-12T14:20:09.149Z'
         await asAdmin(...a);
       });
       const inst = make();
-      await inst.download(release, 'stable', () => {});
+      await inst.download(release, () => {});
       await expect(inst.prepareRestart()).rejects.toBeInstanceOf(InstallCancelled);
       // Neither quitting nor a stray restart installs it.
       onQuit.forEach((cb) => cb());
@@ -527,7 +529,7 @@ releaseDate: '2026-11-12T14:20:09.149Z'
     it('refuses a download that changed after it was checked', async () => {
       const { make } = await setup();
       const inst = make();
-      await inst.download(release, 'stable', () => {});
+      await inst.download(release, () => {});
       await fs.appendFile(kept(), 'x');
       await expect(inst.prepareRestart()).rejects.toThrow(/was changed after Kumi checked it/);
       expect(await versionOf(dest())).toBe('0.1.0');
@@ -542,7 +544,7 @@ releaseDate: '2026-11-12T14:20:09.149Z'
         return asAdmin(broken, args, prompt);
       });
       const inst = make();
-      await inst.download(release, 'stable', () => {});
+      await inst.download(release, () => {});
       await expect(inst.prepareRestart()).rejects.toThrow(/Couldn't move the new app into place/);
       expect(await versionOf(dest())).toBe('0.1.0');
       expect(await fs.readdir(apps())).toEqual(['Kumi.app']);
@@ -551,13 +553,78 @@ releaseDate: '2026-11-12T14:20:09.149Z'
     it('downloads once, unless the kept copy is damaged', async () => {
       const { make, requests } = await setup();
       const zips = () => requests.filter((r) => r.endsWith('.zip')).length;
-      await make().download(release, 'stable', () => {});
-      await make().download(release, 'stable', () => {});
+      await make().download(release, () => {});
+      await make().download(release, () => {});
       expect(zips()).toBe(1);
       await fs.appendFile(kept(), 'x');
-      await make().download(release, 'stable', () => {});
+      await make().download(release, () => {});
       expect(zips()).toBe(2);
     });
+  });
+});
+
+describe('Windows and AppImage updater', () => {
+  /** The real electron-updater, running as `current`, with every request answered by a latest.yml for `offered`. */
+  const setup = (current: string, offered: string, env: NodeJS.ProcessEnv = {}) => {
+    const app = {
+      version: current,
+      name: 'Kumi',
+      isPackaged: true,
+      appUpdateConfigPath: join(tmpdir(), 'kumi-no-app-update.yml'),
+      userDataPath: join(tmpdir(), 'kumi-no-user-data'),
+      baseCachePath: tmpdir(),
+      whenReady: async () => {},
+      relaunch: () => {},
+      quit: () => {},
+      onQuit: () => {},
+    };
+    const updater = new NsisUpdater(null, app);
+    const requests: string[] = [];
+    const file = `Kumi-Setup-${offered}.exe`;
+    Object.assign(updater, {
+      _testOnlyOptions: { platform: 'win32' },
+      stagingUserIdPromise: { value: Promise.resolve('test') },
+      httpExecutor: {
+        request: async (o: { protocol: string; hostname: string; port?: string; path: string }) => {
+          requests.push(`${o.protocol}//${o.hostname}${o.port ? `:${o.port}` : ''}${o.path.replace(/\?.*/, '')}`);
+          return `version: ${offered}\nfiles:\n  - url: ${file}\n    sha512: abc\n    size: 1\npath: ${file}\nsha512: abc\n`;
+        },
+      },
+    });
+    const downloadUpdate = vi.spyOn(updater, 'downloadUpdate').mockResolvedValue([]);
+    const setFeedURL = vi.spyOn(updater, 'setFeedURL');
+    return { installer: new ElectronInstaller('windows', releaseFeed(env), updater), requests, downloadUpdate, setFeedURL };
+  };
+  const info = (version: string): ReleaseInfo => ({ version, url: 'https://example.com', prerelease: version.includes('-') });
+
+  it.each([
+    ['a release candidate to the stable release', '0.14.0-rc.0', '0.14.0'],
+    ['a release candidate to the next one', '0.14.0-rc.0', '0.14.0-rc.1'],
+    ['a stable release to a release candidate', '0.13.0', '0.14.0-rc.0'],
+    ['a stable release to the next one', '0.13.0', '0.14.0'],
+  ])('updates from %s', async (_name, current, next) => {
+    const { installer, requests, downloadUpdate } = setup(current, next);
+    await installer.download(info(next), () => {});
+    expect(requests).toEqual([`${DOWNLOAD_BASE}/v${next}/latest.yml`]);
+    expect(downloadUpdate).toHaveBeenCalledTimes(1);
+  });
+
+  it('never asks GitHub for several ranges in one request', async () => {
+    const { installer, setFeedURL } = setup('0.13.0', '0.14.0');
+    await installer.download(info('0.14.0'), () => {});
+    expect(setFeedURL).toHaveBeenCalledWith(expect.objectContaining({ useMultipleRangeRequest: false }));
+  });
+
+  it('reads from KUMI_UPDATE_FEED when set', async () => {
+    const { installer, requests } = setup('0.13.0', '0.14.0', { KUMI_UPDATE_FEED: 'http://127.0.0.1:8080' });
+    await installer.download(info('0.14.0'), () => {});
+    expect(requests).toEqual(['http://127.0.0.1:8080/download/v0.14.0/latest.yml']);
+  });
+
+  it('refuses a release that is not newer', async () => {
+    const { installer, downloadUpdate } = setup('0.14.0', '0.14.0-rc.0');
+    await expect(installer.download(info('0.14.0-rc.0'), () => {})).rejects.toThrow(/has no download for this system/);
+    expect(downloadUpdate).not.toHaveBeenCalled();
   });
 });
 
@@ -570,7 +637,7 @@ describe('UpdateService with an installer', () => {
     async blocker() {
       return this.reason;
     }
-    async download(release: ReleaseInfo, _channel: UpdateChannel, onProgress: (f: number) => void) {
+    async download(release: ReleaseInfo, onProgress: (f: number) => void) {
       this.downloads.push(release.version);
       onProgress(0.5);
       if (this.fail) throw new Error(this.fail);

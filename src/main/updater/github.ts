@@ -28,10 +28,15 @@ export function releaseFeed(env: NodeJS.ProcessEnv): ReleaseFeed {
   return { releasesUrl: RELEASES_URL, downloadBase: DOWNLOAD_BASE, custom: false };
 }
 
+/** The URL a release's files are under. */
+export function releaseBaseUrl(feed: ReleaseFeed, version: string): string {
+  return `${feed.downloadBase}/v${encodeURIComponent(version)}`;
+}
+
 /** The URL of one file in a release. */
 export function releaseFileUrl(feed: ReleaseFeed, version: string, file: string): string {
   if (!/^[\w.-]+$/.test(file)) throw new Error(`Unexpected file name in the release: ${file}`);
-  return `${feed.downloadBase}/v${encodeURIComponent(version)}/${file}`;
+  return `${releaseBaseUrl(feed, version)}/${file}`;
 }
 
 const TIMEOUT_MS = 20_000;
