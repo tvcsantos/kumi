@@ -45,6 +45,7 @@ const base = createJsonAdapter({
 
 export const kilo: ClientAdapter = {
   ...base,
+  alsoReads: (dir) => [join(dir, 'opencode.json')],
   readServers(text, scope) {
     return Object.fromEntries(Object.entries(base.readServers(text, scope)).filter(([, spec]) => spec.command || spec.url));
   },

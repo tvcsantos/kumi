@@ -60,12 +60,14 @@ For each app, pick where the server goes:
 | Scope | Meaning | Apps |
 |---|---|---|
 | **Global** | Every project. Saved in your user config. | all |
-| **Project** | Saved in the repo (for example `.mcp.json`), so it's shared with your team. | Claude Code, VS Code, Grok Build (Cursor), OpenCode, Pi, Devin, Factory Droid, Qwen Code, Kilo Code |
+| **Project** | Saved in the repo (for example `.mcp.json`), so it's shared with your team. | Claude Code, VS Code, Grok Build (Cursor), Copilot CLI, OpenCode, Pi, Devin, Factory Droid, Qwen Code, Kilo Code |
 | **Local** | This project, only for you. Claude Code keeps it in your user config, under the project's path. Devin keeps it in the project, in `.devin/mcp_config.local.json`. | Claude Code, Devin |
 
 Kumi doesn't add Devin's local file to `.gitignore`. If the server has secrets, check that Git ignores the file.
 
 [Bundles](../reference/registry-format#bundles-mcpb) can't use **Project**: their config points at a folder on your machine, which teammates don't have.
+
+Claude Code and Copilot CLI use the same project file, `.mcp.json`, so a server you install there for one is also there for the other. Kumi marks the other app **will see it too**. It does the same for apps that read another app's project file besides their own: Qwen Code reads Claude Code's, Kilo Code reads OpenCode's, and Devin reads those of Claude Code, Grok Build (Cursor), OpenCode and Zed.
 
 Project and Local need a folder: click **Choose folder…**. Kumi remembers the folders you use and reads their configs in [Installed](./installed).
 

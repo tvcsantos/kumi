@@ -173,6 +173,21 @@ describe('copilot-cli', () => {
     const { text } = getAdapter('copilot-cli').upsert('', stdio, user, mac);
     expect((parseJson(text) as { mcpServers: Record<string, unknown> }).mcpServers.context7).toMatchObject({ type: 'local', tools: ['*'] });
   });
+
+  it("writes Claude Code's entry in a project, as they share .mcp.json", () => {
+    const project = { kind: 'project', projectDir: '/repo' } as const;
+    for (const spec of [stdio, remote, { ...remote, transport: 'sse' as const }]) {
+      expect(getAdapter('copilot-cli').upsert('', spec, project, mac)).toEqual(getAdapter('claude-code').upsert('', spec, project, mac));
+    }
+  });
+
+  it("doesn't add mcpServers to a project file that lists servers without it", () => {
+    const project = { kind: 'project', projectDir: '/repo' } as const;
+    for (const id of ['copilot-cli', 'claude-code'] as const) {
+      expect(() => getAdapter(id).upsert('{ "mine": { "command": "node" } }', stdio, project, mac)).toThrow(/without "mcpServers"/);
+      expect(() => getAdapter(id).upsert('{ "$schema": "x", "mcpServers": {} }', stdio, project, mac)).not.toThrow();
+    }
+  });
 });
 
 describe('opencode', () => {

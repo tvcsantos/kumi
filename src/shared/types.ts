@@ -88,6 +88,10 @@ export interface DiffLine {
 
 export interface PlannedChange {
   clientId: ClientId;
+  /** Other apps that use the same config file for this scope, picked or not. They all get the server. */
+  sharedWith: ClientId[];
+  /** Other apps that read this file as well as their own, so they see the server too. */
+  readBy: ClientId[];
   scope: ScopeRef;
   configPath: string;
   /** True when the server name already exists in this config. */
@@ -108,6 +112,8 @@ export interface InstallPlan {
 
 export interface ApplyResult {
   clientId: ClientId;
+  /** Other apps that use the same config file. */
+  sharedWith: ClientId[];
   configPath: string;
   ok: boolean;
   error?: string;
@@ -117,6 +123,10 @@ export interface ApplyResult {
 
 export interface InstalledEntry {
   clientId: ClientId;
+  /** Other apps that use the same config file for this scope, on this computer or not. Removing the server removes it from them too. */
+  sharedWith: ClientId[];
+  /** Other apps that read this file as well as their own. Kumi doesn't write to it for them. */
+  readBy: ClientId[];
   scope: ScopeRef;
   configPath: string;
   name: string;

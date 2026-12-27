@@ -1,12 +1,13 @@
 import { join } from 'node:path';
+import { parseJson } from '../config-io/json';
 import { anyExists, commonEntry, createJsonAdapter, requireProjectDir } from './common';
-import type { HostEnv } from './types';
+import type { ClientAdapter, HostEnv } from './types';
 
 function userFile(env: HostEnv): string {
   return join(env.vars.CLAUDE_CONFIG_DIR ?? env.home, '.claude.json');
 }
 
-export const claudeCode = createJsonAdapter({
+const base = createJsonAdapter({
   id: 'claude-code',
   displayName: 'Claude Code',
   scopes: ['user', 'project', 'local'],
@@ -21,3 +22,27 @@ export const claudeCode = createJsonAdapter({
     warnings: [],
   }),
 });
+
+/** A project's `.mcp.json` can have its servers at the top, without `mcpServers`. Copilot CLI ignores those once there's an `mcpServers`. */
+function hasBareServers(text: string): boolean {
+  const root = parseJson(text) as Record<string, unknown>;
+  const isServer = (v: unknown) => !!v && typeof v === 'object' && ('command' in v || 'url' in v);
+  return !('mcpServers' in root) && Object.values(root).some(isServer);
+}
+
+export const claudeCode: ClientAdapter = {
+  ...base,
+  /** Copilot CLI reads `.mcp.json` too, and then ignores a `.github/mcp.json` next to it. */
+  async sideEffects(env, scope) {
+    if (scope.kind !== 'project') return [];
+    const createsFile = !(await env.exists(base.configPath(env, scope)));
+    if (!createsFile || !(await env.exists(join(requireProjectDir(scope), '.github', 'mcp.json')))) return [];
+    return ['Copilot CLI will stop reading .github/mcp.json in this project, because it ignores that file when there\'s a .mcp.json. To keep its servers in Copilot CLI, move them to .mcp.json.'];
+  },
+  upsert(text, spec, scope, opts) {
+    if (scope.kind === 'project' && hasBareServers(text)) {
+      throw new Error('This file lists its servers without "mcpServers", and adding that would turn them off in Copilot CLI. Move them into "mcpServers" first.');
+    }
+    return base.upsert(text, spec, scope, opts);
+  },
+};

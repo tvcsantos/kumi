@@ -1,4 +1,4 @@
-import type { ClientId } from '@shared/types';
+import type { ClientId, ScopeRef } from '@shared/types';
 import { antigravity } from './antigravity';
 import { claudeCode } from './claude-code';
 import { cline } from './cline';
@@ -18,7 +18,7 @@ import { openclaw } from './openclaw';
 import { opencode } from './opencode';
 import { pi } from './pi';
 import { qwen } from './qwen';
-import type { ClientAdapter } from './types';
+import type { ClientAdapter, HostEnv } from './types';
 import { vscode } from './vscode';
 import { zed } from './zed';
 
@@ -28,4 +28,18 @@ export function getAdapter(id: ClientId): ClientAdapter {
   const adapter = ADAPTERS.find((a) => a.id === id);
   if (!adapter) throw new Error(`Unknown client: ${id}`);
   return adapter;
+}
+
+/** Other apps that keep this scope's servers in the same file, like Claude Code and Copilot CLI in a project's `.mcp.json`. */
+export function sharedWith(env: HostEnv, id: ClientId, scope: ScopeRef): ClientId[] {
+  const path = getAdapter(id).configPath(env, scope);
+  return ADAPTERS.filter((a) => a.id !== id && a.scopes.includes(scope.kind) && a.configPath(env, scope) === path).map((a) => a.id);
+}
+
+/** Apps with their own file for this scope that read this one too, like Qwen Code and a project's `.mcp.json`. */
+export function readBy(env: HostEnv, id: ClientId, scope: ScopeRef): ClientId[] {
+  const { projectDir } = scope;
+  if (scope.kind !== 'project' || !projectDir) return [];
+  const path = getAdapter(id).configPath(env, scope);
+  return ADAPTERS.filter((a) => a.id !== id && a.alsoReads?.(projectDir).includes(path)).map((a) => a.id);
 }

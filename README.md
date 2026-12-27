@@ -13,7 +13,7 @@ A desktop marketplace for MCP servers and [Agent Skills](https://agentskills.io)
 | VS Code (GitHub Copilot) | global, workspace (`.vscode/mcp.json`) | `mcp.json` (JSONC, optional secure `inputs`) |
 | Grok Build (Cursor) | global, project (`.cursor/mcp.json`) | `~/.cursor/mcp.json` |
 | OpenAI Codex | global | `~/.codex/config.toml` (honors `CODEX_HOME`) |
-| GitHub Copilot CLI | global | `~/.copilot/mcp-config.json` |
+| GitHub Copilot CLI | global, project (`.mcp.json`, shared with Claude Code) | `~/.copilot/mcp-config.json` |
 | OpenCode | global, project (`opencode.json`) | `~/.config/opencode/opencode.json` (SSE servers via `mcp-remote`) |
 | Pi | global, project (`.pi/mcp.json`) | `~/.pi/agent/mcp.json` (honors `PI_CODING_AGENT_DIR`; SSE servers via `mcp-remote`) |
 | Junie (JetBrains) | global, project (`.junie/mcp/mcp.json`) | `~/.junie/mcp/mcp.json` (CLI and IDE plugin; SSE servers via `mcp-remote`) |

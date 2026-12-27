@@ -4,13 +4,14 @@ import { useState, type ReactNode } from 'react';
 import type { HealthResult, InstalledEntry, InstallTarget, ServerSpec } from '@shared/types';
 import { registryOfSpec } from '@shared/package-registry';
 import { privateNetworkFor } from '@shared/private-network';
-import { ClientMark, ClientMarks, PrivateNetworkBadge, PrivateRegistryBadge, scopeLabel } from '../components/bits';
+import { fewApps } from '@shared/skill';
+import { ClientMarks, PrivateNetworkBadge, PrivateRegistryBadge, scopeLabel } from '../components/bits';
 import { HealthPanel, testingLabel, type WizardSource } from '../components/InstallWizard';
 import { ProjectFolders } from '../components/ProjectFolders';
 import { Badge, Button, Callout, Empty, PageHeader, Segmented, Spinner } from '../components/ui';
 import { api, errorMessage } from '../lib/api';
 import { OFFICIAL_REGISTRY_ID } from '@shared/registry';
-import { useInstalled, useInstalledSkills, useRegistries, useServerCount, useSettings } from '../lib/hooks';
+import { useAppNames, useInstalled, useInstalledSkills, useRegistries, useServerCount, useSettings } from '../lib/hooks';
 import { InstalledSkills } from './InstalledSkills';
 
 interface Group {
@@ -39,6 +40,7 @@ function GroupRow({ group, onEdit }: { group: Group; onEdit: (source: WizardSour
   const [open, setOpen] = useState(false);
   const [health, setHealth] = useState<HealthResult | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const { nameOf, appsOf, writersOf } = useAppNames();
   const rep = representative(group.entries);
   const managed = group.entries.filter((e) => e.record);
   const source = managed.find((e) => e.record?.source)?.record?.source;
@@ -70,7 +72,10 @@ function GroupRow({ group, onEdit }: { group: Group; onEdit: (source: WizardSour
 
   const edit = useMutation({
     mutationFn: async () => {
-      const targets: InstallTarget[] = group.entries.map((e) => ({ clientId: e.clientId, scope: e.scope }));
+      // The wizard has one place per app, so an app's own config wins over one it shares.
+      const targets: InstallTarget[] = [1, 0].flatMap((own) =>
+        group.entries.flatMap((e) => (own ? writersOf(e).slice(1) : writersOf(e).slice(0, 1)).map((clientId) => ({ clientId, scope: e.scope }))),
+      );
       const rec = managed.find((e) => e.record?.source?.variant.kind !== 'custom' && e.record?.source)?.record;
       if (rec?.source && rec.source.variant.kind !== 'custom') {
         const { registryId } = rec.source;
@@ -106,7 +111,7 @@ function GroupRow({ group, onEdit }: { group: Group; onEdit: (source: WizardSour
             </div>
           </div>
         </button>
-        <ClientMarks ids={[...new Set(group.entries.map((e) => e.clientId))]} />
+        <ClientMarks ids={[...new Set(group.entries.flatMap(appsOf))]} />
         <div className="flex shrink-0 gap-1">
           <Button size="sm" variant="ghost" icon={<PlugZap className="size-3.5" />} loading={test.isPending} onClick={() => test.mutate()} title="Test connection">
             Test
@@ -147,7 +152,7 @@ function GroupRow({ group, onEdit }: { group: Group; onEdit: (source: WizardSour
         <div className="border-t border-line">
           {group.entries.map((e) => (
             <div key={`${e.clientId}|${e.configPath}|${e.scope.kind}|${e.scope.projectDir ?? ''}`} className="flex items-center gap-3 px-4 py-2.5 text-sm odd:bg-sunken/40">
-              <ClientMark id={e.clientId} size={20} />
+              <ClientMarks ids={appsOf(e)} size={20} />
               <Badge>{scopeLabel(e.scope)}</Badge>
               {e.record ? <Badge tone="ok">managed</Badge> : <Badge>manual</Badge>}
               <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-muted" title={describeSpec(e.spec)}>
@@ -160,7 +165,7 @@ function GroupRow({ group, onEdit }: { group: Group; onEdit: (source: WizardSour
                 size="sm"
                 variant="ghost"
                 icon={<Trash2 className="size-3.5" />}
-                onClick={() => window.confirm(`Remove "${e.name}" from this config?`) && uninstall.mutate([e])}
+                onClick={() => window.confirm(`Remove "${e.name}" from this config?${appsOf(e).length > 1 ? ` It's shared by ${fewApps(appsOf(e).map(nameOf))}.` : ''}`) && uninstall.mutate([e])}
               >
                 Remove
               </Button>

@@ -9,7 +9,7 @@ import type { SkillSummary } from '@shared/skill';
 import { ClientMarks, displayName, PrivateNetworkBadge, PrivateRegistryBadge, ServerIcon } from '../components/bits';
 import { Badge, Button, Callout, Chips, cx, Empty, Input, PageHeader, Segmented, Spinner } from '../components/ui';
 import { api, errorMessage } from '../lib/api';
-import { useDebounced, useInstalledByServer, useRegistries, useSettings } from '../lib/hooks';
+import { useAppNames, useDebounced, useInstalledByServer, useRegistries, useSettings } from '../lib/hooks';
 import { SkillList } from './SkillList';
 
 /** Short name for chips and badges. */
@@ -18,6 +18,7 @@ const registryLabel = (r: RegistryInfo) => (r.builtIn ? 'Official' : r.name);
 function ServerCard({ item, onOpen, category, registry }: { item: CatalogItem; onOpen: () => void; category?: string; registry?: string }) {
   const { server } = item;
   const installed = useInstalledByServer(item.registryId, server.name);
+  const { appsOf } = useAppNames();
   const local = !!server.packages?.length;
   const hosted = !!server.remotes?.length;
   const settings = useSettings();
@@ -50,7 +51,7 @@ function ServerCard({ item, onOpen, category, registry }: { item: CatalogItem; o
         <PrivateRegistryBadge registry={privateRegistry} />
         <Badge>v{server.version}</Badge>
         {installed.length > 0 && (
-          <ClientMarks ids={[...new Set(installed.map((e) => e.clientId))]} size={18} className="ml-auto" />
+          <ClientMarks ids={[...new Set(installed.flatMap(appsOf))]} size={18} className="ml-auto" />
         )}
       </div>
     </button>

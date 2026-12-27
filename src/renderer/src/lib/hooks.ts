@@ -109,7 +109,15 @@ export function useAppNames() {
   const nameOf = (id: ClientId) => clients.data?.find((c) => c.id === id)?.displayName ?? id;
   const isDetected = (id: ClientId) => !!clients.data?.find((c) => c.id === id)?.detected;
   const names = (reach: SkillReach[]) => reach.map((r) => nameOf(r.clientId) + (r.only ? ` (${r.only})` : ''));
-  return { clients, nameOf, isDetected, names };
+  const detectedOr = (ids: ClientId[], fallback: ClientId) => {
+    const found = ids.filter(isDetected);
+    return found.length ? found : [fallback];
+  };
+  /** The apps on this computer that Kumi writes a server's config file for, or the one it was installed for when none are. */
+  const writersOf = (e: Pick<InstalledEntry, 'clientId' | 'sharedWith'>) => detectedOr([e.clientId, ...e.sharedWith], e.clientId);
+  /** The same, with the apps that only read the file. */
+  const appsOf = (e: Pick<InstalledEntry, 'clientId' | 'sharedWith' | 'readBy'>) => detectedOr([e.clientId, ...e.sharedWith, ...e.readBy], e.clientId);
+  return { clients, nameOf, isDetected, names, appsOf, writersOf };
 }
 
 /** Where Kumi installed a skill. By repository, as a source that was removed and added again has another id. */

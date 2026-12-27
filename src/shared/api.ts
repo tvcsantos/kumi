@@ -29,6 +29,7 @@ import type {
   HealthTestOptions,
   InstallPlan,
   InstallRequest,
+  InstallTarget,
   InstalledView,
   RuntimeStatus,
   ScopeRef,
@@ -153,6 +154,8 @@ export interface KumiApi {
   /** Downloads an `mcpb` bundle, checks its hash and unpacks it; reuses it when it's already on disk. */
   bundlePrepare(url: string, sha256: string): Promise<PreparedBundle>;
   installPlan(request: InstallRequest): Promise<InstallPlan>;
+  /** Apps that aren't picked but would get the server too, as they use the same config file as one that is. */
+  installSeenBy(targets: InstallTarget[]): Promise<ClientId[]>;
   installApply(planId: string): Promise<ApplyResult[]>;
   installedList(): Promise<InstalledView>;
   installedValues(recordId: string): Promise<Record<string, string>>;
@@ -240,6 +243,7 @@ export const API_METHODS = [
   'runtimesCheck',
   'bundlePrepare',
   'installPlan',
+  'installSeenBy',
   'installApply',
   'installedList',
   'installedValues',

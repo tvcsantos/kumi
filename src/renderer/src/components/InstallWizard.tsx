@@ -1,8 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, Boxes, CheckCircle2, FileText, FolderOpen, LogIn, Network, Package, PlugZap, RotateCcw, WifiOff, XCircle } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { bundleVariant } from '@shared/mcpb';
 import { satisfies } from '@shared/semver';
+import { fewApps } from '@shared/skill';
 import { canPassRegistry, loginAdvice, loginCommand, type PackageRegistry } from '@shared/package-registry';
 import { privateNetworkFor, registryPrivateNetwork, type PrivateNetwork } from '@shared/private-network';
 import type { PreparedBundle } from '@shared/mcpb';
@@ -15,14 +16,16 @@ import type {
   InstallPlan,
   InstallRequest,
   InstallTarget,
+  PlannedChange,
   ScopeKind,
+  ScopeRef,
   SecretsMode,
   ServerSpec,
 } from '@shared/types';
 import { defaultVariant, getVariants, initialValues, resolveVariant, suggestName, validateValues, type FormValues } from '@shared/variants';
 import { api, errorMessage } from '../lib/api';
-import { useRecheckRuntimesOnFocus, useRuntimes, useSettings } from '../lib/hooks';
-import { ClientMark, DiffView, displayName, privateNetworkDetail, scopeLabel, ServerIcon, useRegistryNetwork } from './bits';
+import { useAppNames, useRecheckRuntimesOnFocus, useRuntimes, useSettings } from '../lib/hooks';
+import { ClientMark, ClientMarks, DiffView, displayName, privateNetworkDetail, scopeLabel, ServerIcon, useRegistryNetwork } from './bits';
 import { CustomServerForm, customFormFromSpec, specFromCustomForm, type CustomForm } from './CustomServerForm';
 import { FieldInput } from './FieldInput';
 import { Badge, Button, Callout, cx, Input, Modal, Select, Spinner, Steps } from './ui';
@@ -268,7 +271,7 @@ function BundleStatus({ bundle, needs }: { bundle: ReturnType<typeof useQuery<Pr
 
 export function InstallWizard({ source, onClose, onViewInstalled }: { source: WizardSource; onClose: () => void; onViewInstalled: () => void }) {
   const queryClient = useQueryClient();
-  const clients = useQuery({ queryKey: ['clients'], queryFn: api.clientsList });
+  const { clients, nameOf, isDetected } = useAppNames();
   const runtimes = useRuntimes();
   const settings = useSettings();
 
@@ -349,6 +352,16 @@ export function InstallWizard({ source, onClose, onViewInstalled }: { source: Wi
     .sort(([a], [b]) => clientOrder(a) - clientOrder(b))
     .map(([clientId, t]) => ({ clientId: clientId as ClientId, scope: { kind: t!.scope, ...(t!.scope !== 'user' ? { projectDir: t!.projectDir } : {}) } }));
   const targetsMissingDir = selectedTargets.some((t) => t.scope.kind !== 'user' && !t.scope.projectDir);
+  const isPicked = (id: ClientId, scope?: ScopeRef) =>
+    selectedTargets.some((t) => t.clientId === id && (!scope || (t.scope.kind === scope.kind && t.scope.projectDir === scope.projectDir)));
+  // Apps that aren't picked but use or read the same project file as one that is.
+  const completeTargets = selectedTargets.filter((t) => t.scope.kind === 'user' || t.scope.projectDir);
+  const seenBy = useQuery({
+    queryKey: ['install-seen-by', completeTargets],
+    queryFn: () => api.installSeenBy(completeTargets),
+    enabled: step === 'targets',
+    placeholderData: keepPreviousData,
+  });
   // A bundle's config points at a folder on this machine, so it can't go in a config shared through the repo.
   const isBundle = !!variant?.bundle;
   const bundleInProject = isBundle && selectedTargets.some((t) => t.scope.kind === 'project');
@@ -425,7 +438,9 @@ export function InstallWizard({ source, onClose, onViewInstalled }: { source: Wi
     'Add a custom MCP server'
   );
 
-  const applicableChanges = plan?.changes.filter((c) => !c.error) ?? [];
+  /** The picked apps a change is for: more than one when they use the same file. */
+  const appsOfChange = (c: PlannedChange) => [c.clientId, ...c.sharedWith.filter((id) => isPicked(id, c.scope))];
+  const applicableApps = plan?.changes.filter((c) => !c.error).flatMap(appsOfChange).length ?? 0;
   const foreignBlocked = plan?.changes.some((c) => c.error && /wasn't installed by Kumi/.test(c.error));
 
   let footer;
@@ -494,8 +509,8 @@ export function InstallWizard({ source, onClose, onViewInstalled }: { source: Wi
           Back
         </Button>
         <div className="flex-1" />
-        <Button variant="primary" disabled={!applicableChanges.length} loading={applyMutation.isPending} onClick={() => applyMutation.mutate(plan!.id)}>
-          {isEdit ? 'Save changes' : `Install to ${applicableChanges.length} app${applicableChanges.length === 1 ? '' : 's'}`}
+        <Button variant="primary" disabled={!applicableApps} loading={applyMutation.isPending} onClick={() => applyMutation.mutate(plan!.id)}>
+          {isEdit ? 'Save changes' : `Install to ${applicableApps} app${applicableApps === 1 ? '' : 's'}`}
         </Button>
       </>
     );
@@ -678,6 +693,11 @@ export function InstallWizard({ source, onClose, onViewInstalled }: { source: Wi
                     <ClientMark id={c.id} />
                     <span className="font-medium">{c.displayName}</span>
                     {!c.detected && <Badge>not detected</Badge>}
+                    {!t.selected && c.detected && seenBy.data?.includes(c.id) && (
+                      <Badge tone="accent" title="It reads the project file of an app you picked">
+                        will see it too
+                      </Badge>
+                    )}
                     {support === 'bridged' && (
                       <Badge tone="warn" title="Connected through the mcp-remote stdio bridge">
                         via mcp-remote
@@ -774,13 +794,15 @@ export function InstallWizard({ source, onClose, onViewInstalled }: { source: Wi
         <div className="space-y-4">
           <p className="text-sm text-muted">These are the exact edits Kumi will make. Each file is backed up first; secrets are hidden here.</p>
           {plan.changes.map((c) => {
-            const client = clients.data?.find((x) => x.id === c.clientId);
+            const apps = appsOfChange(c);
+            const others = [...c.sharedWith, ...c.readBy].filter((id) => !isPicked(id, c.scope) && isDetected(id));
             return (
               <section key={`${c.clientId}-${c.scope.kind}-${c.scope.projectDir ?? ''}`} className="space-y-2 rounded-xl border border-line p-3">
                 <div className="flex flex-wrap items-center gap-2">
-                  <ClientMark id={c.clientId} />
-                  <span className="font-medium">{client?.displayName ?? c.clientId}</span>
+                  <ClientMarks ids={apps} />
+                  <span className="font-medium">{fewApps(apps.map(nameOf))}</span>
                   <Badge>{scopeLabel(c.scope)}</Badge>
+                  {others.length > 0 && !c.error && <Badge tone="accent">{fewApps(others.map(nameOf))} will see it too</Badge>}
                   {c.replaces && !c.error && <Badge tone="warn">replaces existing</Badge>}
                   <span className="ml-auto truncate font-mono text-[11px] text-muted" title={c.configPath}>
                     {c.configPath}
@@ -829,12 +851,13 @@ export function InstallWizard({ source, onClose, onViewInstalled }: { source: Wi
         <div className="space-y-3">
           {results.map((r) => {
             const client = clients.data?.find((x) => x.id === r.clientId);
+            const apps = [r.clientId, ...r.sharedWith.filter((id) => isPicked(id) || isDetected(id))];
             return (
               <div key={r.configPath} className="flex items-start gap-3 rounded-xl border border-line p-3">
                 {r.ok ? <CheckCircle2 className="mt-0.5 size-5 text-ok" /> : <XCircle className="mt-0.5 size-5 text-danger" />}
                 <div className="min-w-0 flex-1">
                   <div className="font-medium">
-                    {client?.displayName ?? r.clientId} {r.ok ? (isEdit ? 'updated' : 'is ready') : 'failed'}
+                    {fewApps(apps.map(nameOf))} {r.ok ? (isEdit ? 'updated' : apps.length > 1 ? 'are ready' : 'is ready') : 'failed'}
                   </div>
                   {r.error && <div className="text-sm text-danger">{r.error}</div>}
                   {r.ok && r.needsRestart && (

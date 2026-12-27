@@ -39,6 +39,7 @@ Each app gets an **adapter** that knows where its config lives, its format, and 
 | **OpenAI Codex** (CLI / IDE ext) | user | `~/.codex/config.toml` (or `$CODEX_HOME`) | **TOML** | `[mcp_servers.<name>]` | `command`, `args`, `env`, `env_vars` (pass-through), `url`, `bearer_token_env_var`, timeouts. |
 | | (alt) | `codex mcp add <name> -- <cmd>` | CLI | | Not used yet. |
 | **GitHub Copilot CLI** | user | `~/.copilot/mcp-config.json` | JSON | `mcpServers` | Separate from VS Code. |
+| | project | `<repo>/.mcp.json` | JSON | `mcpServers` | The same file as Claude Code's, so one entry serves both. `.github/mcp.json` when the project only has that one. |
 | **OpenCode** | user | `~/.config/opencode/opencode.json` (follows `XDG_CONFIG_HOME`) | **JSONC** | `mcp.servers` | `type`: `local` (`command` is one array, env in `environment`) \| `remote` (`url`, `headers`, Streamable HTTP only; SSE via `mcp-remote`). |
 | | project | `<repo>/opencode.json` | JSONC | `mcp.servers` | Also read from `.opencode/opencode.json`. |
 | **Pi** | user | `~/.pi/agent/mcp.json` (or `$PI_CODING_AGENT_DIR`) | JSON | `mcpServers` | Built-in MCP (Pi 0.99+). `command` selects stdio, `url` selects Streamable HTTP; SSE through `mcp-remote`. |
@@ -183,7 +184,7 @@ interface ClientAdapter {
 }
 ```
 
-Adapters are pure text-in, text-out. `HostEnv` gives them the home folder, platform, environment and a `which`, so tests point everything at a temporary folder. `createJsonAdapter` (`clients/common.ts`) builds most of them and applies the shared rules:
+Adapters are pure text-in, text-out. An adapter's `alsoReads` lists other apps' project files its app reads as well (e.g. `.mcp.json` for Qwen Code); the UI marks those apps, but Kumi never writes there for them. `HostEnv` gives them the home folder, platform, environment and a `which`, so tests point everything at a temporary folder. `createJsonAdapter` (`clients/common.ts`) builds most of them and applies the shared rules:
 
 - **Bridging** (`adaptTransport`): a `bridgeable` transport becomes `npx -y mcp-remote <url> …`; anything else is rejected.
 - **Windows** (`windowsWrap`): `npx` and other `.cmd` shims become `cmd /c npx …`.

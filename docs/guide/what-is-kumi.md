@@ -40,7 +40,7 @@ Setting up one server in four apps means four different edits. Kumi does them fo
 | VS Code (GitHub Copilot) | global, workspace |
 | Grok Build (Cursor) | global, project |
 | OpenAI Codex | global |
-| GitHub Copilot CLI | global |
+| GitHub Copilot CLI | global, project |
 | OpenCode | global, project |
 | Pi | global, project |
 | Cline | global |

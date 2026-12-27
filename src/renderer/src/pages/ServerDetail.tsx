@@ -3,10 +3,10 @@ import { ArrowLeft, Code2, Download, ExternalLink, KeyRound, Library, Lock } fro
 import { privateNetworkFor, registryPrivateNetwork } from '@shared/private-network';
 import type { CatalogItem, RegistryServer } from '@shared/registry';
 import { getVariants } from '@shared/variants';
-import { ClientMark, displayName, PrivateNetworkBadge, PrivateRegistryBadge, scopeLabel, ServerIcon } from '../components/bits';
+import { ClientMarks, displayName, PrivateNetworkBadge, PrivateRegistryBadge, scopeLabel, ServerIcon } from '../components/bits';
 import { Badge, Button, Callout, Spinner } from '../components/ui';
 import { api, errorMessage } from '../lib/api';
-import { useInstalledByServer, useRegistry, useSettings } from '../lib/hooks';
+import { useAppNames, useInstalledByServer, useRegistry, useSettings } from '../lib/hooks';
 
 export function ServerDetail({ initial, onBack, onInstall }: { initial: CatalogItem; onBack: () => void; onInstall: (server: RegistryServer) => void }) {
   const { registryId } = initial;
@@ -15,6 +15,7 @@ export function ServerDetail({ initial, onBack, onInstall }: { initial: CatalogI
   const registry = useRegistry(registryId);
   const variants = getVariants(server);
   const installed = useInstalledByServer(registryId, server.name);
+  const { appsOf } = useAppNames();
   const installable = variants.some((v) => !v.unsupported);
   const settings = useSettings();
   // The registry's flag covers the whole server, so it goes in the header; a pattern only covers the remote it matches.
@@ -73,7 +74,7 @@ export function ServerDetail({ initial, onBack, onInstall }: { initial: CatalogI
           <div className="flex flex-wrap gap-2">
             {installed.map((e) => (
               <span key={`${e.clientId}-${e.configPath}-${e.scope.kind}`} className="flex items-center gap-2 rounded-lg border border-line bg-panel px-2 py-1 text-xs">
-                <ClientMark id={e.clientId} size={18} /> {scopeLabel(e.scope)}
+                <ClientMarks ids={appsOf(e)} size={18} /> {scopeLabel(e.scope)}
               </span>
             ))}
           </div>

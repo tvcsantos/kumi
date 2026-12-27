@@ -53,9 +53,10 @@ const variantRef = z.union([
   z.object({ kind: z.literal('remote'), index: z.number().int().nonnegative() }),
   z.object({ kind: z.literal('custom') }),
 ]);
+const installTargets = z.array(z.object({ clientId, scope }));
 const installRequest = z.object({
   spec: serverSpec,
-  targets: z.array(z.object({ clientId, scope })).min(1),
+  targets: installTargets.min(1),
   secretsMode: z.enum(['inline', 'client-native']),
   source: z.object({ registryId, registryName: z.string(), version: z.string(), variant: variantRef, privateNetwork: privateFlag.optional() }).optional(),
   values: stringMap.optional(),
@@ -183,6 +184,7 @@ function createHandlers(s: Services): Handlers {
       for (const t of request.targets) if (t.scope.projectDir) await s.state.addProject(t.scope.projectDir);
       return s.installer.plan(request);
     },
+    installSeenBy: async (targets) => s.installer.seenBy(installTargets.parse(targets)),
     bundlePrepare: (url, sha256) => s.bundles.prepare(z.url({ protocol: /^https$/ }).max(4096).parse(url), z.string().regex(/^[a-fA-F0-9]{64}$/).parse(sha256)),
     installApply: async (id) => {
       const results = await s.installer.apply(z.uuid().parse(id));

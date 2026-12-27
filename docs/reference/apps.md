@@ -13,7 +13,7 @@ The examples install [Context7](https://context7.com) two ways: as a local npm p
 | [VS Code (Copilot)](#vs-code-copilot) | global, workspace | JSONC | `servers` (+ `inputs`) |
 | [Grok Build (Cursor)](#cursor) | global, project | JSON | `mcpServers` |
 | [OpenAI Codex](#openai-codex) | global | TOML | `[mcp_servers.<name>]` |
-| [GitHub Copilot CLI](#github-copilot-cli) | global | JSON | `mcpServers` |
+| [GitHub Copilot CLI](#github-copilot-cli) | global, project | JSON | `mcpServers` |
 | [OpenCode](#opencode) | global, project | JSONC | `mcp.servers` |
 | [Pi](#pi) | global, project | JSON | `mcpServers` |
 | [Junie](#junie) | global, project | JSON | `mcpServers` |
@@ -160,7 +160,7 @@ Every app here except Junie, Cline, Hermes Agent, goose, Kiro, Devin, Factory Dr
 | | |
 |---|---|
 | **Global** | `~/.claude.json`, top-level `mcpServers` (or `$CLAUDE_CONFIG_DIR/.claude.json`) |
-| **Project** | `<project>/.mcp.json`, `mcpServers`. Shared through git. |
+| **Project** | `<project>/.mcp.json`, `mcpServers`. Shared through git, and with [Copilot CLI](#github-copilot-cli). |
 | **Local** | `~/.claude.json`, under `projects["<project path>"].mcpServers`. This project, only for you. |
 | **Detected by** | `claude` on `PATH`, `~/.claude.json` or `~/.claude` |
 
@@ -329,9 +329,16 @@ http_headers = { Authorization = "Bearer …" }
 | | |
 |---|---|
 | **Global** | `~/.copilot/mcp-config.json` |
+| **Project** | `<project>/.mcp.json`, shared with Claude Code |
 | **Detected by** | `copilot` on `PATH`, or `~/.copilot` |
 
-This is the standalone Copilot CLI, separate from VS Code. Kumi enables all of the server's tools with `"tools": ["*"]`.
+This is the standalone Copilot CLI, separate from VS Code. In the global config, Kumi enables all of the server's tools with `"tools": ["*"]`.
+
+Copilot CLI and [Claude Code](#claude-code) read the same `.mcp.json` in a project. Kumi writes one entry there, in Claude Code's format, and both apps use it, whichever one you picked. Editing or removing it changes it for both. Copilot CLI loads a project's servers once you trust the folder.
+
+If the project has a `.github/mcp.json` and no `.mcp.json`, Kumi uses that one for Copilot CLI. Copilot CLI ignores `.github/mcp.json` when there's a `.mcp.json` next to it, so if you then install a server there for Claude Code, move the others over too. Kumi warns you about this before it creates the `.mcp.json`.
+
+Copilot CLI also accepts project files that list servers without `mcpServers`. Kumi doesn't show those servers, and won't add to such a file, because Copilot CLI would stop reading them.
 
 ::: code-group
 
@@ -772,7 +779,7 @@ A custom agent in Kiro only sees the skills listed in its `resources`.
 
 Devin needs version 3000.3 or later to read these files. Older versions kept servers in `config.json`; Devin moves them when it updates. Windsurf's own files in `~/.codeium`, which the Windsurf plugin for JetBrains IDEs uses, aren't managed by Kumi.
 
-Devin also imports servers from Claude Code, Grok Build (Cursor), OpenCode and Zed, so a server you installed there may already work in Devin. To stop that, turn the app off under `read_config_from` in Devin's `config.json`. The same setting covers the skills it reads from other apps' folders.
+Devin also imports servers from Claude Code, Grok Build (Cursor), OpenCode and Zed, so a server you installed there may already work in Devin. For project servers, Kumi marks Devin **will see it too**, even if you turned this off in Devin. To stop the import, turn the app off under `read_config_from` in Devin's `config.json`. The same setting covers the skills it reads from other apps' folders.
 
 Kumi writes `"transport": "http"` or `"sse"` for hosted servers and nothing for local ones. Devin-only fields such as `disabled`, `disabledTools` or `oauthClientId` aren't managed by Kumi, and reinstalling a server from Kumi replaces its whole entry and turns it on.
 
@@ -910,7 +917,7 @@ OpenClaw replaces `${NAME}` with the variable from its environment, and `opencla
 
 Qwen Code asks you to approve a project server the first time it sees it, and again when it changes. If you turned on trusted folders, it connects no servers in a folder you don't trust, global ones included.
 
-Qwen Code also reads a project's `.mcp.json`, so a server you installed there for Claude Code may already work in Qwen Code.
+Qwen Code also reads a project's `.mcp.json`, so a server you installed there for Claude Code or Copilot CLI also works in Qwen Code, once you approve it. Kumi marks Qwen Code **will see it too**.
 
 Kumi writes `httpUrl` for Streamable HTTP servers and `url` for SSE ones, because that is how Qwen Code tells them apart. It ignores `type`. Qwen-only fields such as `trust`, `timeout`, `includeTools` or `oauth` aren't managed by Kumi, and reinstalling a server from Kumi replaces its whole entry. If a server doesn't show up, check the `mcp.allowed` and `mcp.excluded` lists in your settings.
 
@@ -958,7 +965,7 @@ Kilo can have several config files and merges them. Like Kilo, Kumi uses the fir
 - **Global**, in `~/.config/kilo`: `kilo.jsonc`, `kilo.json`, `opencode.jsonc`, `opencode.json`, `config.json`.
 - **Project**: `kilo.jsonc` or `kilo.json`, first in `.kilo`, then in `.kilocode`, then in the project folder itself.
 
-Kumi only shows the servers in that one file. Kilo also reads a project's `opencode.json`, so a server you installed there for OpenCode may already work in Kilo Code.
+Kumi only shows the servers in that one file. Kilo also reads a project's `opencode.json`, so a server you installed there for OpenCode also works in Kilo Code. Kumi marks Kilo Code **will see it too**.
 
 Entries look like OpenCode's, but sit directly under `mcp`. Kilo also accepts servers under `mcp.servers`; Kumi doesn't show those. For a remote server, Kilo tries Streamable HTTP first and then SSE, so Kumi writes both the same way. Fields such as `enabled`, `timeout` or `oauth` aren't managed by Kumi, and reinstalling a server from Kumi replaces its whole entry.
 

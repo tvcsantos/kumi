@@ -17,7 +17,7 @@ Each server is marked:
 | **partly managed** | Kumi installed it in some places; others were added by hand. |
 | **added manually** | Kumi didn't install it anywhere. |
 
-Expand a server to see each app and scope it's in, with its own **manual** or **managed** mark.
+Expand a server to see each config it's in, with its apps and scope, and its own **manual** or **managed** mark. Apps that use the same file are on one row, including those that only read it. **Edit** doesn't add the server to the config of an app that only reads the file.
 
 If a config file can't be read (for example, it isn't valid JSON), Kumi shows the error and leaves the file alone.
 
@@ -32,7 +32,7 @@ On a server:
 On each app entry:
 
 - **Config**: open the config file in your default editor.
-- **Remove**: remove it from just that config.
+- **Remove**: remove it from just that config. When apps share the file, as Claude Code and Copilot CLI do in a project, it's removed for all of them.
 
 Editing a server you added by hand adopts it: from then on, Kumi manages it.
 
@@ -48,7 +48,8 @@ In each folder, Kumi reads:
 
 | File | App |
 |---|---|
-| `.mcp.json` | Claude Code (project scope) |
+| `.mcp.json` | Claude Code (project scope) and Copilot CLI |
+| `.github/mcp.json`, if there's no `.mcp.json` | Copilot CLI |
 | `.vscode/mcp.json` | VS Code (workspace) |
 | `.cursor/mcp.json` | Grok Build (Cursor) |
 | `opencode.json` | OpenCode |

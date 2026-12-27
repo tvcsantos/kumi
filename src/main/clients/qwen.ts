@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import type { ServerSpec } from '@shared/types';
 import { anyExists, commonEntry, createJsonAdapter, parseCommonEntry, pathVar, requireProjectDir } from './common';
-import type { HostEnv } from './types';
+import type { ClientAdapter, HostEnv } from './types';
 
 /** `$QWEN_HOME`, else `~/.qwen`. */
 export function qwenDir(env: HostEnv): string {
@@ -23,7 +23,7 @@ function render(spec: ServerSpec): Record<string, unknown> {
   return { httpUrl: url, ...rest };
 }
 
-export const qwen = createJsonAdapter({
+const base = createJsonAdapter({
   id: 'qwen',
   displayName: 'Qwen Code',
   scopes: ['user', 'project'],
@@ -36,3 +36,5 @@ export const qwen = createJsonAdapter({
   render: (spec) => ({ entry: render(spec), warnings: [] }),
   parse,
 });
+
+export const qwen: ClientAdapter = { ...base, alsoReads: (dir) => [join(dir, '.mcp.json')] };
