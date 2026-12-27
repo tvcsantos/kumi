@@ -26,6 +26,7 @@ A desktop marketplace for MCP servers and [Agent Skills](https://agentskills.io)
 | Kiro | global, project (`.kiro/settings/mcp.json`) | `~/.kiro/settings/mcp.json` (shared by Kiro IDE and `kiro-cli`; honors `KIRO_HOME`) |
 | Devin | global, project (`.devin/mcp_config.json`), local | `~/.config/devin/mcp_config.json` (shared by Devin Desktop, formerly Windsurf, and the `devin` CLI) |
 | Factory Droid | global, project (`.factory/mcp.json`) | `~/.factory/mcp.json` |
+| OpenClaw | global | `~/.openclaw/openclaw.json` (`mcp.servers`; honors `OPENCLAW_HOME`, `OPENCLAW_STATE_DIR`, `OPENCLAW_CONFIG_PATH` and `OPENCLAW_PROFILE`) |
 
 Skills work in all of these except Claude Desktop and Air. See [which app reads which folder](docs/reference/apps.md#skills-folders).
 

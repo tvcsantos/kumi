@@ -1,6 +1,6 @@
 # Supported apps
 
-Kumi writes MCP servers into eighteen apps. This page lists, for each one, where its config lives, its format, and an example of what Kumi writes.
+Kumi writes MCP servers into nineteen apps. This page lists, for each one, where its config lives, its format, and an example of what Kumi writes.
 
 The examples install [Context7](https://context7.com) two ways: as a local npm package with an API key, and as a hosted server with an `Authorization` header.
 
@@ -26,6 +26,7 @@ The examples install [Context7](https://context7.com) two ways: as a local npm p
 | [Kiro](#kiro) | global, project | JSON | `mcpServers` |
 | [Devin](#devin) | global, project, local | JSONC | `mcpServers` |
 | [Factory Droid](#factory-droid) | global, project | JSON | `mcpServers` |
+| [OpenClaw](#openclaw) | global | JSONC | `mcp.servers` |
 
 ## Transports
 
@@ -49,12 +50,13 @@ The examples install [Context7](https://context7.com) two ways: as a local npm p
 | Kiro | ✅ | ✅ | ✅ |
 | Devin | ✅ | ✅ | ✅ |
 | Factory Droid | ✅ | ✅ | ✅ |
+| OpenClaw | ✅ | ✅ | ✅ |
 
 **via `mcp-remote`** means the app can't connect to that kind of server from its config file, so Kumi runs [`mcp-remote`](https://www.npmjs.com/package/mcp-remote), a stdio bridge, in its place. Headers are passed through environment variables named `MCP_HEADER_<NAME>`, which `mcp-remote` expands itself, so values with spaces need no quoting. The bridge needs Node.js.
 
 ## Skills folders
 
-Kumi installs [skills](../guide/skills) into sixteen of these apps: all but Claude Desktop and Air in JetBrains IDEs. *All compatible apps* uses the shared folder, plus an extra link or copy for the apps that need one. *Only these apps* uses each app's own folder.
+Kumi installs [skills](../guide/skills) into seventeen of these apps: all but Claude Desktop and Air in JetBrains IDEs. *All compatible apps* uses the shared folder, plus an extra link or copy for the apps that need one. *Only these apps* uses each app's own folder.
 
 ### Global
 
@@ -76,8 +78,9 @@ Kumi installs [skills](../guide/skills) into sixteen of these apps: all but Clau
 | Kiro | CLI only | `~/.kiro/skills` | |
 | Devin | ✅ | `~/.config/devin/skills` | `~/.claude/skills`, `~/.copilot/skills`, `~/.kiro/skills` |
 | Factory Droid | ✅ | `~/.factory/skills` | `~/.agent/skills` |
+| OpenClaw | Default folder only | `~/.openclaw/skills` | |
 
-The shared folder is `~/.agents/skills`. *All compatible apps* also gives Claude Code a link to it, and Hermes Agent and Kiro a copy, if Kumi detects them. Kiro gets a copy because Kiro IDE [doesn't follow links](https://github.com/kirodotdev/Kiro/issues/6401) in its skills folder. On Windows, the link is a directory junction, which doesn't need administrator rights; if Kumi can't make a link, it makes a copy. Some own folders follow an [environment variable](./environment#app-config-locations).
+The shared folder is `~/.agents/skills`. *All compatible apps* also gives Claude Code a link to it, and Hermes Agent and Kiro a copy, if Kumi detects them. Kiro gets a copy because Kiro IDE [doesn't follow links](https://github.com/kirodotdev/Kiro/issues/6401) in its skills folder. On Windows, the link is a directory junction, which doesn't need administrator rights; if Kumi can't make a link, it makes a copy. *Default folder only*: with a named profile or a moved folder, OpenClaw doesn't read the shared folder; pick it under *Only these apps* instead. Some own folders follow an [environment variable](./environment#app-config-locations).
 
 ### Project
 
@@ -96,11 +99,12 @@ The shared folder is `~/.agents/skills`. *All compatible apps* also gives Claude
 | Kiro | CLI only | `.kiro/skills` | |
 | Devin | ✅ | `.devin/skills` | `.claude/skills`, `.github/skills`, `.kiro/skills` |
 | Factory Droid | ✅ | `.factory/skills` | `.agent/skills` |
+| OpenClaw | Workspaces only | – | |
 
-The shared folder is `.agents/skills`. *Once trusted*: the app reads the project's skills, its own folder included, after you trust the project. In a project, *All compatible apps* gives Claude Code a copy instead of a link, because links in Git don't work on every computer. Kiro gets a copy there too.
+The shared folder is `.agents/skills`. *Once trusted*: the app reads the project's skills, its own folder included, after you trust the project. *Workspaces only*: OpenClaw reads them when the project is an agent's workspace. In a project, *All compatible apps* gives Claude Code a copy instead of a link, because links in Git don't work on every computer. Kiro gets a copy there too.
 
 ::: info How sure is this?
-Every app here except Junie, Cline, Hermes Agent, goose, Kiro, Devin and Factory Droid was checked with a real global skill on macOS. Those seven, the project folders and some of the *Also reads* entries come from each app's documentation or source code. If one is wrong, please [open an issue](https://github.com/tvcsantos/kumi/issues).
+Every app here except Junie, Cline, Hermes Agent, goose, Kiro, Devin, Factory Droid and OpenClaw was checked with a real global skill on macOS. Those eight, the project folders and some of the *Also reads* entries come from each app's documentation or source code. If one is wrong, please [open an issue](https://github.com/tvcsantos/kumi/issues).
 :::
 
 ## Claude Desktop
@@ -830,6 +834,55 @@ Droid expands `${NAME}` in `env` and `headers` from your environment. Droid-only
       "type": "http",
       "url": "https://mcp.context7.com/mcp",
       "headers": { "Authorization": "Bearer …" }
+    }
+  }
+}
+```
+
+:::
+
+## OpenClaw
+
+| | |
+|---|---|
+| **Global** | `~/.openclaw/openclaw.json`. Moved by `$OPENCLAW_CONFIG_PATH` (the file itself), `$OPENCLAW_STATE_DIR` (replaces `~/.openclaw`), `$OPENCLAW_PROFILE` (uses `~/.openclaw-<name>`) or `$OPENCLAW_HOME` (replaces your home folder). |
+| **Detected by** | `openclaw` on `PATH`, or the config folder or file |
+
+[OpenClaw](https://openclaw.ai) keeps servers next to its other settings, and Kumi only changes the server's own entry. The Gateway watches the file, so the next turn uses the change and there's nothing to restart. If you set `gateway.reload.mode` to `off`, restart the Gateway yourself. OpenClaw has no project-level MCP file.
+
+Kumi edits the file on this computer. If your Gateway runs on another one, install the server there.
+
+OpenClaw also accepts JSON5, such as keys without quotes. Kumi reads JSON with comments and trailing commas, but refuses a file that uses more of JSON5 than that. OpenClaw writes plain JSON whenever it saves the file itself, for example after `openclaw mcp add`. Servers that come from another file through `$include` aren't shown in Kumi.
+
+Kumi always writes `transport` for hosted servers, because OpenClaw reads a `url` without one as SSE. To sign in to a server that uses OAuth, add `"auth": "oauth"` to its entry and run `openclaw mcp login <name>`. OpenClaw-only fields such as `enabled`, `auth`, `cwd` or `toolFilter` aren't managed by Kumi, and reinstalling a server from Kumi replaces its whole entry and turns it on.
+
+OpenClaw replaces `${NAME}` with the variable from its environment, and `openclaw mcp doctor` warns about secrets written directly in the file.
+
+::: code-group
+
+```json [Local package]
+{
+  "mcp": {
+    "servers": {
+      "context7": {
+        "command": "npx",
+        "args": ["-y", "@upstash/context7-mcp@4.4.4"],
+        "env": { "CONTEXT7_API_KEY": "…" }
+      }
+    }
+  }
+}
+```
+
+```json [Hosted]
+{
+  "mcp": {
+    "servers": {
+      "context7": {
+        "url": "https://mcp.context7.com/mcp",
+        "headers": { "Authorization": "Bearer …" },
+        "transport": "streamable-http"
+      }
     }
   }
 }

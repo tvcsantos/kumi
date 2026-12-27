@@ -21,10 +21,16 @@ Some apps let you move their config with an environment variable. Kumi follows t
 | `HERMES_HOME` | Hermes Agent | Config is `$HERMES_HOME/config.yaml` instead of `~/.hermes/config.yaml`. |
 | `GOOSE_PATH_ROOT` | goose | Config is `$GOOSE_PATH_ROOT/config/config.yaml` instead of `~/.config/goose/config.yaml`. Must be an absolute path. |
 | `KIRO_HOME` | Kiro | Global config is `$KIRO_HOME/settings/mcp.json` instead of `~/.kiro/settings/mcp.json`. Must be an absolute path, and not your home folder or one above it. |
+| `OPENCLAW_CONFIG_PATH` | OpenClaw | The config file itself, instead of `~/.openclaw/openclaw.json`. |
+| `OPENCLAW_STATE_DIR` | OpenClaw | Replaces `~/.openclaw`. |
+| `OPENCLAW_PROFILE` | OpenClaw | A named profile uses `~/.openclaw-<name>` instead of `~/.openclaw`. |
+| `OPENCLAW_HOME` | OpenClaw | Replaces your home folder in the paths above. |
 | `PI_CODING_AGENT_DIR` | Pi | Global config is `$PI_CODING_AGENT_DIR/mcp.json` instead of `~/.pi/agent/mcp.json`. |
 | `APPDATA`, `LOCALAPPDATA` | Windows | Where Claude Desktop, VS Code, Hermes Agent, goose and Devin keep their config, and where Claude Desktop, goose, Kiro and Devin are detected. |
 
-`CLAUDE_CONFIG_DIR`, `XDG_CONFIG_HOME`, `CLINE_DIR`, `HERMES_HOME`, `GOOSE_PATH_ROOT`, `KIRO_HOME` and `PI_CODING_AGENT_DIR` also move the app's own [skills folder](./apps#skills-folders).
+`CLAUDE_CONFIG_DIR`, `XDG_CONFIG_HOME`, `CLINE_DIR`, `HERMES_HOME`, `GOOSE_PATH_ROOT`, `KIRO_HOME`, `OPENCLAW_STATE_DIR`, `OPENCLAW_PROFILE`, `OPENCLAW_HOME` and `PI_CODING_AGENT_DIR` also move the app's own [skills folder](./apps#skills-folders).
+
+The OpenClaw paths must be absolute or start with `~`. Kumi ignores relative ones.
 
 ## Your login shell
 
@@ -33,7 +39,7 @@ Apps opened from the Dock, Finder or a desktop launcher on macOS and Linux start
 So at startup Kumi asks your login shell (`$SHELL -ilc`, falling back to `/bin/zsh`) for:
 
 - `PATH`, merged with the one Kumi started with, to find `npx`, `uvx`, `docker`, `dnx` and the app commands it uses for detection;
-- `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `HERMES_HOME`, `GOOSE_PATH_ROOT`, `KIRO_HOME`, `CLINE_DIR`, `CLINE_DATA_DIR`, `CLINE_MCP_SETTINGS_PATH` and `XDG_CONFIG_HOME`, if Kumi didn't already have them;
+- `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `HERMES_HOME`, `GOOSE_PATH_ROOT`, `KIRO_HOME`, `OPENCLAW_HOME`, `OPENCLAW_STATE_DIR`, `OPENCLAW_CONFIG_PATH`, `OPENCLAW_PROFILE`, `CLINE_DIR`, `CLINE_DATA_DIR`, `CLINE_MCP_SETTINGS_PATH` and `XDG_CONFIG_HOME`, if Kumi didn't already have them;
 - the [certificate variables](#certificates) below, if Kumi didn't already have them;
 - `SSH_AUTH_SOCK` and `GIT_SSH_COMMAND`, so Git can sign in to [private skill repositories](../guide/skills#private-repositories-and-other-hosts) the way it does in your terminal.
 
@@ -66,5 +72,6 @@ Point Kumi at a throwaway home and data directory. This is mostly useful for dev
 ```bash
 env -u CLAUDE_CONFIG_DIR -u CODEX_HOME -u XDG_CONFIG_HOME -u PI_CODING_AGENT_DIR \
   -u CLINE_DIR -u CLINE_DATA_DIR -u CLINE_MCP_SETTINGS_PATH -u GOOSE_PATH_ROOT -u KIRO_HOME \
+  -u OPENCLAW_HOME -u OPENCLAW_STATE_DIR -u OPENCLAW_CONFIG_PATH -u OPENCLAW_PROFILE \
   HOME=/tmp/kumi-home KUMI_DATA_DIR=/tmp/kumi-home/.kumi npm run dev
 ```

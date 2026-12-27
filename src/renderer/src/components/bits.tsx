@@ -29,6 +29,7 @@ const CLIENT_STYLE: Record<ClientId, { short: string; color: string }> = {
   kiro: { short: 'Ki', color: '#9046ff' },
   devin: { short: 'De', color: '#1b8494' },
   droid: { short: 'Dr', color: '#b0407a' },
+  openclaw: { short: 'Ow', color: '#c22f3d' },
 };
 
 /** Kumi's own icon, in the variant that suits the current theme. */

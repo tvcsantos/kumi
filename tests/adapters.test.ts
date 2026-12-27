@@ -720,3 +720,72 @@ describe('droid', () => {
     expect(await adapter.detect(env([], [join('/h', '.factory')]))).toBe(true);
   });
 });
+
+describe('openclaw', () => {
+  const adapter = getAdapter('openclaw');
+  type Config = { mcp: { servers: Record<string, unknown> } };
+  const env = (vars: Record<string, string> = {}, bins: string[] = [], paths: string[] = []) =>
+    ({
+      home: '/h',
+      platform: 'darwin',
+      vars,
+      which: async (b: string) => (bins.includes(b) ? `/bin/${b}` : null),
+      exists: async (p: string) => paths.includes(p),
+    }) as never;
+
+  it('always writes the transport of a remote server, since OpenClaw reads a bare url as SSE', () => {
+    const local = parseJson(adapter.upsert('', stdio, user, mac).text) as Config;
+    expect(local.mcp.servers.context7).toEqual({ command: 'npx', args: stdio.args, env: stdio.env });
+    const http = parseJson(adapter.upsert('', remote, user, mac).text) as Config;
+    expect(http.mcp.servers.remote).toEqual({ url: remote.url, headers: remote.headers, transport: 'streamable-http' });
+    const sse = adapter.upsert('', { ...remote, transport: 'sse' }, user, mac);
+    expect(sse.warnings).toEqual([]);
+    expect((parseJson(sse.text) as Config).mcp.servers.remote).toEqual({ url: remote.url, headers: remote.headers, transport: 'sse' });
+  });
+
+  it('reads servers the way OpenClaw does, and not `$include`', () => {
+    const servers = adapter.readServers(fixture('openclaw.json'), user);
+    expect(Object.keys(servers)).toEqual(['playwright', 'legacy', 'docs']);
+    expect(servers.playwright).toMatchObject({ transport: 'stdio', command: 'npx', env: { PORT: '9000', HEADLESS: 'true', TOKEN: '${PLAYWRIGHT_TOKEN}' } });
+    expect(servers.legacy).toEqual({ name: 'legacy', transport: 'sse', url: 'https://mcp.example.com/sse', headers: { 'X-Team': 'core' } });
+    expect(servers.docs).toEqual({ name: 'docs', transport: 'streamable-http', url: 'https://mcp.example.com/mcp' });
+  });
+
+  it('keeps everything else in the file on install and remove', () => {
+    const before = fixture('openclaw.json');
+    const { text } = adapter.upsert(before, stdio, user, mac);
+    expect(text).toContain('// Written by hand');
+    const after = parseJson(text) as Config;
+    expect(after.mcp.servers.context7).toBeDefined();
+    delete after.mcp.servers.context7;
+    expect(after).toEqual(parseJson(before));
+    expect(parseJson(adapter.remove(text, 'context7', user))).toEqual(parseJson(before));
+  });
+
+  it('refuses a file with JSON5-only syntax instead of breaking it', () => {
+    const json5 = "{ mcp: { servers: { docs: { url: 'https://mcp.example.com/mcp' } } } }";
+    expect(() => adapter.readServers(json5, user)).toThrow(/Invalid JSON at line 1.*JSON5/);
+    expect(() => adapter.upsert(json5, stdio, user, mac)).toThrow(/Invalid JSON at line 1.*JSON5/);
+  });
+
+  it('uses openclaw.json in ~/.openclaw and follows the OpenClaw env vars', () => {
+    const path = (vars: Record<string, string>) => adapter.configPath(env(vars), user);
+    const usual = join('/h', '.openclaw', 'openclaw.json');
+    expect(path({})).toBe(usual);
+    expect(path({ OPENCLAW_PROFILE: 'work' })).toBe(join('/h', '.openclaw-work', 'openclaw.json'));
+    expect(path({ OPENCLAW_PROFILE: 'Default' })).toBe(usual);
+    expect(path({ OPENCLAW_PROFILE: '../x' })).toBe(usual);
+    expect(path({ OPENCLAW_HOME: '~/claw' })).toBe(join('/h', 'claw', '.openclaw', 'openclaw.json'));
+    expect(path({ OPENCLAW_STATE_DIR: '/s', OPENCLAW_PROFILE: 'work' })).toBe(join('/s', 'openclaw.json'));
+    expect(path({ OPENCLAW_STATE_DIR: 'relative' })).toBe(usual);
+    expect(path({ OPENCLAW_STATE_DIR: '/s', OPENCLAW_CONFIG_PATH: '~/c.json' })).toBe(join('/h', 'c.json'));
+    expect(adapter.scopes).toEqual(['user']);
+  });
+
+  it('is detected by its command, its folder or a moved config', async () => {
+    expect(await adapter.detect(env())).toBe(false);
+    expect(await adapter.detect(env({}, ['openclaw']))).toBe(true);
+    expect(await adapter.detect(env({}, [], [join('/h', '.openclaw')]))).toBe(true);
+    expect(await adapter.detect(env({ OPENCLAW_CONFIG_PATH: '/c.json' }, [], [join('/c.json')]))).toBe(true);
+  });
+});

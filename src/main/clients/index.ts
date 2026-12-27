@@ -13,13 +13,14 @@ import { hermes } from './hermes';
 import { jetbrainsAir } from './jetbrains-air';
 import { junie } from './junie';
 import { kiro } from './kiro';
+import { openclaw } from './openclaw';
 import { opencode } from './opencode';
 import { pi } from './pi';
 import type { ClientAdapter } from './types';
 import { vscode } from './vscode';
 import { zed } from './zed';
 
-export const ADAPTERS: ClientAdapter[] = [claudeDesktop, claudeCode, vscode, cursor, codex, copilotCli, opencode, pi, junie, jetbrainsAir, zed, cline, hermes, antigravity, goose, kiro, devin, droid];
+export const ADAPTERS: ClientAdapter[] = [claudeDesktop, claudeCode, vscode, cursor, codex, copilotCli, opencode, pi, junie, jetbrainsAir, zed, cline, hermes, antigravity, goose, kiro, devin, droid, openclaw];
 
 export function getAdapter(id: ClientId): ClientAdapter {
   const adapter = ADAPTERS.find((a) => a.id === id);

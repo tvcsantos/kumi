@@ -14,6 +14,7 @@ import { gooseConfigDir } from '../clients/goose';
 import { hermesHome } from '../clients/hermes';
 import { junieDir } from '../clients/junie';
 import { kiroDir } from '../clients/kiro';
+import { openclawDir, usesDefaultDir } from '../clients/openclaw';
 import { userDir as opencodeDir } from '../clients/opencode';
 import { agentDir as piDir } from '../clients/pi';
 import type { HostEnv } from '../clients/types';
@@ -52,6 +53,7 @@ const inProject =
   (dir: string): Folder =>
   (_env, project) =>
     join(project, dir, 'skills');
+const openclawSkills: Folder = (env) => join(openclawDir(env), 'skills');
 const claudeProject = inProject('.claude');
 const githubProject = inProject('.github');
 
@@ -130,6 +132,12 @@ const SKILL_APPS: Partial<Record<ClientId, SkillApp>> = {
   droid: {
     user: app((env) => join(factoryDir(env), 'skills'), [sharedUser, (env) => join(env.home, '.agent', 'skills')]),
     project: app(inProject('.factory'), [sharedProject, inProject('.agent')]),
+  },
+  openclaw: {
+    // With a profile or a moved folder, it skips the shared one.
+    user: app(openclawSkills, [(env) => (usesDefaultDir(env) ? sharedUser(env, '') : openclawSkills(env, ''))]),
+    // It also reads `skills` at the top of the workspace, but in other projects that folder is often something else.
+    project: app(undefined, [{ folder: sharedProject, only: "when it's an agent's workspace" }]),
   },
 };
 

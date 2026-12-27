@@ -47,6 +47,7 @@ const OWN: Partial<Record<ClientId, { user?: string[]; project?: string[] }>> = 
   kiro: { user: ['.kiro'], project: ['.kiro'] },
   devin: { user: ['.config', 'devin'], project: ['.devin'] },
   droid: { user: ['.factory'], project: ['.factory'] },
+  openclaw: { user: ['.openclaw'] },
 };
 
 describe('supported apps', () => {
@@ -126,8 +127,8 @@ describe('all compatible apps', () => {
     const folders = placementsFor(env, all, scope, [...CLIENT_IDS]).map((p) => p.folder);
     const reach = reachOf(env, folders, scope);
     expect(reach.map((r) => r.clientId)).toEqual(SKILL_APP_IDS);
-    // Only trust is left to the user; no app sees it in just one of its parts.
-    for (const r of reach) expect([undefined, 'once you trust the project']).toContain(r.only);
+    // Only trust and where an agent works are left to the user; no app sees it in just one of its parts.
+    for (const r of reach) expect([undefined, 'once you trust the project', "when it's an agent's workspace"]).toContain(r.only);
   });
 
   it('says what the shared folder alone reaches', () => {
@@ -157,6 +158,17 @@ describe('folders', () => {
     expect(folderOf('devin')).toBe(join(at('xdg'), 'devin', 'skills'));
     // Other apps look for Claude Code's skills in the usual place, so they don't see the moved ones.
     expect(reachOf(moved, [join(at('claude'), 'skills')], user)).toEqual([{ clientId: 'claude-code' }]);
+  });
+
+  it('knows OpenClaw skips the shared folder unless its own is the default one', () => {
+    const reads = (vars: Record<string, string>) => reachOf(makeEnv({ vars }), [shared], user).some((r) => r.clientId === 'openclaw');
+    expect(reads({})).toBe(true);
+    expect(reads({ OPENCLAW_HOME: join('/', 'moved') })).toBe(true);
+    expect(reads({ OPENCLAW_STATE_DIR: '~/.openclaw' })).toBe(true);
+    expect(reads({ OPENCLAW_PROFILE: 'work' })).toBe(false);
+    expect(reads({ OPENCLAW_STATE_DIR: join('/', 'moved') })).toBe(false);
+    const work = makeEnv({ vars: { OPENCLAW_PROFILE: 'work' } });
+    expect(placementsFor(work, only('openclaw'), user, [])[0].folder).toBe(join(home, '.openclaw-work', 'skills'));
   });
 
   it("uses Hermes' folder on Windows", () => {

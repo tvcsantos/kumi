@@ -1,0 +1,28 @@
+{
+  // Written by hand; OpenClaw drops comments when it saves the file itself.
+  "gateway": { "mode": "local", "port": 18789 },
+  "agents": { "defaults": { "workspace": "~/.openclaw/workspace" } },
+  "mcp": {
+    "sessionIdleTtlMs": 600000,
+    "servers": {
+      "$include": "./team-servers.json",
+      "playwright": {
+        "command": "npx",
+        "args": ["-y", "@playwright/mcp@latest"],
+        "env": { "PORT": 9000, "HEADLESS": true, "TOKEN": "${PLAYWRIGHT_TOKEN}" },
+        "cwd": "/srv/tools",
+        "enabled": false
+      },
+      "legacy": {
+        "url": "https://mcp.example.com/sse",
+        "headers": { "X-Team": "core" }
+      },
+      "docs": {
+        "url": "https://mcp.example.com/mcp",
+        "transport": "streamable-http",
+        "auth": "oauth",
+        "toolFilter": { "include": ["search", "read_*"] },
+      },
+    },
+  },
+}
