@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- Next Version Placeholder -->
 
+## [0.14.0-rc.1](https://github.com/tvcsantos/kumi/compare/v0.14.0-rc.0...v0.14.0-rc.1) - 2026-12-27
+
+### 🐛 Bug Fixes
+
+* Update release candidates to the stable release ([7a8833b](https://github.com/tvcsantos/kumi/commit/7a8833bf81374f123d6558317d8a1fc27f9c4c91))
+
 ## [0.14.0-rc.0](https://github.com/tvcsantos/kumi/compare/v0.13.0...v0.14.0-rc.0) - 2026-12-27
 
 ### ✨ Features
