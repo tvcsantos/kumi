@@ -789,3 +789,59 @@ describe('openclaw', () => {
     expect(await adapter.detect(env({ OPENCLAW_CONFIG_PATH: '/c.json' }, [], [join('/c.json')]))).toBe(true);
   });
 });
+
+describe('qwen', () => {
+  const adapter = getAdapter('qwen');
+  type Config = { mcpServers: Record<string, unknown> };
+  const env = (vars: Record<string, string> = {}, bins: string[] = [], paths: string[] = []) =>
+    ({
+      home: '/h',
+      platform: 'darwin',
+      vars,
+      which: async (b: string) => (bins.includes(b) ? `/bin/${b}` : null),
+      exists: async (p: string) => paths.includes(p),
+    }) as never;
+
+  it('writes httpUrl for Streamable HTTP and url for SSE', () => {
+    const local = parseJson(adapter.upsert('', stdio, user, mac).text) as Config;
+    expect(local.mcpServers.context7).toEqual({ command: 'npx', args: stdio.args, env: stdio.env });
+    const http = parseJson(adapter.upsert('', remote, user, mac).text) as Config;
+    expect(http.mcpServers.remote).toEqual({ httpUrl: remote.url, headers: remote.headers });
+    const sse = adapter.upsert('', { ...remote, transport: 'sse' }, user, mac);
+    expect(sse.warnings).toEqual([]);
+    expect((parseJson(sse.text) as Config).mcpServers.remote).toEqual({ url: remote.url, headers: remote.headers });
+  });
+
+  it('reads servers the way Qwen Code does: httpUrl wins and type is ignored', () => {
+    const servers = adapter.readServers(fixture('qwen_settings.json'), user);
+    expect(servers['python-tools']).toMatchObject({ transport: 'stdio', command: 'python', env: { API_KEY: '${EXTERNAL_API_KEY}' } });
+    expect(servers.docs).toEqual({ name: 'docs', transport: 'streamable-http', url: 'https://mcp.example.com/mcp', headers: { 'X-Team': 'core' } });
+    expect(servers.legacy).toEqual({ name: 'legacy', transport: 'sse', url: 'https://mcp.example.com/sse' });
+    expect(servers.both).toEqual({ name: 'both', transport: 'streamable-http', url: 'https://both.example.com/mcp' });
+  });
+
+  it('keeps other settings and servers on install and remove', () => {
+    const before = fixture('qwen_settings.json');
+    const { text } = adapter.upsert(before, stdio, user, mac);
+    expect(text).toContain('// Qwen Code keeps servers');
+    const after = parseJson(text) as Config;
+    expect(after.mcpServers.context7).toBeDefined();
+    delete after.mcpServers.context7;
+    expect(after).toEqual(parseJson(before));
+    expect(adapter.remove(text, 'context7', user)).toBe(before);
+  });
+
+  it('uses settings.json in ~/.qwen, $QWEN_HOME or the project', () => {
+    expect(adapter.configPath(env(), user)).toBe(join('/h', '.qwen', 'settings.json'));
+    expect(adapter.configPath(env({ QWEN_HOME: '/q' }), user)).toBe(join('/q', 'settings.json'));
+    expect(adapter.configPath(env({ QWEN_HOME: '~/q' }), user)).toBe(join('/h', 'q', 'settings.json'));
+    expect(adapter.configPath(env({ QWEN_HOME: 'relative' }), user)).toBe(join('/h', '.qwen', 'settings.json'));
+    expect(adapter.configPath(env({ QWEN_HOME: '/q' }), { kind: 'project', projectDir: '/repo' })).toBe(join('/repo', '.qwen', 'settings.json'));
+  });
+
+  it('is detected by its command or its folder', async () => {
+    expect(await adapter.detect(env())).toBe(false);
+    expect(await adapter.detect(env({}, ['qwen']))).toBe(true);
+    expect(await adapter.detect(env({}, [], [join('/h', '.qwen')]))).toBe(true);
+  });
+});

@@ -1,6 +1,6 @@
 # Supported apps
 
-Kumi writes MCP servers into nineteen apps. This page lists, for each one, where its config lives, its format, and an example of what Kumi writes.
+Kumi writes MCP servers into twenty apps. This page lists, for each one, where its config lives, its format, and an example of what Kumi writes.
 
 The examples install [Context7](https://context7.com) two ways: as a local npm package with an API key, and as a hosted server with an `Authorization` header.
 
@@ -27,6 +27,7 @@ The examples install [Context7](https://context7.com) two ways: as a local npm p
 | [Devin](#devin) | global, project, local | JSONC | `mcpServers` |
 | [Factory Droid](#factory-droid) | global, project | JSON | `mcpServers` |
 | [OpenClaw](#openclaw) | global | JSONC | `mcp.servers` |
+| [Qwen Code](#qwen-code) | global, project | JSONC | `mcpServers` |
 
 ## Transports
 
@@ -51,12 +52,13 @@ The examples install [Context7](https://context7.com) two ways: as a local npm p
 | Devin | ✅ | ✅ | ✅ |
 | Factory Droid | ✅ | ✅ | ✅ |
 | OpenClaw | ✅ | ✅ | ✅ |
+| Qwen Code | ✅ | ✅ | ✅ |
 
 **via `mcp-remote`** means the app can't connect to that kind of server from its config file, so Kumi runs [`mcp-remote`](https://www.npmjs.com/package/mcp-remote), a stdio bridge, in its place. Headers are passed through environment variables named `MCP_HEADER_<NAME>`, which `mcp-remote` expands itself, so values with spaces need no quoting. The bridge needs Node.js.
 
 ## Skills folders
 
-Kumi installs [skills](../guide/skills) into seventeen of these apps: all but Claude Desktop and Air in JetBrains IDEs. *All compatible apps* uses the shared folder, plus an extra link or copy for the apps that need one. *Only these apps* uses each app's own folder.
+Kumi installs [skills](../guide/skills) into eighteen of these apps: all but Claude Desktop and Air in JetBrains IDEs. *All compatible apps* uses the shared folder, plus an extra link or copy for the apps that need one. *Only these apps* uses each app's own folder.
 
 ### Global
 
@@ -79,6 +81,7 @@ Kumi installs [skills](../guide/skills) into seventeen of these apps: all but Cl
 | Devin | ✅ | `~/.config/devin/skills` | `~/.claude/skills`, `~/.copilot/skills`, `~/.kiro/skills` |
 | Factory Droid | ✅ | `~/.factory/skills` | `~/.agent/skills` |
 | OpenClaw | Default folder only | `~/.openclaw/skills` | |
+| Qwen Code | ✅ | `~/.qwen/skills` | |
 
 The shared folder is `~/.agents/skills`. *All compatible apps* also gives Claude Code a link to it, and Hermes Agent and Kiro a copy, if Kumi detects them. Kiro gets a copy because Kiro IDE [doesn't follow links](https://github.com/kirodotdev/Kiro/issues/6401) in its skills folder. On Windows, the link is a directory junction, which doesn't need administrator rights; if Kumi can't make a link, it makes a copy. *Default folder only*: with a named profile or a moved folder, OpenClaw doesn't read the shared folder; pick it under *Only these apps* instead. Some own folders follow an [environment variable](./environment#app-config-locations).
 
@@ -100,11 +103,12 @@ The shared folder is `~/.agents/skills`. *All compatible apps* also gives Claude
 | Devin | ✅ | `.devin/skills` | `.claude/skills`, `.github/skills`, `.kiro/skills` |
 | Factory Droid | ✅ | `.factory/skills` | `.agent/skills` |
 | OpenClaw | Workspaces only | – | |
+| Qwen Code | ✅ | `.qwen/skills` | |
 
 The shared folder is `.agents/skills`. *Once trusted*: the app reads the project's skills, its own folder included, after you trust the project. *Workspaces only*: OpenClaw reads them when the project is an agent's workspace. In a project, *All compatible apps* gives Claude Code a copy instead of a link, because links in Git don't work on every computer. Kiro gets a copy there too.
 
 ::: info How sure is this?
-Every app here except Junie, Cline, Hermes Agent, goose, Kiro, Devin, Factory Droid and OpenClaw was checked with a real global skill on macOS. Those eight, the project folders and some of the *Also reads* entries come from each app's documentation or source code. If one is wrong, please [open an issue](https://github.com/tvcsantos/kumi/issues).
+Every app here except Junie, Cline, Hermes Agent, goose, Kiro, Devin, Factory Droid, OpenClaw and Qwen Code was checked with a real global skill on macOS. Those nine, the project folders and some of the *Also reads* entries come from each app's documentation or source code. If one is wrong, please [open an issue](https://github.com/tvcsantos/kumi/issues).
 :::
 
 ## Claude Desktop
@@ -883,6 +887,51 @@ OpenClaw replaces `${NAME}` with the variable from its environment, and `opencla
         "headers": { "Authorization": "Bearer …" },
         "transport": "streamable-http"
       }
+    }
+  }
+}
+```
+
+:::
+
+## Qwen Code
+
+| | |
+|---|---|
+| **Global** | `~/.qwen/settings.json`, or `$QWEN_HOME/settings.json` |
+| **Project** | `<project>/.qwen/settings.json` |
+| **Detected by** | `qwen` on `PATH`, or the config folder |
+
+[Qwen Code](https://github.com/QwenLM/qwen-code) keeps servers next to its other settings, and Kumi only changes the server's own entry. When a server is in both files, the project's one wins. A running session picks up the change, so there's nothing to restart.
+
+Qwen Code asks you to approve a project server the first time it sees it, and again when it changes. If you turned on trusted folders, it connects no servers in a folder you don't trust, global ones included.
+
+Qwen Code also reads a project's `.mcp.json`, so a server you installed there for Claude Code may already work in Qwen Code.
+
+Kumi writes `httpUrl` for Streamable HTTP servers and `url` for SSE ones, because that is how Qwen Code tells them apart. It ignores `type`. Qwen-only fields such as `trust`, `timeout`, `includeTools` or `oauth` aren't managed by Kumi, and reinstalling a server from Kumi replaces its whole entry. If a server doesn't show up, check the `mcp.allowed` and `mcp.excluded` lists in your settings.
+
+Qwen Code replaces `$NAME` and `${NAME}` in its settings with variables from your environment.
+
+::: code-group
+
+```json [Local package]
+{
+  "mcpServers": {
+    "context7": {
+      "command": "npx",
+      "args": ["-y", "@upstash/context7-mcp@4.4.4"],
+      "env": { "CONTEXT7_API_KEY": "…" }
+    }
+  }
+}
+```
+
+```json [Hosted]
+{
+  "mcpServers": {
+    "context7": {
+      "httpUrl": "https://mcp.context7.com/mcp",
+      "headers": { "Authorization": "Bearer …" }
     }
   }
 }

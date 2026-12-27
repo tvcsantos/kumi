@@ -1,7 +1,9 @@
+import { isAbsolute, normalize } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import type { JSONPath } from 'jsonc-parser';
 import type { ClientId, ScopeKind, ScopeRef, ServerSpec, Transport } from '@shared/types';
 import { getAt, parseJson, removeAt, setAt } from '../config-io/json';
+import { expandHome } from '../skills/sources';
 import type { ClientAdapter, EditResult, HostEnv, RenderOptions } from './types';
 
 export class UnsupportedError extends Error {
@@ -14,6 +16,13 @@ export class UnsupportedError extends Error {
 export function requireProjectDir(scope: ScopeRef): string {
   if (!scope.projectDir) throw new Error(`Scope "${scope.kind}" needs a project folder`);
   return scope.projectDir;
+}
+
+/** A path from a variable, which may start with `~`. Apps resolve a relative one against their own working folder, which Kumi can't know, so it's ignored. */
+export function pathVar(env: HostEnv, name: string, home: string): string | undefined {
+  const value = env.vars[name]?.trim();
+  const path = value && expandHome(value, home);
+  return path && isAbsolute(path) ? normalize(path) : undefined;
 }
 
 const NODE_SHIMS = new Set(['npx', 'npm', 'pnpm', 'pnpx', 'yarn', 'bunx']);

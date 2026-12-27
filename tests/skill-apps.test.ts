@@ -48,6 +48,7 @@ const OWN: Partial<Record<ClientId, { user?: string[]; project?: string[] }>> = 
   devin: { user: ['.config', 'devin'], project: ['.devin'] },
   droid: { user: ['.factory'], project: ['.factory'] },
   openclaw: { user: ['.openclaw'] },
+  qwen: { user: ['.qwen'], project: ['.qwen'] },
 };
 
 describe('supported apps', () => {
@@ -145,7 +146,7 @@ describe('folders', () => {
     const at = (name: string) => join('/', 'moved', name);
     const moved = makeEnv({
       xdgConfig: at('xdg'),
-      vars: { CLAUDE_CONFIG_DIR: at('claude'), HERMES_HOME: at('hermes'), PI_CODING_AGENT_DIR: at('pi'), CLINE_DIR: at('cline'), KIRO_HOME: at('kiro') },
+      vars: { CLAUDE_CONFIG_DIR: at('claude'), HERMES_HOME: at('hermes'), PI_CODING_AGENT_DIR: at('pi'), CLINE_DIR: at('cline'), KIRO_HOME: at('kiro'), QWEN_HOME: at('qwen') },
     });
     const folderOf = (id: ClientId) => placementsFor(moved, only(id), user, [])[0].folder;
     expect(folderOf('claude-code')).toBe(join(at('claude'), 'skills'));
@@ -153,6 +154,7 @@ describe('folders', () => {
     expect(folderOf('pi')).toBe(join(at('pi'), 'skills'));
     expect(folderOf('cline')).toBe(join(at('cline'), 'skills'));
     expect(folderOf('kiro')).toBe(join(at('kiro'), 'skills'));
+    expect(folderOf('qwen')).toBe(join(at('qwen'), 'skills'));
     expect(folderOf('opencode')).toBe(join(at('xdg'), 'opencode', 'skills'));
     expect(folderOf('goose')).toBe(join(at('xdg'), 'goose', 'skills'));
     expect(folderOf('devin')).toBe(join(at('xdg'), 'devin', 'skills'));

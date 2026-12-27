@@ -17,6 +17,7 @@ import { kiroDir } from '../clients/kiro';
 import { openclawDir, usesDefaultDir } from '../clients/openclaw';
 import { userDir as opencodeDir } from '../clients/opencode';
 import { agentDir as piDir } from '../clients/pi';
+import { qwenDir } from '../clients/qwen';
 import type { HostEnv } from '../clients/types';
 
 /** Finds a skills folder. `project` is the project's folder in project scope. */
@@ -138,6 +139,10 @@ const SKILL_APPS: Partial<Record<ClientId, SkillApp>> = {
     user: app(openclawSkills, [(env) => (usesDefaultDir(env) ? sharedUser(env, '') : openclawSkills(env, ''))]),
     // It also reads `skills` at the top of the workspace, but in other projects that folder is often something else.
     project: app(undefined, [{ folder: sharedProject, only: "when it's an agent's workspace" }]),
+  },
+  qwen: {
+    user: app((env) => join(qwenDir(env), 'skills'), [sharedUser]),
+    project: app(inProject('.qwen'), [sharedProject]),
   },
 };
 

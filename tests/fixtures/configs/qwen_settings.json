@@ -1,0 +1,29 @@
+{
+  // Qwen Code keeps servers next to its other settings.
+  "$version": 4,
+  "model": { "name": "qwen3-coder-plus" },
+  "mcp": { "excluded": ["experimental-*"] },
+  "mcpServers": {
+    "python-tools": {
+      "command": "python",
+      "args": ["-m", "my_mcp_server", "--port", "8080"],
+      "cwd": "./mcp-servers/python",
+      "env": { "API_KEY": "${EXTERNAL_API_KEY}" },
+      "timeout": 15000,
+      "trust": true
+    },
+    "docs": {
+      "httpUrl": "https://mcp.example.com/mcp",
+      "headers": { "X-Team": "core" },
+      "includeTools": ["search"]
+    },
+    "legacy": {
+      "url": "https://mcp.example.com/sse",
+      "type": "http"
+    },
+    "both": {
+      "url": "https://both.example.com/sse",
+      "httpUrl": "https://both.example.com/mcp"
+    }
+  }
+}

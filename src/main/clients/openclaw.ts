@@ -1,16 +1,8 @@
-import { isAbsolute, join, normalize } from 'node:path';
+import { join } from 'node:path';
 import type { ServerSpec } from '@shared/types';
 import { ConfigParseError } from '../config-io/json';
-import { expandHome } from '../skills/sources';
-import { anyExists, commonEntry, createJsonAdapter, parseCommonEntry } from './common';
+import { anyExists, commonEntry, createJsonAdapter, parseCommonEntry, pathVar } from './common';
 import type { HostEnv } from './types';
-
-/** A path from a variable, which may start with `~`. OpenClaw resolves a relative one against its own working folder, which Kumi can't know. */
-function pathVar(env: HostEnv, name: string, home: string): string | undefined {
-  const value = env.vars[name]?.trim();
-  const path = value && expandHome(value, home);
-  return path && isAbsolute(path) ? normalize(path) : undefined;
-}
 
 const openclawHome = (env: HostEnv): string => pathVar(env, 'OPENCLAW_HOME', env.home) ?? env.home;
 
