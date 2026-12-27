@@ -28,6 +28,7 @@ const CLIENT_STYLE: Record<ClientId, { short: string; color: string }> = {
   goose: { short: 'Go', color: '#3f7480' },
   kiro: { short: 'Ki', color: '#9046ff' },
   devin: { short: 'De', color: '#1b8494' },
+  droid: { short: 'Dr', color: '#b0407a' },
 };
 
 /** Kumi's own icon, in the variant that suits the current theme. */

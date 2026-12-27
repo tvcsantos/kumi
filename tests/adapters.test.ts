@@ -668,3 +668,55 @@ describe('devin', () => {
     expect(await adapter.detect(env('win32', [], [join('/h', 'Local', 'Programs', 'Devin')]))).toBe(true);
   });
 });
+
+describe('droid', () => {
+  const adapter = getAdapter('droid');
+  type Config = { mcpServers: Record<string, unknown> };
+  const env = (bins: string[] = [], paths: string[] = []) =>
+    ({
+      home: '/h',
+      platform: 'darwin',
+      vars: {},
+      which: async (b: string) => (bins.includes(b) ? `/bin/${b}` : null),
+      exists: async (p: string) => paths.includes(p),
+    }) as never;
+
+  it('writes the type of every server and connects to SSE directly', () => {
+    const local = parseJson(adapter.upsert('', stdio, user, mac).text) as Config;
+    expect(local.mcpServers.context7).toEqual({ type: 'stdio', command: 'npx', args: stdio.args, env: stdio.env });
+    const http = parseJson(adapter.upsert('', remote, user, mac).text) as Config;
+    expect(http.mcpServers.remote).toEqual({ type: 'http', url: remote.url, headers: remote.headers });
+    const sse = adapter.upsert('', { ...remote, transport: 'sse' }, user, mac);
+    expect(sse.warnings).toEqual([]);
+    expect((parseJson(sse.text) as Config).mcpServers.remote).toEqual({ type: 'sse', url: remote.url, headers: remote.headers });
+  });
+
+  it('reads every transport, with or without a type for stdio', () => {
+    const servers = adapter.readServers(fixture('droid_mcp.json'), user);
+    expect(servers.playwright).toMatchObject({ transport: 'stdio', command: 'npx' });
+    expect(servers.airtable).toMatchObject({ transport: 'stdio', env: { AIRTABLE_API_KEY: '${AIRTABLE_API_KEY}' } });
+    expect(servers.legacy).toEqual({ name: 'legacy', transport: 'sse', url: 'https://mcp.example.com/sse', headers: { 'X-Team': 'core' } });
+    expect(servers.partner).toEqual({ name: 'partner', transport: 'streamable-http', url: 'https://mcp.partner.example.com/mcp' });
+  });
+
+  it('keeps other servers and their Droid-only fields on install and remove', () => {
+    const before = fixture('droid_mcp.json');
+    const { text } = adapter.upsert(before, stdio, user, mac);
+    const { context7, ...others } = (parseJson(text) as Config).mcpServers;
+    expect(context7).toBeDefined();
+    expect({ mcpServers: others }).toEqual(parseJson(before));
+    expect(parseJson(adapter.remove(text, 'context7', user))).toEqual(parseJson(before));
+  });
+
+  it('uses mcp.json in ~/.factory or the project', () => {
+    expect(adapter.configPath(env(), user)).toBe(join('/h', '.factory', 'mcp.json'));
+    expect(adapter.configPath(env(), { kind: 'project', projectDir: '/repo' })).toBe(join('/repo', '.factory', 'mcp.json'));
+  });
+
+  it('is detected by its commands or its folder', async () => {
+    expect(await adapter.detect(env())).toBe(false);
+    expect(await adapter.detect(env(['droid']))).toBe(true);
+    expect(await adapter.detect(env(['factory-desktop']))).toBe(true);
+    expect(await adapter.detect(env([], [join('/h', '.factory')]))).toBe(true);
+  });
+});

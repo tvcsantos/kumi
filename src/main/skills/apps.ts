@@ -9,6 +9,7 @@ import { getAdapter } from '../clients';
 import { geminiDir } from '../clients/antigravity';
 import { clineDir } from '../clients/cline';
 import { devinDir } from '../clients/devin';
+import { factoryDir } from '../clients/droid';
 import { gooseConfigDir } from '../clients/goose';
 import { hermesHome } from '../clients/hermes';
 import { junieDir } from '../clients/junie';
@@ -125,6 +126,10 @@ const SKILL_APPS: Partial<Record<ClientId, SkillApp>> = {
     // here; it also reads Codex's old `.codex/skills` and Windsurf's. Its docs name `~/.kiro` and don't mention `KIRO_HOME`.
     user: app((env) => join(devinDir(env), 'skills'), [sharedUser, claudeDefault, copilotUser, (env) => join(env.home, '.kiro', 'skills')]),
     project: app(inProject('.devin'), [sharedProject, claudeProject, githubProject, inProject('.kiro')]),
+  },
+  droid: {
+    user: app((env) => join(factoryDir(env), 'skills'), [sharedUser, (env) => join(env.home, '.agent', 'skills')]),
+    project: app(inProject('.factory'), [sharedProject, inProject('.agent')]),
   },
 };
 

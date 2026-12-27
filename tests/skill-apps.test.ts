@@ -46,6 +46,7 @@ const OWN: Partial<Record<ClientId, { user?: string[]; project?: string[] }>> = 
   goose: { user: ['.config', 'goose'], project: ['.goose'] },
   kiro: { user: ['.kiro'], project: ['.kiro'] },
   devin: { user: ['.config', 'devin'], project: ['.devin'] },
+  droid: { user: ['.factory'], project: ['.factory'] },
 };
 
 describe('supported apps', () => {

@@ -1,6 +1,6 @@
 # Supported apps
 
-Kumi writes MCP servers into seventeen apps. This page lists, for each one, where its config lives, its format, and an example of what Kumi writes.
+Kumi writes MCP servers into eighteen apps. This page lists, for each one, where its config lives, its format, and an example of what Kumi writes.
 
 The examples install [Context7](https://context7.com) two ways: as a local npm package with an API key, and as a hosted server with an `Authorization` header.
 
@@ -25,6 +25,7 @@ The examples install [Context7](https://context7.com) two ways: as a local npm p
 | [goose](#goose) | global | YAML | `extensions` |
 | [Kiro](#kiro) | global, project | JSON | `mcpServers` |
 | [Devin](#devin) | global, project, local | JSONC | `mcpServers` |
+| [Factory Droid](#factory-droid) | global, project | JSON | `mcpServers` |
 
 ## Transports
 
@@ -47,12 +48,13 @@ The examples install [Context7](https://context7.com) two ways: as a local npm p
 | goose | ✅ | ✅ | via `mcp-remote` |
 | Kiro | ✅ | ✅ | ✅ |
 | Devin | ✅ | ✅ | ✅ |
+| Factory Droid | ✅ | ✅ | ✅ |
 
 **via `mcp-remote`** means the app can't connect to that kind of server from its config file, so Kumi runs [`mcp-remote`](https://www.npmjs.com/package/mcp-remote), a stdio bridge, in its place. Headers are passed through environment variables named `MCP_HEADER_<NAME>`, which `mcp-remote` expands itself, so values with spaces need no quoting. The bridge needs Node.js.
 
 ## Skills folders
 
-Kumi installs [skills](../guide/skills) into fifteen of these apps: all but Claude Desktop and Air in JetBrains IDEs. *All compatible apps* uses the shared folder, plus an extra link or copy for the apps that need one. *Only these apps* uses each app's own folder.
+Kumi installs [skills](../guide/skills) into sixteen of these apps: all but Claude Desktop and Air in JetBrains IDEs. *All compatible apps* uses the shared folder, plus an extra link or copy for the apps that need one. *Only these apps* uses each app's own folder.
 
 ### Global
 
@@ -73,6 +75,7 @@ Kumi installs [skills](../guide/skills) into fifteen of these apps: all but Clau
 | goose | ✅ | `~/.config/goose/skills` | `~/.claude/skills`, `~/.config/agents/skills` |
 | Kiro | CLI only | `~/.kiro/skills` | |
 | Devin | ✅ | `~/.config/devin/skills` | `~/.claude/skills`, `~/.copilot/skills`, `~/.kiro/skills` |
+| Factory Droid | ✅ | `~/.factory/skills` | `~/.agent/skills` |
 
 The shared folder is `~/.agents/skills`. *All compatible apps* also gives Claude Code a link to it, and Hermes Agent and Kiro a copy, if Kumi detects them. Kiro gets a copy because Kiro IDE [doesn't follow links](https://github.com/kirodotdev/Kiro/issues/6401) in its skills folder. On Windows, the link is a directory junction, which doesn't need administrator rights; if Kumi can't make a link, it makes a copy. Some own folders follow an [environment variable](./environment#app-config-locations).
 
@@ -92,11 +95,12 @@ The shared folder is `~/.agents/skills`. *All compatible apps* also gives Claude
 | goose | ✅ | `.goose/skills` | `.claude/skills` |
 | Kiro | CLI only | `.kiro/skills` | |
 | Devin | ✅ | `.devin/skills` | `.claude/skills`, `.github/skills`, `.kiro/skills` |
+| Factory Droid | ✅ | `.factory/skills` | `.agent/skills` |
 
 The shared folder is `.agents/skills`. *Once trusted*: the app reads the project's skills, its own folder included, after you trust the project. In a project, *All compatible apps* gives Claude Code a copy instead of a link, because links in Git don't work on every computer. Kiro gets a copy there too.
 
 ::: info How sure is this?
-Every app here except Junie, Cline, Hermes Agent, goose, Kiro and Devin was checked with a real global skill on macOS. Those six, the project folders and some of the *Also reads* entries come from each app's documentation or source code. If one is wrong, please [open an issue](https://github.com/tvcsantos/kumi/issues).
+Every app here except Junie, Cline, Hermes Agent, goose, Kiro, Devin and Factory Droid was checked with a real global skill on macOS. Those seven, the project folders and some of the *Also reads* entries come from each app's documentation or source code. If one is wrong, please [open an issue](https://github.com/tvcsantos/kumi/issues).
 :::
 
 ## Claude Desktop
@@ -780,6 +784,51 @@ Kumi writes `"transport": "http"` or `"sse"` for hosted servers and nothing for 
     "context7": {
       "url": "https://mcp.context7.com/mcp",
       "transport": "http",
+      "headers": { "Authorization": "Bearer …" }
+    }
+  }
+}
+```
+
+:::
+
+## Factory Droid
+
+| | |
+|---|---|
+| **Global** | `~/.factory/mcp.json` |
+| **Project** | `<project>/.factory/mcp.json` |
+| **Detected by** | `droid` or `factory-desktop` on `PATH`, or `~/.factory` |
+
+[Droid](https://factory.ai) reloads these files when they change, so there's nothing to restart. It also reads `.factory/mcp.json` in the folders above a project; Kumi only shows the ones in folders you add.
+
+The project file is meant to be committed, so don't install a server with secrets there. Use **Global** for those. Droid's `/mcp` screen can't remove a project server, but Kumi can.
+
+If you turn a project server off in Droid, it saves a copy to your global file, and the project file stays as it was. After you remove that server from the project, remove the copy too.
+
+Droid expands `${NAME}` in `env` and `headers` from your environment. Droid-only fields such as `disabled`, `disabledTools`, `timeout` or `oauth` aren't managed by Kumi, and reinstalling a server from Kumi replaces its whole entry and turns it on. If your organization limits which servers are allowed, a blocked one stays in the file but Droid doesn't load it.
+
+::: code-group
+
+```json [Local package]
+{
+  "mcpServers": {
+    "context7": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@upstash/context7-mcp@4.4.4"],
+      "env": { "CONTEXT7_API_KEY": "…" }
+    }
+  }
+}
+```
+
+```json [Hosted]
+{
+  "mcpServers": {
+    "context7": {
+      "type": "http",
+      "url": "https://mcp.context7.com/mcp",
       "headers": { "Authorization": "Bearer …" }
     }
   }

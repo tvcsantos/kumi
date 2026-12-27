@@ -7,6 +7,7 @@ import { codex } from './codex';
 import { copilotCli } from './copilot-cli';
 import { cursor } from './cursor';
 import { devin } from './devin';
+import { droid } from './droid';
 import { goose } from './goose';
 import { hermes } from './hermes';
 import { jetbrainsAir } from './jetbrains-air';
@@ -18,7 +19,7 @@ import type { ClientAdapter } from './types';
 import { vscode } from './vscode';
 import { zed } from './zed';
 
-export const ADAPTERS: ClientAdapter[] = [claudeDesktop, claudeCode, vscode, cursor, codex, copilotCli, opencode, pi, junie, jetbrainsAir, zed, cline, hermes, antigravity, goose, kiro, devin];
+export const ADAPTERS: ClientAdapter[] = [claudeDesktop, claudeCode, vscode, cursor, codex, copilotCli, opencode, pi, junie, jetbrainsAir, zed, cline, hermes, antigravity, goose, kiro, devin, droid];
 
 export function getAdapter(id: ClientId): ClientAdapter {
   const adapter = ADAPTERS.find((a) => a.id === id);

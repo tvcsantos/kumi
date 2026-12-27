@@ -1,0 +1,28 @@
+{
+  "mcpServers": {
+    "playwright": {
+      "command": "npx",
+      "args": ["-y", "@playwright/mcp@latest"],
+      "disabled": false,
+      "disabledTools": ["browser_close"],
+      "connectTimeout": 60000
+    },
+    "airtable": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "airtable-mcp-server"],
+      "env": { "AIRTABLE_API_KEY": "${AIRTABLE_API_KEY}" }
+    },
+    "legacy": {
+      "type": "sse",
+      "url": "https://mcp.example.com/sse",
+      "headers": { "X-Team": "core" },
+      "disabled": true
+    },
+    "partner": {
+      "type": "http",
+      "url": "https://mcp.partner.example.com/mcp",
+      "oauth": { "tokenEndpointAuthMethod": "none" }
+    }
+  }
+}

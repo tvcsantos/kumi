@@ -59,6 +59,7 @@ In each folder, Kumi reads:
 | `.kiro/settings/mcp.json` | Kiro |
 | `.devin/mcp_config.json` | Devin (project scope) |
 | `.devin/mcp_config.local.json` | Devin (local scope) |
+| `.factory/mcp.json` | Factory Droid |
 
 It also reads the folder's block in `~/.claude.json` for Claude Code's local scope.
 
