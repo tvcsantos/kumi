@@ -1,6 +1,6 @@
 # Kumi
 
-A desktop marketplace for MCP servers and [Agent Skills](https://agentskills.io). Browse MCP servers from the official [MCP Registry](https://registry.modelcontextprotocol.io) and your own registries, fill in their settings, and install them into the AI tools you use. Kumi writes the correct config, in the correct format and location, for each one. Skills come from GitHub repositories and go into the folders your apps read.
+A desktop marketplace for MCP servers and [Agent Skills](https://agentskills.io). Browse MCP servers from the official [MCP Registry](https://registry.modelcontextprotocol.io) and your own registries, fill in their settings, and install them into the AI tools you use. Kumi writes the correct config, in the correct format and location, for each one. Skills come from any Git repository or a folder on your computer, and go into the folders your apps read.
 
 **Documentation: [tvcsantos.github.io/kumi](https://tvcsantos.github.io/kumi/)**
 
