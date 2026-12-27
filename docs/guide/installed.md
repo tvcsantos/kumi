@@ -53,6 +53,9 @@ In each folder, Kumi reads:
 | `.cursor/mcp.json` | Grok Build (Cursor) |
 | `opencode.json` | OpenCode |
 | `.pi/mcp.json` | Pi |
+| `.junie/mcp/mcp.json` | Junie |
+| `.zed/settings.json` | Zed |
+| `.agents/mcp_config.json` | Antigravity |
 | `.kiro/settings/mcp.json` | Kiro |
 | `.devin/mcp_config.json` | Devin (project scope) |
 | `.devin/mcp_config.local.json` | Devin (local scope) |

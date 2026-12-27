@@ -225,7 +225,7 @@ function InstalledServers({ onEdit, onAddCustom, sides }: { onEdit: (source: Wiz
       )}
 
       <ProjectFolders>
-        Kumi also reads project-level configs (.mcp.json, .vscode/mcp.json, .cursor/mcp.json, opencode.json, .pi/mcp.json, .junie/mcp/mcp.json, .zed/settings.json, .agents/mcp_config.json, .kiro/settings/mcp.json, .devin/mcp_config.json, .devin/mcp_config.local.json) in these folders.
+        Kumi also reads the MCP configs that your apps keep in these folders.
       </ProjectFolders>
     </div>
   );

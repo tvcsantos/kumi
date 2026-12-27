@@ -65,7 +65,7 @@ export const ADAPTERS: ClientAdapter[] = [/* … */, acmeCli];
 
 ## 4. Give it a mark
 
-Add a short label and color for the app's badge in `src/renderer/src/components/bits.tsx`. If it has a project-level file, add it to the list in the **Project folders** section of `src/renderer/src/pages/Installed.tsx`.
+Add a short label and color for the app's badge in `src/renderer/src/components/bits.tsx`. If it has a project-level file, add it to the table under **Project folders** in `docs/guide/installed.md`.
 
 ## 5. Add its skills folders
 
