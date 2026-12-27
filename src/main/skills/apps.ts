@@ -11,6 +11,7 @@ import { clineDir } from '../clients/cline';
 import { gooseConfigDir } from '../clients/goose';
 import { hermesHome } from '../clients/hermes';
 import { junieDir } from '../clients/junie';
+import { kiroDir } from '../clients/kiro';
 import { userDir as opencodeDir } from '../clients/opencode';
 import { agentDir as piDir } from '../clients/pi';
 import type { HostEnv } from '../clients/types';
@@ -112,6 +113,11 @@ const SKILL_APPS: Partial<Record<ClientId, SkillApp>> = {
     // Its docs only hint at its own folder ("platform-specific config directories"); this and the last one are in its source.
     user: app((env) => join(gooseConfigDir(env), 'skills'), [sharedUser, claudeDefault, (env) => join(env.home, '.config', 'agents', 'skills')]),
     project: app(inProject('.goose'), [sharedProject, claudeProject]),
+  },
+  kiro: {
+    // Only the CLI reads the shared folder. A copy: Kiro doesn't follow links in its skills folder (kirodotdev/Kiro#6401).
+    user: app((env) => join(kiroDir(env), 'skills'), [{ folder: sharedUser, only: 'CLI' }], { withShared: 'copy' }),
+    project: app(inProject('.kiro'), [{ folder: sharedProject, only: 'CLI' }], { withShared: 'copy' }),
   },
 };
 

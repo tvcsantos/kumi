@@ -53,6 +53,7 @@ In each folder, Kumi reads:
 | `.cursor/mcp.json` | Grok Build (Cursor) |
 | `opencode.json` | OpenCode |
 | `.pi/mcp.json` | Pi |
+| `.kiro/settings/mcp.json` | Kiro |
 
 It also reads the folder's block in `~/.claude.json` for Claude Code's local scope.
 

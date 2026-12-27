@@ -1,6 +1,6 @@
 # Supported apps
 
-Kumi writes MCP servers into fifteen apps. This page lists, for each one, where its config lives, its format, and an example of what Kumi writes.
+Kumi writes MCP servers into sixteen apps. This page lists, for each one, where its config lives, its format, and an example of what Kumi writes.
 
 The examples install [Context7](https://context7.com) two ways: as a local npm package with an API key, and as a hosted server with an `Authorization` header.
 
@@ -23,6 +23,7 @@ The examples install [Context7](https://context7.com) two ways: as a local npm p
 | [Hermes Agent](#hermes-agent) | global | YAML | `mcp_servers` |
 | [Antigravity](#antigravity) | global, project | JSON | `mcpServers` |
 | [goose](#goose) | global | YAML | `extensions` |
+| [Kiro](#kiro) | global, project | JSON | `mcpServers` |
 
 ## Transports
 
@@ -43,12 +44,13 @@ The examples install [Context7](https://context7.com) two ways: as a local npm p
 | Hermes Agent | ✅ | ✅ | ✅ |
 | Antigravity | ✅ | ✅ | via `mcp-remote` |
 | goose | ✅ | ✅ | via `mcp-remote` |
+| Kiro | ✅ | ✅ | ✅ |
 
 **via `mcp-remote`** means the app can't connect to that kind of server from its config file, so Kumi runs [`mcp-remote`](https://www.npmjs.com/package/mcp-remote), a stdio bridge, in its place. Headers are passed through environment variables named `MCP_HEADER_<NAME>`, which `mcp-remote` expands itself, so values with spaces need no quoting. The bridge needs Node.js.
 
 ## Skills folders
 
-Kumi installs [skills](../guide/skills) into thirteen of these apps: all but Claude Desktop and Air in JetBrains IDEs. *All compatible apps* uses the shared folder, plus an extra link or copy for the apps that need one. *Only these apps* uses each app's own folder.
+Kumi installs [skills](../guide/skills) into fourteen of these apps: all but Claude Desktop and Air in JetBrains IDEs. *All compatible apps* uses the shared folder, plus an extra link or copy for the apps that need one. *Only these apps* uses each app's own folder.
 
 ### Global
 
@@ -67,8 +69,9 @@ Kumi installs [skills](../guide/skills) into thirteen of these apps: all but Cla
 | Hermes Agent | – | `~/.hermes/skills` | |
 | Antigravity | ✅ | `~/.gemini/config/skills` | |
 | goose | ✅ | `~/.config/goose/skills` | `~/.claude/skills`, `~/.config/agents/skills` |
+| Kiro | CLI only | `~/.kiro/skills` | |
 
-The shared folder is `~/.agents/skills`. *All compatible apps* also gives Claude Code a link to it, and Hermes Agent a copy, if Kumi detects them. On Windows, the link is a directory junction, which doesn't need administrator rights; if Kumi can't make a link, it makes a copy. Some own folders follow an [environment variable](./environment#app-config-locations).
+The shared folder is `~/.agents/skills`. *All compatible apps* also gives Claude Code a link to it, and Hermes Agent and Kiro a copy, if Kumi detects them. Kiro gets a copy because Kiro IDE [doesn't follow links](https://github.com/kirodotdev/Kiro/issues/6401) in its skills folder. On Windows, the link is a directory junction, which doesn't need administrator rights; if Kumi can't make a link, it makes a copy. Some own folders follow an [environment variable](./environment#app-config-locations).
 
 ### Project
 
@@ -84,11 +87,12 @@ The shared folder is `~/.agents/skills`. *All compatible apps* also gives Claude
 | Cline | ✅ | `.cline/skills` | `.claude/skills` |
 | Hermes Agent | Once trusted | `.hermes/skills` | |
 | goose | ✅ | `.goose/skills` | `.claude/skills` |
+| Kiro | CLI only | `.kiro/skills` | |
 
-The shared folder is `.agents/skills`. *Once trusted*: the app reads the project's skills, its own folder included, after you trust the project. In a project, *All compatible apps* gives Claude Code a copy instead of a link, because links in Git don't work on every computer.
+The shared folder is `.agents/skills`. *Once trusted*: the app reads the project's skills, its own folder included, after you trust the project. In a project, *All compatible apps* gives Claude Code a copy instead of a link, because links in Git don't work on every computer. Kiro gets a copy there too.
 
 ::: info How sure is this?
-Every app here except Junie, Cline, Hermes Agent and goose was checked with a real global skill on macOS. Those four, the project folders and some of the *Also reads* entries come from each app's documentation or source code. If one is wrong, please [open an issue](https://github.com/tvcsantos/kumi/issues).
+Every app here except Junie, Cline, Hermes Agent, goose and Kiro was checked with a real global skill on macOS. Those five, the project folders and some of the *Also reads* entries come from each app's documentation or source code. If one is wrong, please [open an issue](https://github.com/tvcsantos/kumi/issues).
 :::
 
 ## Claude Desktop
@@ -684,6 +688,49 @@ extensions:
     headers:
       Authorization: "Bearer …"
     timeout: 300
+```
+
+:::
+
+## Kiro
+
+| | |
+|---|---|
+| **Global** | `~/.kiro/settings/mcp.json`, or `$KIRO_HOME/settings/mcp.json` |
+| **Project** | `.kiro/settings/mcp.json` |
+| **Detected by** | `kiro` or `kiro-cli` on `PATH`, or the config folder, or `Kiro.app` (macOS), or `%LOCALAPPDATA%\Programs\Kiro` (Windows) |
+
+[Kiro](https://kiro.dev) IDE and the `kiro-cli` CLI share both files, so one install covers both. When a server is in both files, the project's one wins. Kiro watches the files and reconnects the servers that changed, so there's nothing to restart.
+
+An entry with a `command` runs locally and one with a `url` connects to a hosted server. Kiro works out Streamable HTTP or SSE itself, so Kumi doesn't write a `type`. Kiro only accepts `https://` addresses, except for servers on your own computer. Servers defined in a custom agent or packaged in a Power aren't managed by Kumi. Neither are Kiro-only fields such as `autoApprove`, `disabledTools` or `oauth`, and reinstalling a server from Kumi replaces its whole entry and turns it on.
+
+Kiro's documentation describes `KIRO_HOME` for the CLI. If you set it, check that Kiro IDE uses the same folder.
+
+A custom agent in Kiro only sees the skills listed in its `resources`.
+
+::: code-group
+
+```json [Local package]
+{
+  "mcpServers": {
+    "context7": {
+      "command": "npx",
+      "args": ["-y", "@upstash/context7-mcp@4.4.4"],
+      "env": { "CONTEXT7_API_KEY": "…" }
+    }
+  }
+}
+```
+
+```json [Hosted]
+{
+  "mcpServers": {
+    "context7": {
+      "url": "https://mcp.context7.com/mcp",
+      "headers": { "Authorization": "Bearer …" }
+    }
+  }
+}
 ```
 
 :::

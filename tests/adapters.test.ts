@@ -520,3 +520,62 @@ describe('goose', () => {
     expect(await adapter.detect(env({}, 'win32', [join('/h', 'Local', 'Programs', 'Goose')]))).toBe(true);
   });
 });
+
+describe('kiro', () => {
+  const adapter = getAdapter('kiro');
+  type Config = { mcpServers: Record<string, unknown> };
+  const env = (vars: Record<string, string> = {}, platform: NodeJS.Platform = 'darwin', bins: string[] = [], paths: string[] = []) =>
+    ({
+      home: join('/h', 'me'),
+      platform,
+      localAppData: join('/h', 'me', 'Local'),
+      vars,
+      which: async (b: string) => (bins.includes(b) ? `/bin/${b}` : null),
+      exists: async (p: string) => paths.includes(p),
+    }) as never;
+
+  it('writes local and remote servers without a type', () => {
+    const local = parseJson(adapter.upsert('', stdio, user, mac).text) as Config;
+    expect(local.mcpServers.context7).toEqual({ command: 'npx', args: stdio.args, env: stdio.env });
+    const http = parseJson(adapter.upsert('', remote, user, mac).text) as Config;
+    expect(http.mcpServers.remote).toEqual({ url: remote.url, headers: remote.headers });
+  });
+
+  it('connects to SSE servers directly, by their URL alone', () => {
+    const { text, warnings } = adapter.upsert('', { ...remote, transport: 'sse' }, user, mac);
+    expect(warnings).toEqual([]);
+    expect((parseJson(text) as Config).mcpServers.remote).toEqual({ url: remote.url, headers: remote.headers });
+  });
+
+  it('keeps other servers, their Kiro-only fields and the organization sign-in on install and remove', () => {
+    const before = fixture('kiro_mcp.json');
+    const { text } = adapter.upsert(before, stdio, user, mac);
+    expect(Object.keys(adapter.readServers(text, user))).toEqual(['web-search', 'figma', 'context7']);
+    const { context7, ...others } = (parseJson(text) as Config).mcpServers;
+    expect(context7).toBeDefined();
+    expect({ ...(parseJson(text) as Config), mcpServers: others }).toEqual(parseJson(before));
+    expect(parseJson(adapter.remove(text, 'context7', user))).toEqual(parseJson(before));
+  });
+
+  it('uses settings/mcp.json in ~/.kiro, $KIRO_HOME or the project', () => {
+    const fallback = join('/h', 'me', '.kiro', 'settings', 'mcp.json');
+    expect(adapter.configPath(env(), user)).toBe(fallback);
+    expect(adapter.configPath(env(), { kind: 'project', projectDir: '/repo' })).toBe(join('/repo', '.kiro', 'settings', 'mcp.json'));
+    for (const root of [join('/srv', 'kiro'), join('/h', 'me', 'kiro-work'), join('/h', 'me', '..kiro')]) {
+      expect(adapter.configPath(env({ KIRO_HOME: root }), user)).toBe(join(root, 'settings', 'mcp.json'));
+    }
+    // Kiro ignores these too.
+    for (const root of ['', 'relative', '~/kiro', '/', '/h', join('/h', 'me')]) {
+      expect(adapter.configPath(env({ KIRO_HOME: root }), user)).toBe(fallback);
+    }
+  });
+
+  it('is detected by its commands, its folder or the app', async () => {
+    expect(await adapter.detect(env())).toBe(false);
+    expect(await adapter.detect(env({}, 'darwin', ['kiro']))).toBe(true);
+    expect(await adapter.detect(env({}, 'linux', ['kiro-cli']))).toBe(true);
+    expect(await adapter.detect(env({}, 'linux', [], [join('/h', 'me', '.kiro')]))).toBe(true);
+    expect(await adapter.detect(env({}, 'darwin', [], ['/Applications/Kiro.app']))).toBe(true);
+    expect(await adapter.detect(env({}, 'win32', [], [join('/h', 'me', 'Local', 'Programs', 'Kiro')]))).toBe(true);
+  });
+});

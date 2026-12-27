@@ -21,7 +21,7 @@ If you skip this, **Discover → Skills** shows the same suggestions. You can ch
 
 ## Find your apps
 
-Kumi looks for the AI apps it supports and marks the ones it finds as *detected*. An app counts as detected when its command is on your `PATH` (for example `claude`, `code`, `cursor`, `codex`, `copilot`, `opencode`, `pi`, `hermes`, `agy`, `antigravity-ide`) or its config folder exists. goose only counts by its config folder or desktop app, because a database migration tool has the same `goose` command.
+Kumi looks for the AI apps it supports and marks the ones it finds as *detected*. An app counts as detected when its command is on your `PATH` (for example `claude`, `code`, `cursor`, `codex`, `copilot`, `opencode`, `pi`, `hermes`, `agy`, `antigravity-ide`, `kiro-cli`) or its config folder exists. goose only counts by its config folder or desktop app, because a database migration tool has the same `goose` command.
 
 **Settings → Apps** shows what was found and where each app keeps its MCP configuration. You can still install into an app Kumi didn't detect; it creates the config file.
 

@@ -26,6 +26,7 @@ const CLIENT_STYLE: Record<ClientId, { short: string; color: string }> = {
   hermes: { short: 'He', color: '#9a6b14' },
   antigravity: { short: 'AG', color: '#3279f9' },
   goose: { short: 'Go', color: '#3f7480' },
+  kiro: { short: 'Ki', color: '#9046ff' },
 };
 
 /** Kumi's own icon, in the variant that suits the current theme. */

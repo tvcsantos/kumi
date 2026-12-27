@@ -14,7 +14,7 @@
 - **Zed: open a Zed Agent thread first.** Until then, its settings page says no global skills are installed. Threads with other agents don't use Zed's skills.
 - **Check the project.** A skill installed for one project only works there. Pi, Junie and Hermes Agent also need you to trust the project first.
 - **Check the skill's warnings** on its page in Discover. Some apps skip a skill whose `SKILL.md` has problems.
-- **Claude Code or Hermes Agent was installed later.** They don't read the shared folder, so *All compatible apps* only adds them if they're there when you install. Click **Install again** on the skill's page.
+- **Claude Code, Hermes Agent or Kiro was installed later.** They don't read the shared folder (of Kiro, only the CLI does), so *All compatible apps* only adds them if they're there when you install. Click **Install again** on the skill's page.
 
 ## "…wasn't installed by Kumi"
 

@@ -44,6 +44,7 @@ const OWN: Partial<Record<ClientId, { user?: string[]; project?: string[] }>> = 
   hermes: { user: ['.hermes'], project: ['.hermes'] },
   antigravity: { user: ['.gemini', 'config'] },
   goose: { user: ['.config', 'goose'], project: ['.goose'] },
+  kiro: { user: ['.kiro'], project: ['.kiro'] },
 };
 
 describe('supported apps', () => {
@@ -98,11 +99,12 @@ describe('only these apps', () => {
 });
 
 describe('all compatible apps', () => {
-  it("adds a link for Claude Code and a copy for Hermes, which don't read the shared folder", () => {
+  it("adds a link for Claude Code and copies for Hermes and Kiro, which don't fully read the shared folder", () => {
     expect(placementsFor(env, all, user, [...CLIENT_IDS])).toEqual([
       { folder: shared, mode: 'copy', for: 'shared' },
       { folder: claude, mode: 'link', for: ['claude-code'] },
       { folder: join(home, '.hermes', 'skills'), mode: 'copy', for: ['hermes'] },
+      { folder: join(home, '.kiro', 'skills'), mode: 'copy', for: ['kiro'] },
     ]);
   });
 
@@ -110,6 +112,7 @@ describe('all compatible apps', () => {
     expect(placementsFor(env, all, project, [...CLIENT_IDS])).toEqual([
       { folder: join(projectDir, '.agents', 'skills'), mode: 'copy', for: 'shared' },
       { folder: join(projectDir, '.claude', 'skills'), mode: 'copy', for: ['claude-code'] },
+      { folder: join(projectDir, '.kiro', 'skills'), mode: 'copy', for: ['kiro'] },
     ]);
   });
 
@@ -128,6 +131,7 @@ describe('all compatible apps', () => {
   it('says what the shared folder alone reaches', () => {
     const reach = reachOf(env, [shared], user);
     expect(reach).toContainEqual({ clientId: 'antigravity' });
+    expect(reach).toContainEqual({ clientId: 'kiro', only: 'CLI' });
     expect(reach.map((r) => r.clientId)).not.toContain('claude-code');
     expect(reach.map((r) => r.clientId)).not.toContain('hermes');
   });
@@ -138,13 +142,14 @@ describe('folders', () => {
     const at = (name: string) => join('/', 'moved', name);
     const moved = makeEnv({
       xdgConfig: at('xdg'),
-      vars: { CLAUDE_CONFIG_DIR: at('claude'), HERMES_HOME: at('hermes'), PI_CODING_AGENT_DIR: at('pi'), CLINE_DIR: at('cline') },
+      vars: { CLAUDE_CONFIG_DIR: at('claude'), HERMES_HOME: at('hermes'), PI_CODING_AGENT_DIR: at('pi'), CLINE_DIR: at('cline'), KIRO_HOME: at('kiro') },
     });
     const folderOf = (id: ClientId) => placementsFor(moved, only(id), user, [])[0].folder;
     expect(folderOf('claude-code')).toBe(join(at('claude'), 'skills'));
     expect(folderOf('hermes')).toBe(join(at('hermes'), 'skills'));
     expect(folderOf('pi')).toBe(join(at('pi'), 'skills'));
     expect(folderOf('cline')).toBe(join(at('cline'), 'skills'));
+    expect(folderOf('kiro')).toBe(join(at('kiro'), 'skills'));
     expect(folderOf('opencode')).toBe(join(at('xdg'), 'opencode', 'skills'));
     expect(folderOf('goose')).toBe(join(at('xdg'), 'goose', 'skills'));
     // Other apps look for Claude Code's skills in the usual place, so they don't see the moved ones.

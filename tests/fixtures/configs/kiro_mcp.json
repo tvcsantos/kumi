@@ -1,0 +1,20 @@
+{
+  "mcpServers": {
+    "web-search": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-bravesearch"],
+      "env": { "BRAVE_API_KEY": "${BRAVE_API_KEY}" },
+      "disabled": false,
+      "autoApprove": ["search"],
+      "disabledTools": ["delete_file"],
+      "requestTimeout": 600000
+    },
+    "figma": {
+      "url": "https://mcp.figma.com/mcp",
+      "headers": { "X-Team": "core" },
+      "oauth": { "clientId": "abc", "redirectUri": "http://localhost:7778/oauth/callback" },
+      "oauthScopes": ["files:read"]
+    }
+  },
+  "identityProvider": { "issuer": "https://idp.example.com" }
+}
