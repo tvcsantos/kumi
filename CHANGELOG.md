@@ -7,6 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- Next Version Placeholder -->
 
+## [0.14.0-rc.4](https://github.com/tvcsantos/kumi/compare/v0.14.0-rc.3...v0.14.0-rc.4) - 2026-12-27
+
+### ✨ Features
+
+* Add project scope for GitHub Copilot CLI ([3b57c66](https://github.com/tvcsantos/kumi/commit/3b57c669e9d9000a0f0fa3aaa3ed77068b5f9c3c))
+* Add support for Devin ([96a0d92](https://github.com/tvcsantos/kumi/commit/96a0d9289240ba351721a21457def0bd55e6bd21))
+* Add support for Factory Droid ([6a99013](https://github.com/tvcsantos/kumi/commit/6a990132c0007968aa8a38dd1875fb305c5fe12e))
+* Add support for goose ([39fad5c](https://github.com/tvcsantos/kumi/commit/39fad5c5502fe4e320ee0573045b00c86822f38e))
+* Add support for Kilo Code ([3c9fcc0](https://github.com/tvcsantos/kumi/commit/3c9fcc08aa0ff8ff0aa0b99c0ad63314883e53f8))
+* Add support for Kiro ([e98b9cb](https://github.com/tvcsantos/kumi/commit/e98b9cb76070041b1ecf56fb1343e81eb17c9db0))
+* Add support for OpenClaw ([ecc369e](https://github.com/tvcsantos/kumi/commit/ecc369ee4f4b7f50766fbe619173c60d89f876f2))
+* Add support for Qwen Code ([c090445](https://github.com/tvcsantos/kumi/commit/c0904456ac3538f6960604456aca9b62acf01d4c))
+* Add support for Visual Studio ([4b1f4b5](https://github.com/tvcsantos/kumi/commit/4b1f4b5d6416daf442ecb4728460c9a101af1744))
+* Mark Devin on the global servers it imports ([f00ab4c](https://github.com/tvcsantos/kumi/commit/f00ab4c0e3e18eed26ed32cfea5965660782587c))
+
+### 🐛 Bug Fixes
+
+* Detect Grok Build when only the grok CLI is installed ([bdb88a3](https://github.com/tvcsantos/kumi/commit/bdb88a37c7552cc1d7c8640d79073fc61967dad9))
+* Save Claude servers where Claude Desktop and Claude Code look for them ([e47746c](https://github.com/tvcsantos/kumi/commit/e47746c5aa73146ba75e7c0f3f61f4582de58575))
+* Shorten the Project folders text on the Installed page ([94cddab](https://github.com/tvcsantos/kumi/commit/94cddabe69eff0b7599495a449f1af25bbae5f89))
+* Use the files VS Code, Codex, OpenCode and Copilot CLI read today ([bf7d483](https://github.com/tvcsantos/kumi/commit/bf7d48383ac11022685e9b79b29507afe82958cd))
+
+### 📝 Documentation
+
+* Keep one plan and one task list ([4ae70bb](https://github.com/tvcsantos/kumi/commit/4ae70bba88d6eebe5dde84780f9018ace7ee647a))
+* Note that the install preview can show other servers' secrets ([08761a5](https://github.com/tvcsantos/kumi/commit/08761a5675459d41a96c05795f5904437a766eae))
+
 ## [0.14.0-rc.3](https://github.com/tvcsantos/kumi/compare/v0.14.0-rc.2...v0.14.0-rc.3) - 2026-12-27
 
 ### 🐛 Bug Fixes
