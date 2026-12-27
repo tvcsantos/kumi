@@ -184,7 +184,7 @@ interface ClientAdapter {
 }
 ```
 
-Adapters are pure text-in, text-out. An adapter's `alsoReads` lists other apps' project files its app reads as well (e.g. `.mcp.json` for Qwen Code); the UI marks those apps, but Kumi never writes there for them. `HostEnv` gives them the home folder, platform, environment and a `which`, so tests point everything at a temporary folder. `createJsonAdapter` (`clients/common.ts`) builds most of them and applies the shared rules:
+Adapters are pure text-in, text-out. An adapter's `alsoReads` lists other apps' files its app reads as well (e.g. a project's `.mcp.json` for Qwen Code); the UI marks those apps, but Kumi never writes there for them. `HostEnv` gives them the home folder, platform, environment and a `which`, so tests point everything at a temporary folder. `createJsonAdapter` (`clients/common.ts`) builds most of them and applies the shared rules:
 
 - **Bridging** (`adaptTransport`): a `bridgeable` transport becomes `npx -y mcp-remote <url> …`; anything else is rejected.
 - **Windows** (`windowsWrap`): `npx` and other `.cmd` shims become `cmd /c npx …`.

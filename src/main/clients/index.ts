@@ -38,8 +38,9 @@ export function sharedWith(env: HostEnv, id: ClientId, scope: ScopeRef): ClientI
 
 /** Apps with their own file for this scope that read this one too, like Qwen Code and a project's `.mcp.json`. */
 export function readBy(env: HostEnv, id: ClientId, scope: ScopeRef): ClientId[] {
-  const { projectDir } = scope;
-  if (scope.kind !== 'project' || !projectDir) return [];
+  // Claude Code's local scope is in its global file, but under the project, where the others aren't known to look.
+  if (scope.kind === 'local') return [];
+  const projectDir = scope.kind === 'project' ? scope.projectDir : undefined;
   const path = getAdapter(id).configPath(env, scope);
-  return ADAPTERS.filter((a) => a.id !== id && a.alsoReads?.(projectDir).includes(path)).map((a) => a.id);
+  return ADAPTERS.filter((a) => a.id !== id && a.alsoReads?.(env, projectDir).includes(path)).map((a) => a.id);
 }

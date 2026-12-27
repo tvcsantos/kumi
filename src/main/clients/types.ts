@@ -37,8 +37,8 @@ export interface ClientAdapter {
   supportsSecureSecrets: boolean;
   configPath(env: HostEnv, scope: ScopeRef): string;
   detect(env: HostEnv): Promise<boolean>;
-  /** Other apps' files in a project that this app also reads servers from. Kumi never writes to them for this app. */
-  alsoReads?(projectDir: string): string[];
+  /** Other apps' files that this app also reads servers from: a project's, or the global ones without `projectDir`. Kumi never writes to them for this app. */
+  alsoReads?(env: HostEnv, projectDir?: string): string[];
   /** What installing into this scope would change besides the config itself. Shown in the review. */
   sideEffects?(env: HostEnv, scope: ScopeRef): Promise<string[]>;
   /** Servers defined in `text` for `scope`, keyed by config name. Throws ConfigParseError on malformed files. */

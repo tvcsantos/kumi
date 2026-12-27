@@ -270,6 +270,22 @@ describe('InstallService', () => {
       expect((await service.listInstalled()).entries.map((e) => [e.clientId, e.readBy])).toEqual([['claude-code', ['devin', 'qwen']], ['qwen', []]]);
     });
 
+    it('marks Devin on the global servers it imports, but not on local ones', async () => {
+      const user = { kind: 'user' as const };
+      const readers = (clientId: ClientId) => service.seenBy([{ clientId, scope: user }]);
+      for (const id of ['claude-code', 'opencode', 'zed'] as const) expect(readers(id)).toEqual(['devin']);
+      // Its docs only name Cursor's project file.
+      for (const id of ['cursor', 'copilot-cli', 'devin'] as const) expect(readers(id)).toEqual([]);
+
+      const local = { kind: 'local' as const, projectDir };
+      const plan = await service.plan(request({ targets: [{ clientId: 'claude-code', scope: user }, { clientId: 'claude-code', scope: local }] }));
+      await service.apply(plan.id);
+      expect((await service.listInstalled()).entries.map((e) => [e.scope.kind, e.readBy])).toEqual([['user', ['devin']], ['local', []]]);
+
+      env.vars.CLAUDE_CONFIG_DIR = join(root, 'elsewhere');
+      expect(readers('claude-code')).toEqual([]);
+    });
+
     it('reports a broken shared file once', async () => {
       await install('claude-code');
       await fs.writeFile(join(projectDir, '.mcp.json'), '{ broken');

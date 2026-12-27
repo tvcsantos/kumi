@@ -354,7 +354,7 @@ export function InstallWizard({ source, onClose, onViewInstalled }: { source: Wi
   const targetsMissingDir = selectedTargets.some((t) => t.scope.kind !== 'user' && !t.scope.projectDir);
   const isPicked = (id: ClientId, scope?: ScopeRef) =>
     selectedTargets.some((t) => t.clientId === id && (!scope || (t.scope.kind === scope.kind && t.scope.projectDir === scope.projectDir)));
-  // Apps that aren't picked but use or read the same project file as one that is.
+  // Apps that aren't picked but use or read the same file as one that is.
   const completeTargets = selectedTargets.filter((t) => t.scope.kind === 'user' || t.scope.projectDir);
   const seenBy = useQuery({
     queryKey: ['install-seen-by', completeTargets],
@@ -694,7 +694,7 @@ export function InstallWizard({ source, onClose, onViewInstalled }: { source: Wi
                     <span className="font-medium">{c.displayName}</span>
                     {!c.detected && <Badge>not detected</Badge>}
                     {!t.selected && c.detected && seenBy.data?.includes(c.id) && (
-                      <Badge tone="accent" title="It reads the project file of an app you picked">
+                      <Badge tone="accent" title="It reads the config file of an app you picked">
                         will see it too
                       </Badge>
                     )}

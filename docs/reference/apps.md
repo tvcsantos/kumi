@@ -779,7 +779,7 @@ A custom agent in Kiro only sees the skills listed in its `resources`.
 
 Devin needs version 3000.3 or later to read these files. Older versions kept servers in `config.json`; Devin moves them when it updates. Windsurf's own files in `~/.codeium`, which the Windsurf plugin for JetBrains IDEs uses, aren't managed by Kumi.
 
-Devin also imports servers from Claude Code, Grok Build (Cursor), OpenCode and Zed, so a server you installed there may already work in Devin. For project servers, Kumi marks Devin **will see it too**, even if you turned this off in Devin. To stop the import, turn the app off under `read_config_from` in Devin's `config.json`. The same setting covers the skills it reads from other apps' folders.
+Devin also imports servers from Claude Code, OpenCode and Zed, and project servers from Grok Build (Cursor), so a server you installed there may already work in Devin. Kumi marks Devin **will see it too**, even if you turned this off in Devin. It doesn't for Claude Code's local scope, or if you moved an app's config to another folder. To stop the import, turn the app off under `read_config_from` in Devin's `config.json`. The same setting covers the skills it reads from other apps' folders.
 
 Kumi writes `"transport": "http"` or `"sse"` for hosted servers and nothing for local ones. Devin-only fields such as `disabled`, `disabledTools` or `oauthClientId` aren't managed by Kumi, and reinstalling a server from Kumi replaces its whole entry and turns it on.
 

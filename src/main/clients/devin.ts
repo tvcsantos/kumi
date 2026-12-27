@@ -45,8 +45,14 @@ const base = createJsonAdapter({
 /** Devin Desktop and the `devin` CLI read the same files. */
 export const devin: ClientAdapter = {
   ...base,
-  /** It imports these from Claude Code, Cursor, OpenCode and Zed, unless `read_config_from` turns that off. */
-  alsoReads: (dir) => [join(dir, '.mcp.json'), join(dir, '.cursor', 'mcp.json'), join(dir, 'opencode.json'), join(dir, '.zed', 'settings.json')],
+  /**
+   * It imports these from Claude Code, Cursor (projects only), OpenCode and Zed, unless `read_config_from` turns that
+   * off. The global paths are the ones its docs name, so an app whose config is somewhere else isn't covered.
+   */
+  alsoReads: (env, dir) =>
+    dir
+      ? [join(dir, '.mcp.json'), join(dir, '.cursor', 'mcp.json'), join(dir, 'opencode.json'), join(dir, '.zed', 'settings.json')]
+      : [join(env.home, '.claude.json'), join(env.home, '.config', 'opencode', 'opencode.json'), join(env.home, '.config', 'zed', 'settings.json')],
   upsert(text, spec, scope, opts) {
     const result = base.upsert(text, spec, scope, opts);
     // Unlike Claude Code's local scope, this file is inside the repo.

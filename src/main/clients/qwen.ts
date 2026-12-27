@@ -37,4 +37,4 @@ const base = createJsonAdapter({
   parse,
 });
 
-export const qwen: ClientAdapter = { ...base, alsoReads: (dir) => [join(dir, '.mcp.json')] };
+export const qwen: ClientAdapter = { ...base, alsoReads: (_env, dir) => (dir ? [join(dir, '.mcp.json')] : []) };
