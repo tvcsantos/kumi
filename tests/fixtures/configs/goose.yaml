@@ -1,0 +1,50 @@
+# goose config
+GOOSE_PROVIDER: anthropic
+GOOSE_MODEL: claude-opus-5-5
+GOOSE_SEARCH_PATHS:
+- ~/.nvm/current/bin
+extensions:
+  developer:
+    enabled: true
+    type: platform
+    name: developer
+    description: Write and edit files, and execute shell commands
+    display_name: Developer
+    bundled: true
+  memory:
+    enabled: false
+    type: builtin
+    name: memory
+    description: |-
+      Teach goose your preferences as you go.
+
+      # Not a comment
+    display_name: Memory
+    timeout: 300
+    bundled: true
+  github:
+    enabled: true
+    type: stdio
+    name: GitHub
+    description: ''
+    cmd: npx
+    args:
+    - -y
+    - '@modelcontextprotocol/server-github'
+    envs: {}
+    env_keys:
+    - GITHUB_PERSONAL_ACCESS_TOKEN  # in the keychain
+    timeout: 300
+    bundled: null
+  # Hosted
+  linear:
+    enabled: true
+    type: streamable_http
+    name: linear
+    uri: https://mcp.linear.app/mcp
+    headers:
+      X-Team: core
+    timeout: 300
+slash_commands:
+- command: review
+  recipe_path: ~/review.yaml

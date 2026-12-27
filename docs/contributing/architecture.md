@@ -80,7 +80,7 @@ Most apps use a JSON object with a map of servers, so `createJsonAdapter` in `co
 - **Windows** (`windowsWrap`): `npx` and other `.cmd` shims become `cmd /c npx …`.
 - **The guard** (`assertOnlyServerChanged`): the parsed file before and after must be equal once the server entry is removed from both. Otherwise the edit is refused.
 
-Codex (TOML) and Hermes Agent (YAML) have their own adapters with the same guard.
+Codex (TOML), Hermes Agent and goose (YAML) have their own adapters with the same guard.
 
 ## Install flow
 

@@ -8,6 +8,7 @@ import type { ClientId } from '@shared/types';
 import { getAdapter } from '../clients';
 import { geminiDir } from '../clients/antigravity';
 import { clineDir } from '../clients/cline';
+import { gooseConfigDir } from '../clients/goose';
 import { hermesHome } from '../clients/hermes';
 import { junieDir } from '../clients/junie';
 import { userDir as opencodeDir } from '../clients/opencode';
@@ -106,6 +107,11 @@ const SKILL_APPS: Partial<Record<ClientId, SkillApp>> = {
     // The shared folder isn't in its docs, but the app, IDE and CLI were all seen reading it.
     user: app((env) => join(geminiDir(env), 'config', 'skills'), [sharedUser]),
     project: app(undefined, [sharedProject]),
+  },
+  goose: {
+    // Its docs only hint at its own folder ("platform-specific config directories"); this and the last one are in its source.
+    user: app((env) => join(gooseConfigDir(env), 'skills'), [sharedUser, claudeDefault, (env) => join(env.home, '.config', 'agents', 'skills')]),
+    project: app(inProject('.goose'), [sharedProject, claudeProject]),
   },
 };
 

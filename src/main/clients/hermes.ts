@@ -1,7 +1,6 @@
 import { join } from 'node:path';
-import { isDeepStrictEqual } from 'node:util';
 import type { ServerSpec } from '@shared/types';
-import { parseYaml, removeEntry, upsertEntry, type YamlMap } from '../config-io/yaml';
+import { assertOnlyEntryChanged, parseYaml, removeEntry, upsertEntry, type YamlMap } from '../config-io/yaml';
 import { adaptTransport, anyExists, stringRecord } from './common';
 import type { ClientAdapter, HostEnv } from './types';
 
@@ -47,23 +46,6 @@ function fromEntry(name: string, raw: unknown): ServerSpec {
   };
 }
 
-/** Everything except our server, for the "nothing else changed" check. */
-function withoutServer(text: string, name: string): YamlMap {
-  const root = parseYaml(text);
-  const servers = root[ROOT] as YamlMap | null | undefined;
-  if (servers && typeof servers === 'object') delete servers[name];
-  if (servers === null || (servers && typeof servers === 'object' && Object.keys(servers).length === 0)) delete root[ROOT];
-  return root;
-}
-
-function guard(before: string, after: string, name: string, expected?: YamlMap) {
-  const written = (parseYaml(after)[ROOT] as YamlMap | null | undefined)?.[name];
-  const entryOk = expected ? isDeepStrictEqual(written, JSON.parse(JSON.stringify(expected))) : written === undefined;
-  if (!entryOk || !isDeepStrictEqual(withoutServer(before, name), withoutServer(after, name))) {
-    throw new Error('Refusing to write: the edit would change content outside this server entry.');
-  }
-}
-
 export const hermes: ClientAdapter = {
   id: 'hermes',
   displayName: 'Hermes Agent',
@@ -86,12 +68,12 @@ export const hermes: ClientAdapter = {
     const adapted = adaptTransport(spec, hermes);
     const entry = toEntry(adapted.spec);
     const out = upsertEntry(text, ROOT, spec.name, entry);
-    guard(text, out, spec.name, entry);
+    assertOnlyEntryChanged(text, out, ROOT, spec.name, entry);
     return { text: out, warnings: adapted.warnings };
   },
   remove(text, name) {
     const out = removeEntry(text, ROOT, name);
-    guard(text, out, name);
+    assertOnlyEntryChanged(text, out, ROOT, name);
     return out;
   },
 };

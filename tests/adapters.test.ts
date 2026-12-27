@@ -48,8 +48,8 @@ describe.each(ADAPTERS.map((a) => [a.id, a] as const))('%s adapter', (_id, adapt
     }
   });
 
-  // Hermes resolves npx through PATHEXT itself, so it keeps the plain command (see its own test).
-  it.skipIf(adapter.id === 'hermes')('wraps npx with cmd /c on Windows', () => {
+  // Hermes and goose resolve npx through PATHEXT themselves, so they keep the plain command (see their own tests).
+  it.skipIf(adapter.id === 'hermes' || adapter.id === 'goose')('wraps npx with cmd /c on Windows', () => {
     const { text } = adapter.upsert('', stdio, user, { ...mac, platform: 'win32' });
     expect(adapter.readServers(text, user).context7).toMatchObject({ command: 'cmd', args: ['/c', 'npx', ...stdio.args!] });
   });
@@ -428,5 +428,95 @@ describe('antigravity', () => {
     expect(await adapter.detect(env([], [join('/h', '.gemini', 'config')]))).toBe(true);
     expect(await adapter.detect(env([], [join('/h', '.gemini', 'antigravity-ide')]))).toBe(true);
     expect(await adapter.detect(env([], [join('/h', '.gemini')]))).toBe(false);
+  });
+});
+
+describe('goose', () => {
+  const adapter = getAdapter('goose');
+  const env = (vars: Record<string, string> = {}, platform: NodeJS.Platform = 'darwin', paths: string[] = []) =>
+    ({
+      home: '/h',
+      platform,
+      xdgConfig: join('/h', '.config'),
+      appData: join('/h', 'Roaming'),
+      localAppData: join('/h', 'Local'),
+      vars,
+      which: async () => '/usr/local/bin/goose',
+      exists: async (p: string) => paths.includes(p),
+    }) as never;
+
+  it('appends to extensions and leaves the rest of the file byte-identical', () => {
+    const before = fixture('goose.yaml');
+    const { text } = adapter.upsert(before, stdio, user, mac);
+    const inserted =
+      '  context7:\n    name: "context7"\n    enabled: true\n    type: "stdio"\n    cmd: "npx"\n    args: ["-y", "@upstash/context7-mcp@1.0.0"]\n' +
+      '    envs:\n      CONTEXT7_API_KEY: "sk-1"\n    timeout: 300\n';
+    expect(text).toBe(before.replace('slash_commands:', `${inserted}slash_commands:`));
+    expect(adapter.remove(text, 'context7', user)).toBe(before);
+  });
+
+  it('writes a remote server as streamable_http', () => {
+    const { text } = adapter.upsert('', remote, user, mac);
+    expect(text).toBe(
+      'extensions:\n  remote:\n    name: "remote"\n    enabled: true\n    type: "streamable_http"\n    uri: "https://example.com/mcp"\n' +
+        '    headers:\n      Authorization: "Bearer t"\n    timeout: 300\n',
+    );
+  });
+
+  it("always writes args, which goose can't do without", () => {
+    const { text } = adapter.upsert('', { name: 'bare', transport: 'stdio', command: 'bare' }, user, mac);
+    expect((parseYaml(text).extensions as Record<string, object>).bare).toEqual({ name: 'bare', enabled: true, type: 'stdio', cmd: 'bare', args: [], timeout: 300 });
+  });
+
+  it("lists MCP servers, not goose's own extensions", () => {
+    expect(adapter.readServers(fixture('goose.yaml'), user)).toEqual({
+      GitHub: { name: 'GitHub', transport: 'stdio', command: 'npx', args: ['-y', '@modelcontextprotocol/server-github'] },
+      linear: { name: 'linear', transport: 'streamable-http', url: 'https://mcp.linear.app/mcp', headers: { 'X-Team': 'core' } },
+    });
+  });
+
+  it('keys a server by its lowercased name, like goose does', () => {
+    const { text } = adapter.upsert('', { ...remote, name: 'MyServer' }, user, mac);
+    expect(parseYaml(text).extensions).toMatchObject({ myserver: { name: 'MyServer' } });
+    expect(Object.keys(adapter.readServers(text, user))).toEqual(['MyServer']);
+    expect(adapter.remove(text, 'MyServer', user)).toBe('');
+
+    const before = fixture('goose.yaml');
+    const replaced = adapter.upsert(before, { ...remote, name: 'GitHub' }, user, mac).text;
+    expect(Object.keys(adapter.readServers(replaced, user))).toEqual(['GitHub', 'linear']);
+    expect(replaced).toContain('  # Hosted\n  linear:');
+    expect(() => adapter.upsert(before, { ...remote, name: 'github' }, user, mac)).toThrow(/already has "GitHub"/);
+  });
+
+  it("refuses the names of goose's own extensions, which goose would put back", () => {
+    expect(() => adapter.upsert(fixture('goose.yaml'), { ...stdio, name: 'memory' }, user, mac)).toThrow(/own extension called "memory"/);
+    expect(() => adapter.upsert('', { ...stdio, name: 'Memory' }, user, mac)).toThrow(/own extension called "memory"/);
+    const future = 'extensions:\n  brandnew:\n    enabled: true\n    type: platform\n    name: brandnew\n';
+    expect(() => adapter.upsert(future, { ...stdio, name: 'brandnew' }, user, mac)).toThrow(/own extension called "brandnew"/);
+  });
+
+  it('bridges SSE servers, which goose no longer supports', () => {
+    const { text, warnings } = adapter.upsert('', { ...remote, transport: 'sse' }, user, mac);
+    expect(warnings[0]).toMatch(/mcp-remote/);
+    expect(adapter.readServers(text, user).remote.args).toContain('sse-only');
+  });
+
+  it('keeps npx as is on Windows', () => {
+    const { text } = adapter.upsert('', stdio, user, { ...mac, platform: 'win32' });
+    expect(adapter.readServers(text, user).context7).toMatchObject({ command: 'npx', args: stdio.args });
+  });
+
+  it('uses ~/.config/goose, %APPDATA%\\Block\\goose\\config on Windows, or $GOOSE_PATH_ROOT/config', () => {
+    expect(adapter.configPath(env(), user)).toBe(join('/h', '.config', 'goose', 'config.yaml'));
+    expect(adapter.configPath(env({}, 'win32'), user)).toBe(join('/h', 'Roaming', 'Block', 'goose', 'config', 'config.yaml'));
+    expect(adapter.configPath(env({ GOOSE_PATH_ROOT: '/srv/goose' }), user)).toBe(join('/srv/goose', 'config', 'config.yaml'));
+    expect(adapter.configPath(env({ GOOSE_PATH_ROOT: 'relative' }), user)).toBe(join('/h', '.config', 'goose', 'config.yaml'));
+  });
+
+  it("isn't detected by a goose command alone, which may be the database migration tool", async () => {
+    expect(await adapter.detect(env())).toBe(false);
+    expect(await adapter.detect(env({}, 'darwin', [join('/h', '.config', 'goose')]))).toBe(true);
+    expect(await adapter.detect(env({}, 'darwin', ['/Applications/Goose.app']))).toBe(true);
+    expect(await adapter.detect(env({}, 'win32', [join('/h', 'Local', 'Programs', 'Goose')]))).toBe(true);
   });
 });

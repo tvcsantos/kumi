@@ -22,6 +22,7 @@ A desktop marketplace for MCP servers and [Agent Skills](https://agentskills.io)
 | Cline | global | `~/.cline/data/settings/cline_mcp_settings.json` (CLI and VS Code extension; honors `CLINE_MCP_SETTINGS_PATH`, `CLINE_DATA_DIR`, `CLINE_DIR`) |
 | Hermes Agent | global | `~/.hermes/config.yaml` (YAML, `mcp_servers`; honors `HERMES_HOME`) |
 | Antigravity | global, project (`.agents/mcp_config.json`) | `~/.gemini/config/mcp_config.json` (shared by the app, Antigravity IDE and the `agy` CLI; SSE servers via `mcp-remote`) |
+| goose | global | `~/.config/goose/config.yaml` (YAML, `extensions`; honors `GOOSE_PATH_ROOT`; SSE servers via `mcp-remote`) |
 
 Skills work in all of these except Claude Desktop and Air. See [which app reads which folder](docs/reference/apps.md#skills-folders).
 

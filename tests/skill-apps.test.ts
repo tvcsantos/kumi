@@ -43,6 +43,7 @@ const OWN: Partial<Record<ClientId, { user?: string[]; project?: string[] }>> = 
   cline: { user: ['.cline'], project: ['.cline'] },
   hermes: { user: ['.hermes'], project: ['.hermes'] },
   antigravity: { user: ['.gemini', 'config'] },
+  goose: { user: ['.config', 'goose'], project: ['.goose'] },
 };
 
 describe('supported apps', () => {
@@ -87,8 +88,8 @@ describe('only these apps', () => {
   });
 
   it('says who else sees a skill meant for Claude Code', () => {
-    expect(reachOf(env, [claude], user)).toEqual([{ clientId: 'claude-code' }, { clientId: 'vscode', only: 'Local mode' }, { clientId: 'cursor' }, { clientId: 'opencode' }]);
-    expect(reachIds([join(projectDir, '.claude', 'skills')], project)).toEqual(['claude-code', 'vscode', 'cursor', 'copilot-cli', 'opencode', 'cline']);
+    expect(reachOf(env, [claude], user)).toEqual([{ clientId: 'claude-code' }, { clientId: 'vscode', only: 'Local mode' }, { clientId: 'cursor' }, { clientId: 'opencode' }, { clientId: 'goose' }]);
+    expect(reachIds([join(projectDir, '.claude', 'skills')], project)).toEqual(['claude-code', 'vscode', 'cursor', 'copilot-cli', 'opencode', 'cline', 'goose']);
   });
 
   it('says VS Code and Copilot CLI come together', () => {
@@ -145,6 +146,7 @@ describe('folders', () => {
     expect(folderOf('pi')).toBe(join(at('pi'), 'skills'));
     expect(folderOf('cline')).toBe(join(at('cline'), 'skills'));
     expect(folderOf('opencode')).toBe(join(at('xdg'), 'opencode', 'skills'));
+    expect(folderOf('goose')).toBe(join(at('xdg'), 'goose', 'skills'));
     // Other apps look for Claude Code's skills in the usual place, so they don't see the moved ones.
     expect(reachOf(moved, [join(at('claude'), 'skills')], user)).toEqual([{ clientId: 'claude-code' }]);
   });

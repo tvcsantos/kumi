@@ -1,6 +1,6 @@
 # Supported apps
 
-Kumi writes MCP servers into fourteen apps. This page lists, for each one, where its config lives, its format, and an example of what Kumi writes.
+Kumi writes MCP servers into fifteen apps. This page lists, for each one, where its config lives, its format, and an example of what Kumi writes.
 
 The examples install [Context7](https://context7.com) two ways: as a local npm package with an API key, and as a hosted server with an `Authorization` header.
 
@@ -22,6 +22,7 @@ The examples install [Context7](https://context7.com) two ways: as a local npm p
 | [Cline](#cline) | global | JSON | `mcpServers` |
 | [Hermes Agent](#hermes-agent) | global | YAML | `mcp_servers` |
 | [Antigravity](#antigravity) | global, project | JSON | `mcpServers` |
+| [goose](#goose) | global | YAML | `extensions` |
 
 ## Transports
 
@@ -41,12 +42,13 @@ The examples install [Context7](https://context7.com) two ways: as a local npm p
 | Cline | ✅ | ✅ | ✅ |
 | Hermes Agent | ✅ | ✅ | ✅ |
 | Antigravity | ✅ | ✅ | via `mcp-remote` |
+| goose | ✅ | ✅ | via `mcp-remote` |
 
 **via `mcp-remote`** means the app can't connect to that kind of server from its config file, so Kumi runs [`mcp-remote`](https://www.npmjs.com/package/mcp-remote), a stdio bridge, in its place. Headers are passed through environment variables named `MCP_HEADER_<NAME>`, which `mcp-remote` expands itself, so values with spaces need no quoting. The bridge needs Node.js.
 
 ## Skills folders
 
-Kumi installs [skills](../guide/skills) into twelve of these apps: all but Claude Desktop and Air in JetBrains IDEs. *All compatible apps* uses the shared folder, plus an extra link or copy for the apps that need one. *Only these apps* uses each app's own folder.
+Kumi installs [skills](../guide/skills) into thirteen of these apps: all but Claude Desktop and Air in JetBrains IDEs. *All compatible apps* uses the shared folder, plus an extra link or copy for the apps that need one. *Only these apps* uses each app's own folder.
 
 ### Global
 
@@ -64,6 +66,7 @@ Kumi installs [skills](../guide/skills) into twelve of these apps: all but Claud
 | Cline | ✅ | `~/.cline/skills` | |
 | Hermes Agent | – | `~/.hermes/skills` | |
 | Antigravity | ✅ | `~/.gemini/config/skills` | |
+| goose | ✅ | `~/.config/goose/skills` | `~/.claude/skills`, `~/.config/agents/skills` |
 
 The shared folder is `~/.agents/skills`. *All compatible apps* also gives Claude Code a link to it, and Hermes Agent a copy, if Kumi detects them. On Windows, the link is a directory junction, which doesn't need administrator rights; if Kumi can't make a link, it makes a copy. Some own folders follow an [environment variable](./environment#app-config-locations).
 
@@ -80,11 +83,12 @@ The shared folder is `~/.agents/skills`. *All compatible apps* also gives Claude
 | Junie | Once trusted | `.junie/skills` | |
 | Cline | ✅ | `.cline/skills` | `.claude/skills` |
 | Hermes Agent | Once trusted | `.hermes/skills` | |
+| goose | ✅ | `.goose/skills` | `.claude/skills` |
 
 The shared folder is `.agents/skills`. *Once trusted*: the app reads the project's skills, its own folder included, after you trust the project. In a project, *All compatible apps* gives Claude Code a copy instead of a link, because links in Git don't work on every computer.
 
 ::: info How sure is this?
-Every app here except Junie, Cline and Hermes Agent was checked with a real global skill on macOS. Those three, the project folders and some of the *Also reads* entries come from each app's documentation or source code. If one is wrong, please [open an issue](https://github.com/tvcsantos/kumi/issues).
+Every app here except Junie, Cline, Hermes Agent and goose was checked with a real global skill on macOS. Those four, the project folders and some of the *Also reads* entries come from each app's documentation or source code. If one is wrong, please [open an issue](https://github.com/tvcsantos/kumi/issues).
 :::
 
 ## Claude Desktop
@@ -640,9 +644,53 @@ Use **Refresh** in Antigravity's MCP Servers settings to load the change, or `/m
 
 :::
 
+## goose
+
+| | |
+|---|---|
+| **Global** | `~/.config/goose/config.yaml` (`%APPDATA%\Block\goose\config\config.yaml` on Windows), or `$GOOSE_PATH_ROOT/config/config.yaml` |
+| **Detected by** | the config folder, or `Goose.app` (macOS), or `%LOCALAPPDATA%\Programs\Goose` (Windows) |
+
+[goose](https://goose-docs.ai) calls MCP servers *extensions* and keeps them under `extensions` in its YAML config, next to all its other settings. goose Desktop and the `goose` CLI share the file, so one install covers both. Kumi edits only the lines of the server's own entry and leaves the rest of the file byte for byte. It refuses to edit a file where `extensions` is written as an inline `{ … }` mapping. goose has no project-level MCP file. Start a new session to load the change.
+
+Kumi doesn't detect goose by its command, because a database migration tool is also called `goose`. If you only have the CLI, run `goose configure` once to create the config folder.
+
+goose's own extensions, such as `developer` and `memory`, live under the same key. Kumi doesn't list them, and doesn't let a server take one of their names, because goose would put its own extension back. goose ignores case in names, so Kumi writes the key in lowercase and keeps the name you chose in `name`.
+
+goose doesn't support the legacy SSE transport, so SSE servers go through `mcp-remote`. Kumi doesn't wrap `npx` on Windows, because goose finds `npx.cmd` itself. goose-only fields such as `env_keys`, `available_tools` or `client_id` aren't managed by Kumi, and reinstalling a server from Kumi replaces its whole entry and turns it on.
+
+::: code-group
+
+```yaml [Local package]
+extensions:
+  context7:
+    name: "context7"
+    enabled: true
+    type: "stdio"
+    cmd: "npx"
+    args: ["-y", "@upstash/context7-mcp@4.4.4"]
+    envs:
+      CONTEXT7_API_KEY: "…"
+    timeout: 300
+```
+
+```yaml [Hosted]
+extensions:
+  context7:
+    name: "context7"
+    enabled: true
+    type: "streamable_http"
+    uri: "https://mcp.context7.com/mcp"
+    headers:
+      Authorization: "Bearer …"
+    timeout: 300
+```
+
+:::
+
 ## Windows
 
-On Windows, `npx`, `npm`, `pnpm`, `pnpx`, `yarn` and `bunx` are `.cmd` shims that most apps can't start directly, so Kumi wraps them (except for Hermes Agent, which resolves them itself):
+On Windows, `npx`, `npm`, `pnpm`, `pnpx`, `yarn` and `bunx` are `.cmd` shims that most apps can't start directly, so Kumi wraps them (except for Hermes Agent and goose, which resolve them themselves):
 
 ```json
 {

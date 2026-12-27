@@ -2,6 +2,7 @@
 // We only replace or remove the lines of the entry we own and insert a freshly rendered one, so the rest of the
 // file stays byte-identical. Anything we can't edit that way (flow mappings, anchors) is refused, not rewritten.
 
+import { isDeepStrictEqual } from 'node:util';
 import { load, YAMLException } from 'js-yaml';
 import { ConfigParseError } from './json';
 
@@ -210,4 +211,22 @@ export function removeEntry(text: string, root: string, name: string): string {
     return out.join('');
   }
   return raws.join('');
+}
+
+/** Everything except `root.name`. An empty `root` counts as none, since we add and drop it ourselves. */
+function withoutEntry(text: string, root: string, name: string): YamlMap {
+  const all = parseYaml(text);
+  const entries = all[root] as YamlMap | null | undefined;
+  if (entries && typeof entries === 'object') delete entries[name];
+  if (entries === null || (entries && typeof entries === 'object' && Object.keys(entries).length === 0)) delete all[root];
+  return all;
+}
+
+/** Throws unless `root.name` is now `expected` (or gone) and nothing else changed; a guard against editing bugs. */
+export function assertOnlyEntryChanged(before: string, after: string, root: string, name: string, expected?: YamlMap) {
+  const written = (parseYaml(after)[root] as YamlMap | null | undefined)?.[name];
+  const entryOk = expected ? isDeepStrictEqual(written, JSON.parse(JSON.stringify(expected))) : written === undefined;
+  if (!entryOk || !isDeepStrictEqual(withoutEntry(before, root, name), withoutEntry(after, root, name))) {
+    throw new Error('Refusing to write: the edit would change content outside this server entry.');
+  }
 }
