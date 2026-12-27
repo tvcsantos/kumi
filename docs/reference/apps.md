@@ -239,15 +239,17 @@ This is the config GitHub Copilot's agent mode uses in VS Code.
 
 ## Grok Build (Cursor) {#cursor}
 
-Cursor was renamed Grok Build in November 2026. Kumi still writes to the same `.cursor` files, which Grok Build reads.
+Cursor was renamed Grok Build in November 2026. Kumi still writes to the same `.cursor` files, which both the app and the `grok` CLI read.
 
 | | |
 |---|---|
 | **Global** | `~/.cursor/mcp.json` |
 | **Project** | `<project>/.cursor/mcp.json` |
-| **Detected by** | `cursor` on `PATH`, `~/.cursor`, or `/Applications/Cursor.app` (macOS) |
+| **Detected by** | `cursor` or `grok` on `PATH`, `~/.cursor`, `~/.grok`, or `/Applications/Cursor.app` (macOS) |
 
 Grok Build tells Streamable HTTP and SSE apart from the server itself, so Kumi writes no `type`.
+
+The `grok` CLI also has its own `~/.grok/config.toml`, which Kumi leaves alone. A server there with the same name replaces the one Kumi installed, and `mcps = false` under `[compat.cursor]` stops the CLI from reading Cursor's files.
 
 ::: code-group
 

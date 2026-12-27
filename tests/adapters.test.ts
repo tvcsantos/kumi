@@ -110,6 +110,28 @@ describe('vscode', () => {
   });
 });
 
+describe('cursor', () => {
+  it('is detected by the cursor or grok command, their folders or the app', async () => {
+    const env = (platform: NodeJS.Platform, commands: string[], paths: string[] = []) => ({
+      platform,
+      home: '/h',
+      appData: '/h/Roaming',
+      localAppData: '/h/Local',
+      xdgConfig: '/h/.config',
+      vars: {},
+      which: async (bin: string) => (commands.includes(bin) ? `/bin/${bin}` : null),
+      exists: async (path: string) => paths.includes(path),
+    });
+    const adapter = getAdapter('cursor');
+    expect(await adapter.detect(env('darwin', []))).toBe(false);
+    expect(await adapter.detect(env('darwin', ['cursor']))).toBe(true);
+    expect(await adapter.detect(env('linux', ['grok']))).toBe(true);
+    expect(await adapter.detect(env('win32', [], [join('/h', '.cursor')]))).toBe(true);
+    expect(await adapter.detect(env('win32', [], [join('/h', '.grok')]))).toBe(true);
+    expect(await adapter.detect(env('darwin', [], ['/Applications/Cursor.app']))).toBe(true);
+  });
+});
+
 describe('codex', () => {
   const adapter = getAdapter('codex');
 
