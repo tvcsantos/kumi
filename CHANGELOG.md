@@ -7,6 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- Next Version Placeholder -->
 
+## [0.14.0-rc.0](https://github.com/tvcsantos/kumi/compare/v0.13.0...v0.14.0-rc.0) - 2026-12-27
+
+### ✨ Features
+
+* Add skills to apps installed later ([85cbb76](https://github.com/tvcsantos/kumi/commit/85cbb76c0e6b7900e51d31dd775be4fffabe0d9f))
+* Discover, install and remove Agent Skills ([b90d5cd](https://github.com/tvcsantos/kumi/commit/b90d5cdaa37b41d2c6f62bf5d679b765639dd345))
+* Include skills in the welcome screen ([bbe4c0e](https://github.com/tvcsantos/kumi/commit/bbe4c0ed7a591535965921ca05ab4827ce710cbe))
+* Keep the install wizards still while choosing apps ([f566b4a](https://github.com/tvcsantos/kumi/commit/f566b4a588763da9ecf2c2e76489ea6fd01d34e5))
+* Mention skills on the About page ([0f24b3c](https://github.com/tvcsantos/kumi/commit/0f24b3cf17da7b5d1e0daf419bbb1d062f620124))
+* Only list apps on this computer when confirming a skill ([a0e2afb](https://github.com/tvcsantos/kumi/commit/a0e2afbf0bda0d115a8ff9c0beaea0fda1621035))
+* Read skills from any Git repository and local folders ([2fb4658](https://github.com/tvcsantos/kumi/commit/2fb465811d60e06c1c94044104e2028d7c16dc41))
+* Simplify the private networks settings ([4e44cba](https://github.com/tvcsantos/kumi/commit/4e44cba5bdf947594194921a47050809097efc5b))
+* Update, restore and change the apps of installed skills ([6c2d720](https://github.com/tvcsantos/kumi/commit/6c2d720e75063f04236ed6ffb73f5aa973b3fba8))
+
+### 🐛 Bug Fixes
+
+* Keep up with skills that change in a project ([8025a15](https://github.com/tvcsantos/kumi/commit/8025a155d5957ee0725f78ae4c45371f50063074))
+* Remove the empty folders of a skill on Windows ([0c50c68](https://github.com/tvcsantos/kumi/commit/0c50c68dfc43760b6118a58651eb0e97de190376))
+* Update dependencies with known vulnerabilities ([6aa2c86](https://github.com/tvcsantos/kumi/commit/6aa2c86abf4c68ca9e520ea393cbbd236580cf37)) (deps)
+
+### 📝 Documentation
+
+* Describe Kumi as a marketplace for MCP servers and skills ([a186a7c](https://github.com/tvcsantos/kumi/commit/a186a7c8db4d5b3a199f7b088030cbddd6ae541c))
+
+### 🔁 CI
+
+* Keep the draft's tag when adding update levels ([2586b09](https://github.com/tvcsantos/kumi/commit/2586b092fe6b2b11e63a6c1e34550101d6cf574e))
+
 ## [0.13.0](https://github.com/tvcsantos/kumi/compare/v0.12.0...v0.13.0) - 2026-12-16
 
 ### ✨ Features

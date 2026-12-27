@@ -1,7 +1,7 @@
 {
   "name": "kumi",
   "productName": "Kumi",
-  "version": "0.13.0",
+  "version": "0.14.0-rc.0",
   "description": "A desktop marketplace for MCP servers and Agent Skills. Browse them and install them into every AI tool you use.",
   "author": "Tiago Santos <tvcsantos@gmail.com>",
   "license": "MIT",
