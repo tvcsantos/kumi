@@ -1,0 +1,28 @@
+{
+  "$schema": "https://app.kilo.ai/config.json",
+  // Kilo Code keeps servers next to its other settings.
+  "model": "anthropic/claude-sonnet-5-5",
+  "permission": { "bash": "ask" },
+  "mcp": {
+    "timeout": { "startup": 10000 },
+    "git": {
+      "type": "local",
+      "command": ["uvx", "mcp-server-git"],
+      "environment": { "LOG_LEVEL": "info" },
+      "enabled": true,
+      "timeout": 30000,
+    },
+    "aliased": {
+      "type": "local",
+      "command": ["node", "server.js"],
+      "env": { "TOKEN": "{env:MY_TOKEN}" },
+    },
+    "docs": {
+      "type": "remote",
+      "url": "https://mcp.example.com/mcp",
+      "headers": { "X-Team": "core" },
+    },
+    // Turns off a server from another config file.
+    "elsewhere": { "enabled": false },
+  },
+}

@@ -144,6 +144,11 @@ const SKILL_APPS: Partial<Record<ClientId, SkillApp>> = {
     user: app((env) => join(qwenDir(env), 'skills'), [sharedUser]),
     project: app(inProject('.qwen'), [sharedProject]),
   },
+  // Its own folder is in the home folder, not next to its config. The VS Code extension reads Claude Code's only if you turn that on.
+  kilo: {
+    user: app((env) => join(env.home, '.kilo', 'skills'), [sharedUser, { folder: claudeDefault, only: 'CLI' }]),
+    project: app(inProject('.kilo'), [sharedProject, { folder: claudeProject, only: 'CLI' }]),
+  },
 };
 
 const projectOf = (scope: SkillScope) => (scope.kind === 'project' ? scope.projectDir : '');

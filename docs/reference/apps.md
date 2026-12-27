@@ -1,6 +1,6 @@
 # Supported apps
 
-Kumi writes MCP servers into twenty apps. This page lists, for each one, where its config lives, its format, and an example of what Kumi writes.
+Kumi writes MCP servers into twenty-one apps. This page lists, for each one, where its config lives, its format, and an example of what Kumi writes.
 
 The examples install [Context7](https://context7.com) two ways: as a local npm package with an API key, and as a hosted server with an `Authorization` header.
 
@@ -28,6 +28,7 @@ The examples install [Context7](https://context7.com) two ways: as a local npm p
 | [Factory Droid](#factory-droid) | global, project | JSON | `mcpServers` |
 | [OpenClaw](#openclaw) | global | JSONC | `mcp.servers` |
 | [Qwen Code](#qwen-code) | global, project | JSONC | `mcpServers` |
+| [Kilo Code](#kilo-code) | global, project | JSONC | `mcp` |
 
 ## Transports
 
@@ -53,12 +54,13 @@ The examples install [Context7](https://context7.com) two ways: as a local npm p
 | Factory Droid | ✅ | ✅ | ✅ |
 | OpenClaw | ✅ | ✅ | ✅ |
 | Qwen Code | ✅ | ✅ | ✅ |
+| Kilo Code | ✅ | ✅ | ✅ |
 
 **via `mcp-remote`** means the app can't connect to that kind of server from its config file, so Kumi runs [`mcp-remote`](https://www.npmjs.com/package/mcp-remote), a stdio bridge, in its place. Headers are passed through environment variables named `MCP_HEADER_<NAME>`, which `mcp-remote` expands itself, so values with spaces need no quoting. The bridge needs Node.js.
 
 ## Skills folders
 
-Kumi installs [skills](../guide/skills) into eighteen of these apps: all but Claude Desktop and Air in JetBrains IDEs. *All compatible apps* uses the shared folder, plus an extra link or copy for the apps that need one. *Only these apps* uses each app's own folder.
+Kumi installs [skills](../guide/skills) into nineteen of these apps: all but Claude Desktop and Air in JetBrains IDEs. *All compatible apps* uses the shared folder, plus an extra link or copy for the apps that need one. *Only these apps* uses each app's own folder.
 
 ### Global
 
@@ -82,6 +84,7 @@ Kumi installs [skills](../guide/skills) into eighteen of these apps: all but Cla
 | Factory Droid | ✅ | `~/.factory/skills` | `~/.agent/skills` |
 | OpenClaw | Default folder only | `~/.openclaw/skills` | |
 | Qwen Code | ✅ | `~/.qwen/skills` | |
+| Kilo Code | ✅ | `~/.kilo/skills` | `~/.claude/skills` (CLI) |
 
 The shared folder is `~/.agents/skills`. *All compatible apps* also gives Claude Code a link to it, and Hermes Agent and Kiro a copy, if Kumi detects them. Kiro gets a copy because Kiro IDE [doesn't follow links](https://github.com/kirodotdev/Kiro/issues/6401) in its skills folder. On Windows, the link is a directory junction, which doesn't need administrator rights; if Kumi can't make a link, it makes a copy. *Default folder only*: with a named profile or a moved folder, OpenClaw doesn't read the shared folder; pick it under *Only these apps* instead. Some own folders follow an [environment variable](./environment#app-config-locations).
 
@@ -104,11 +107,12 @@ The shared folder is `~/.agents/skills`. *All compatible apps* also gives Claude
 | Factory Droid | ✅ | `.factory/skills` | `.agent/skills` |
 | OpenClaw | Workspaces only | – | |
 | Qwen Code | ✅ | `.qwen/skills` | |
+| Kilo Code | ✅ | `.kilo/skills` | `.claude/skills` (CLI) |
 
 The shared folder is `.agents/skills`. *Once trusted*: the app reads the project's skills, its own folder included, after you trust the project. *Workspaces only*: OpenClaw reads them when the project is an agent's workspace. In a project, *All compatible apps* gives Claude Code a copy instead of a link, because links in Git don't work on every computer. Kiro gets a copy there too.
 
 ::: info How sure is this?
-Every app here except Junie, Cline, Hermes Agent, goose, Kiro, Devin, Factory Droid, OpenClaw and Qwen Code was checked with a real global skill on macOS. Those nine, the project folders and some of the *Also reads* entries come from each app's documentation or source code. If one is wrong, please [open an issue](https://github.com/tvcsantos/kumi/issues).
+Every app here except Junie, Cline, Hermes Agent, goose, Kiro, Devin, Factory Droid, OpenClaw, Qwen Code and Kilo Code was checked with a real global skill on macOS. Those ten, the project folders and some of the *Also reads* entries come from each app's documentation or source code. If one is wrong, please [open an issue](https://github.com/tvcsantos/kumi/issues).
 :::
 
 ## Claude Desktop
@@ -931,6 +935,57 @@ Qwen Code replaces `$NAME` and `${NAME}` in its settings with variables from you
   "mcpServers": {
     "context7": {
       "httpUrl": "https://mcp.context7.com/mcp",
+      "headers": { "Authorization": "Bearer …" }
+    }
+  }
+}
+```
+
+:::
+
+## Kilo Code
+
+| | |
+|---|---|
+| **Global** | `~/.config/kilo/kilo.jsonc` on every platform (follows `$XDG_CONFIG_HOME`) |
+| **Project** | `<project>/.kilo/kilo.jsonc` |
+| **Detected by** | `kilo` or `kilocode` on `PATH`, or the config folder |
+
+The [Kilo Code](https://kilo.ai) CLI and its VS Code and JetBrains extensions read the same files.
+
+Kilo can have several config files and merges them. Like Kilo, Kumi uses the first one that exists, and creates `kilo.jsonc` if there is none:
+
+- **Global**, in `~/.config/kilo`: `kilo.jsonc`, `kilo.json`, `opencode.jsonc`, `opencode.json`, `config.json`.
+- **Project**: `kilo.jsonc` or `kilo.json`, first in `.kilo`, then in `.kilocode`, then in the project folder itself.
+
+Kumi only shows the servers in that one file. Kilo also reads a project's `opencode.json`, so a server you installed there for OpenCode may already work in Kilo Code.
+
+Entries look like OpenCode's, but sit directly under `mcp`. Kilo also accepts servers under `mcp.servers`; Kumi doesn't show those. For a remote server, Kilo tries Streamable HTTP first and then SSE, so Kumi writes both the same way. Fields such as `enabled`, `timeout` or `oauth` aren't managed by Kumi, and reinstalling a server from Kumi replaces its whole entry.
+
+If a session is already open, run `/reload` in it to load the change.
+
+`{env:NAME}` in the global config is replaced with a variable from your environment. Kilo doesn't allow it in a project's config, and skips a project server that has one in its headers.
+
+::: code-group
+
+```jsonc [Local package]
+{
+  "mcp": {
+    "context7": {
+      "type": "local",
+      "command": ["npx", "-y", "@upstash/context7-mcp@4.4.4"],
+      "environment": { "CONTEXT7_API_KEY": "…" }
+    }
+  }
+}
+```
+
+```jsonc [Hosted]
+{
+  "mcp": {
+    "context7": {
+      "type": "remote",
+      "url": "https://mcp.context7.com/mcp",
       "headers": { "Authorization": "Bearer …" }
     }
   }

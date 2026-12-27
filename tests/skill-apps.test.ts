@@ -49,6 +49,7 @@ const OWN: Partial<Record<ClientId, { user?: string[]; project?: string[] }>> = 
   droid: { user: ['.factory'], project: ['.factory'] },
   openclaw: { user: ['.openclaw'] },
   qwen: { user: ['.qwen'], project: ['.qwen'] },
+  kilo: { user: ['.kilo'], project: ['.kilo'] },
 };
 
 describe('supported apps', () => {
@@ -93,8 +94,8 @@ describe('only these apps', () => {
   });
 
   it('says who else sees a skill meant for Claude Code', () => {
-    expect(reachOf(env, [claude], user)).toEqual([{ clientId: 'claude-code' }, { clientId: 'vscode', only: 'Local mode' }, { clientId: 'cursor' }, { clientId: 'opencode' }, { clientId: 'goose' }, { clientId: 'devin' }]);
-    expect(reachIds([join(projectDir, '.claude', 'skills')], project)).toEqual(['claude-code', 'vscode', 'cursor', 'copilot-cli', 'opencode', 'cline', 'goose', 'devin']);
+    expect(reachOf(env, [claude], user)).toEqual([{ clientId: 'claude-code' }, { clientId: 'vscode', only: 'Local mode' }, { clientId: 'cursor' }, { clientId: 'opencode' }, { clientId: 'goose' }, { clientId: 'devin' }, { clientId: 'kilo', only: 'CLI' }]);
+    expect(reachIds([join(projectDir, '.claude', 'skills')], project)).toEqual(['claude-code', 'vscode', 'cursor', 'copilot-cli', 'opencode', 'cline', 'goose', 'devin', 'kilo']);
   });
 
   it('says VS Code and Copilot CLI come together, and Devin reads their folder too', () => {

@@ -28,6 +28,7 @@ A desktop marketplace for MCP servers and [Agent Skills](https://agentskills.io)
 | Factory Droid | global, project (`.factory/mcp.json`) | `~/.factory/mcp.json` |
 | OpenClaw | global | `~/.openclaw/openclaw.json` (`mcp.servers`; honors `OPENCLAW_HOME`, `OPENCLAW_STATE_DIR`, `OPENCLAW_CONFIG_PATH` and `OPENCLAW_PROFILE`) |
 | Qwen Code | global, project (`.qwen/settings.json`) | `~/.qwen/settings.json` (honors `QWEN_HOME`) |
+| Kilo Code | global, project (`.kilo/kilo.jsonc`) | `~/.config/kilo/kilo.jsonc` (shared by the CLI and the VS Code and JetBrains extensions) |
 
 Skills work in all of these except Claude Desktop and Air. See [which app reads which folder](docs/reference/apps.md#skills-folders).
 

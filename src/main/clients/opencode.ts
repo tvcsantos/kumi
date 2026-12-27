@@ -9,7 +9,7 @@ export function userDir(env: HostEnv): string {
 }
 
 /** `{ type: "local", command: [cmd, ...args], environment }` or `{ type: "remote", url, headers }`. */
-function render(spec: ServerSpec): Record<string, unknown> {
+export function render(spec: ServerSpec): Record<string, unknown> {
   if (spec.transport === 'stdio') {
     return {
       type: 'local',
@@ -24,7 +24,7 @@ function render(spec: ServerSpec): Record<string, unknown> {
   };
 }
 
-function parse(name: string, raw: unknown): ServerSpec {
+export function parse(name: string, raw: unknown): ServerSpec {
   const e = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   if (e.type === 'remote' || typeof e.url === 'string') {
     const headers = stringRecord(e.headers);

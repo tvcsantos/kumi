@@ -31,6 +31,7 @@ const CLIENT_STYLE: Record<ClientId, { short: string; color: string }> = {
   droid: { short: 'Dr', color: '#b0407a' },
   openclaw: { short: 'Ow', color: '#c22f3d' },
   qwen: { short: 'Qw', color: '#4f3fb0' },
+  kilo: { short: 'Kc', color: '#736e12' },
 };
 
 /** Kumi's own icon, in the variant that suits the current theme. */

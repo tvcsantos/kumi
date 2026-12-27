@@ -14,7 +14,7 @@ Some apps let you move their config with an environment variable. Kumi follows t
 |---|---|---|
 | `CLAUDE_CONFIG_DIR` | Claude Code | Global config is `$CLAUDE_CONFIG_DIR/.claude.json` instead of `~/.claude.json`. |
 | `CODEX_HOME` | OpenAI Codex | Config is `$CODEX_HOME/config.toml` instead of `~/.codex/config.toml`. |
-| `XDG_CONFIG_HOME` | OpenCode, goose, Devin; on Linux also Claude Desktop and VS Code | Replaces `~/.config`. |
+| `XDG_CONFIG_HOME` | OpenCode, goose, Devin, Kilo Code; on Linux also Claude Desktop and VS Code | Replaces `~/.config`. |
 | `CLINE_MCP_SETTINGS_PATH` | Cline | The MCP settings file itself, instead of `~/.cline/data/settings/cline_mcp_settings.json`. |
 | `CLINE_DATA_DIR` | Cline | Replaces `~/.cline/data`. |
 | `CLINE_DIR` | Cline | Replaces `~/.cline`. |

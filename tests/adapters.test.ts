@@ -1,6 +1,7 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { ServerSpec } from '@shared/types';
 import { ADAPTERS, getAdapter } from '../src/main/clients';
 import { parseJson } from '../src/main/config-io/json';
@@ -843,5 +844,82 @@ describe('qwen', () => {
     expect(await adapter.detect(env())).toBe(false);
     expect(await adapter.detect(env({}, ['qwen']))).toBe(true);
     expect(await adapter.detect(env({}, [], [join('/h', '.qwen')]))).toBe(true);
+  });
+});
+
+describe('kilo', () => {
+  const adapter = getAdapter('kilo');
+  type Config = { mcp: Record<string, unknown> };
+
+  it('writes OpenCode-style entries directly under mcp', () => {
+    const local = parseJson(adapter.upsert('', stdio, user, mac).text) as Config;
+    expect(local.mcp).toEqual({ context7: { type: 'local', command: ['npx', ...stdio.args!], environment: stdio.env } });
+    for (const transport of ['streamable-http', 'sse'] as const) {
+      const { text, warnings } = adapter.upsert('', { ...remote, transport }, user, mac);
+      expect(warnings).toEqual([]);
+      expect((parseJson(text) as Config).mcp).toEqual({ remote: { type: 'remote', url: remote.url, headers: remote.headers } });
+    }
+  });
+
+  it('reads its servers, and skips the other things under mcp', () => {
+    expect(adapter.readServers(fixture('kilo.jsonc'), user)).toEqual({
+      git: { name: 'git', transport: 'stdio', command: 'uvx', args: ['mcp-server-git'], env: { LOG_LEVEL: 'info' } },
+      aliased: { name: 'aliased', transport: 'stdio', command: 'node', args: ['server.js'], env: { TOKEN: '{env:MY_TOKEN}' } },
+      docs: { name: 'docs', transport: 'streamable-http', url: 'https://mcp.example.com/mcp', headers: { 'X-Team': 'core' } },
+    });
+    expect(adapter.readServers('{ "mcp": { "servers": { "nested": { "type": "local", "command": ["x"] } } } }', user)).toEqual({});
+  });
+
+  it('keeps other settings and servers on install and remove', () => {
+    const before = fixture('kilo.jsonc');
+    const { text } = adapter.upsert(before, stdio, user, mac);
+    expect(text).toContain('// Turns off a server');
+    const after = parseJson(text) as Config;
+    expect(after.mcp.context7).toBeDefined();
+    delete after.mcp.context7;
+    expect(after).toEqual(parseJson(before));
+    expect(parseJson(adapter.remove(text, 'context7', user))).toEqual(parseJson(before));
+  });
+
+  describe('config file', () => {
+    let dir: string;
+    beforeEach(() => {
+      dir = mkdtempSync(join(tmpdir(), 'kumi-kilo-'));
+    });
+    afterEach(() => rmSync(dir, { recursive: true, force: true }));
+    const add = (...path: string[]) => {
+      const file = join(dir, ...path);
+      mkdirSync(dirname(file), { recursive: true });
+      writeFileSync(file, '{}');
+      return file;
+    };
+
+    it('is the first global one that exists, else kilo.jsonc', () => {
+      const path = () => adapter.configPath({ xdgConfig: dir } as never, user);
+      expect(path()).toBe(join(dir, 'kilo', 'kilo.jsonc'));
+      for (const name of ['config.json', 'opencode.json', 'opencode.jsonc', 'kilo.json', 'kilo.jsonc']) {
+        const file = add('kilo', name);
+        expect(path()).toBe(file);
+      }
+    });
+
+    it("is the first project one that exists, else .kilo/kilo.jsonc, and never OpenCode's", () => {
+      const path = () => adapter.configPath({ xdgConfig: '/none' } as never, { kind: 'project', projectDir: dir });
+      add('opencode.json');
+      expect(path()).toBe(join(dir, '.kilo', 'kilo.jsonc'));
+      for (const parts of [['kilo.json'], ['kilo.jsonc'], ['.kilocode', 'kilo.json'], ['.kilo', 'kilo.json'], ['.kilo', 'kilo.jsonc']]) {
+        const file = add(...parts);
+        expect(path()).toBe(file);
+      }
+    });
+  });
+
+  it('is detected by either command or its folder', async () => {
+    const env = (bins: string[], paths: string[] = []) =>
+      ({ xdgConfig: '/c', which: async (b: string) => (bins.includes(b) ? b : null), exists: async (p: string) => paths.includes(p) }) as never;
+    expect(await adapter.detect(env([]))).toBe(false);
+    expect(await adapter.detect(env(['kilo']))).toBe(true);
+    expect(await adapter.detect(env(['kilocode']))).toBe(true);
+    expect(await adapter.detect(env([], [join('/c', 'kilo')]))).toBe(true);
   });
 });
