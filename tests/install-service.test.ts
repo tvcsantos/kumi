@@ -1,4 +1,5 @@
-import { promises as fs } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { promises as fs, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -144,8 +145,42 @@ describe('InstallService', () => {
     expect(results[0].ok).toBe(true);
     const json = JSON.parse(await fs.readFile(join(env.home, '.claude.json'), 'utf8'));
     expect(json.mcpServers.context7).toBeDefined();
-    expect(json.projects[projectDir].mcpServers.context7).toBeDefined();
+    expect(json.projects[projectDir.replaceAll('\\', '/')].mcpServers.context7).toBeDefined();
     expect((await service.listInstalled()).entries.filter((e) => e.record)).toHaveLength(2);
+  });
+
+  it("puts Claude Code's local servers under the main repository, where it looks for them", async () => {
+    const [repo, worktree, plain, link, moved] = ['repo', 'worktree', 'plain', 'link', 'moved'].map((name) => join(root, name));
+    const me = ['-c', 'user.name=a', '-c', 'user.email=a@example.com', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath='];
+    const git = (dir: string, ...args: string[]) => execFileSync('git', ['-C', dir, ...me, ...args], { stdio: 'pipe' });
+    await fs.mkdir(join(repo, 'packages', 'app'), { recursive: true });
+    await fs.mkdir(plain);
+    await fs.symlink(plain, link, 'junction');
+    git(repo, 'init', '-q');
+    git(repo, 'commit', '-q', '--allow-empty', '-m', 'one');
+    git(repo, 'worktree', 'add', '-q', worktree);
+    git(repo, 'worktree', 'add', '-q', join(root, 'old'));
+    await fs.rename(join(root, 'old'), moved);
+
+    const at = async (projectDir: string) => {
+      const plan = await service.plan(request({ targets: [{ clientId: 'claude-code', scope: { kind: 'local', projectDir } }] }));
+      return plan.changes[0].scope.projectDir;
+    };
+    const real = (dir: string) => realpathSync.native(dir);
+    for (const dir of [repo, join(repo, 'packages', 'app'), worktree]) expect(await at(dir)).toBe(real(repo));
+    for (const dir of [plain, link]) expect(await at(dir)).toBe(real(plain));
+    expect(await at(moved)).toBe(real(moved));
+
+    // Known from any of its folders, listed once, and removable from another one.
+    const local = (projectDir: string) => ({ clientId: 'claude-code' as const, scope: { kind: 'local' as const, projectDir } });
+    await service.apply((await service.plan(request({ targets: [local(worktree)] }))).id);
+    const json = JSON.parse(await fs.readFile(join(env.home, '.claude.json'), 'utf8'));
+    expect(Object.keys(json.projects)).toEqual([real(repo).replaceAll('\\', '/')]);
+    await service.apply((await service.plan(request({ targets: [local(join(repo, 'packages'))] }))).id);
+    const { entries } = await service.listInstalled();
+    expect(entries.map((e) => [e.scope.projectDir, !!e.record])).toEqual([[real(repo), true]]);
+    expect(await service.uninstall({ ...local(repo), name: 'context7' })).toMatchObject({ ok: true });
+    expect((await service.listInstalled()).entries).toEqual([]);
   });
 
   it('keeps bundles out of project configs', async () => {

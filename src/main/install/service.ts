@@ -57,6 +57,10 @@ function validateScope(clientId: ClientId, scope: ScopeRef) {
   }
 }
 
+function resolveScope(clientId: ClientId, scope: ScopeRef): ScopeRef {
+  return getAdapter(clientId).resolveScope?.(scope) ?? scope;
+}
+
 /** For a config inside the project, where Git may pick up the secrets. Claude Code's local scope isn't. */
 function projectSecretsWarning(spec: ServerSpec, scope: ScopeRef, configPath: string): string[] {
   const hasSecrets = !!(spec.secretEnv?.length || spec.secretHeaders?.length || spec.secretArgs?.length);
@@ -98,7 +102,9 @@ export class InstallService {
     const commandMissing =
       spec.transport === 'stdio' && spec.command && !(isAbsolute(spec.command) ? await this.env.exists(spec.command) : await this.env.which(spec.command));
 
-    for (const { clientId, scope } of request.targets) {
+    for (const target of request.targets) {
+      const { clientId } = target;
+      const scope = resolveScope(clientId, target.scope);
       const adapter = getAdapter(clientId);
       const change: PlannedChange = { clientId, sharedWith: [], readBy: [], scope, configPath: '', replaces: false, foreign: false, warnings: [], diff: [] };
       changes.push(change);
@@ -253,7 +259,8 @@ export class InstallService {
     return { ...record.values, ...secret };
   }
 
-  async uninstall(target: { clientId: ClientId; scope: ScopeRef; name: string }, force = false): Promise<ApplyResult> {
+  async uninstall(request: { clientId: ClientId; scope: ScopeRef; name: string }, force = false): Promise<ApplyResult> {
+    const target = { ...request, scope: resolveScope(request.clientId, request.scope) };
     const adapter = getAdapter(target.clientId);
     validateScope(target.clientId, target.scope);
     const configPath = adapter.configPath(this.env, target.scope);
@@ -290,7 +297,7 @@ export class InstallService {
       if (adapter.scopes.includes('user')) scopes.push({ kind: 'user' });
       for (const dir of projects) {
         if (adapter.scopes.includes('project')) scopes.push({ kind: 'project', projectDir: dir });
-        if (adapter.scopes.includes('local')) scopes.push({ kind: 'local', projectDir: dir });
+        if (adapter.scopes.includes('local')) scopes.push(resolveScope(adapter.id, { kind: 'local', projectDir: dir }));
       }
       for (const scope of scopes) {
         const configPath = adapter.configPath(this.env, scope);

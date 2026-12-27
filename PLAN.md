@@ -26,9 +26,9 @@ Each app gets an **adapter** that knows where its config lives, its format, and 
 
 | App | Scope | Path (macOS / Linux / Windows) | Format | Root key | Notes |
 |---|---|---|---|---|---|
-| **Claude Desktop** | user | `~/Library/Application Support/Claude/claude_desktop_config.json` / `~/.config/Claude/claude_desktop_config.json` / `%APPDATA%\Claude\claude_desktop_config.json` | JSON | `mcpServers` | stdio only. Remote servers through `mcp-remote`. Needs an app restart. |
+| **Claude Desktop** | user | `~/Library/Application Support/Claude/claude_desktop_config.json` / `~/.config/Claude/claude_desktop_config.json` / `%LOCALAPPDATA%\Claude-Data\claude_<publisher>\claude_desktop_config.json` (older versions: its `Packages` copy of `%APPDATA%\Claude`, or that folder itself) | JSON | `mcpServers` | stdio only. Remote servers through `mcp-remote`. Needs an app restart. |
 | **Claude Code** | user | `~/.claude.json` (or `$CLAUDE_CONFIG_DIR`) | JSON | `mcpServers` (top level) | `type`: `stdio` \| `http` \| `sse`. The file also holds a lot of unrelated state, so patch it surgically. |
-| | local | `~/.claude.json` → `projects["<abs path>"].mcpServers` | JSON | | Per-project, private to the user. |
+| | local | `~/.claude.json` → `projects["<abs path>"].mcpServers` | JSON | | Per-project, private to the user. The path is the main repository's, also for a subfolder or worktree, with `/` on Windows. |
 | | project | `<repo>/.mcp.json` | JSON | `mcpServers` | Shared through git. Supports `${VAR}` expansion. |
 | | (alt) | `claude mcp add-json <name> '<json>' --scope …` | CLI | | Not used yet. |
 | **VS Code** (**GitHub Copilot**) | user | `~/.copilot/mcp-config.json` (or `$COPILOT_HOME`) | JSON | `mcpServers` | Copilot CLI's files: chats run on its engine. VS Code's own `mcp.json` files (`servers` + `inputs`) are for the Local harness, removed in February 2027; the new one refuses `${input:…}`. |

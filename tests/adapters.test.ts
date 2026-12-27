@@ -77,8 +77,67 @@ describe('claude-code', () => {
     expect(adapter.readServers(text, user).context7).toBeUndefined();
   });
 
+  it('writes Windows folders and accents like Claude Code does', () => {
+    const keys = (projectDir: string) => Object.keys((parseJson(adapter.upsert('', stdio, { kind: 'local', projectDir }, mac).text) as { projects: object }).projects);
+    expect(keys('c:\\Users\\me\\app')).toEqual(['C:/Users/me/app']);
+    expect(keys('\\\\server\\share\\app')).toEqual(['//server/share/app']);
+    expect(keys('/me/co\u0301digo')).toEqual(['/me/c\u00f3digo']);
+    expect(keys('/me/odd\\name')).toEqual(['/me/odd\\name']);
+  });
+
   it('uses .mcp.json for project scope', () => {
     expect(adapter.configPath({ home: '/h', vars: {} } as never, { kind: 'project', projectDir: '/repo' })).toBe(join('/repo', '.mcp.json'));
+  });
+});
+
+describe('claude-desktop on Windows', () => {
+  const adapter = getAdapter('claude-desktop');
+  const FILE = 'claude_desktop_config.json';
+  let root: string;
+  beforeEach(() => {
+    root = mkdtempSync(join(tmpdir(), 'kumi-claude-'));
+  });
+  afterEach(() => rmSync(root, { recursive: true, force: true }));
+
+  const place = () =>
+    adapter.configPath({ home: root, platform: 'win32', appData: join(root, 'Roaming'), localAppData: join(root, 'Local'), vars: {} } as never, user);
+  const folder = (...path: string[]) => {
+    const dir = join(root, ...path);
+    mkdirSync(dir, { recursive: true });
+    return join(dir, FILE);
+  };
+  const config = (...path: string[]) => {
+    const file = folder(...path);
+    writeFileSync(file, '{}');
+    return file;
+  };
+  const inPackage = (name: string) => ['Local', 'Packages', name, 'LocalCache', 'Roaming', 'Claude'];
+
+  it('uses the folder of the current version, even when older ones are left', () => {
+    config('Roaming', 'Claude');
+    config(...inPackage('Claude_pzs8sxrjxfjjc'));
+    expect(place()).not.toContain('Claude-Data');
+    folder('Local', 'Claude-Data', 'ClaudeNestBeta_pzs8sxrjxfjjc');
+    folder('Local', 'Claude-Data', 'logs');
+    expect(place()).not.toContain('Claude-Data');
+    const other = folder('Local', 'Claude-Data', 'claude_0123456789abc');
+    expect(place()).toBe(other);
+    const store = folder('Local', 'Claude-Data', 'anthropicpbc.claude_fnn82j28hfe8t');
+    expect(place()).toBe(store);
+    expect(place()).not.toBe(folder('Local', 'Claude-Data', 'claude_zzzzzzzzzzzzz'));
+    const current = folder('Local', 'Claude-Data', 'claude_pzs8sxrjxfjjc');
+    expect(place()).toBe(current);
+  });
+
+  it("prefers a packaged app's own copy, which hides the one in AppData", () => {
+    expect(place()).toBe(join(root, 'Roaming', 'Claude', FILE));
+    const own = folder(...inPackage('Claude_pzs8sxrjxfjjc'));
+    expect(place()).toBe(own);
+    // Until it has its own copy, a packaged app reads the outside file.
+    const outside = config('Roaming', 'Claude');
+    expect(place()).toBe(outside);
+    config(...inPackage('Claude_pzs8sxrjxfjjc'));
+    expect(place()).toBe(own);
   });
 });
 

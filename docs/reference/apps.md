@@ -123,9 +123,17 @@ Every app here except Junie, Cline, Hermes Agent, goose, Kiro, Devin, Factory Dr
 
 | | |
 |---|---|
-| **Config** | macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`<br>Windows: `%APPDATA%\Claude\claude_desktop_config.json`<br>Linux: `~/.config/Claude/claude_desktop_config.json` |
-| **Detected by** | the config folder, or `Claude.app` (macOS), or `%LOCALAPPDATA%\AnthropicClaude` (Windows) |
+| **Config** | macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`<br>Windows: `claude_desktop_config.json` in the app's data folder, see below<br>Linux: `~/.config/Claude/claude_desktop_config.json` |
+| **Detected by** | the config folder, or `Claude.app` (macOS), or on Windows `AnthropicClaude` or the app's package in `%LOCALAPPDATA%` |
 | **Restart** | Required. Claude Desktop reads its config only at startup. |
+
+On Windows, the data folder depends on the version and the installer. Kumi uses the first of these it finds:
+
+1. `%LOCALAPPDATA%\Claude-Data\claude_pzs8sxrjxfjjc`, in current versions.
+2. `%LOCALAPPDATA%\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Roaming\Claude`, where Windows redirects the packaged app's `%APPDATA%`.
+3. `%APPDATA%\Claude`.
+
+The version from the Microsoft Store has `AnthropicPBC.Claude_fnn82j28hfe8t` in place of `Claude_pzs8sxrjxfjjc`. The review step shows the full path before Kumi writes anything.
 
 ::: code-group
 
@@ -165,8 +173,10 @@ Every app here except Junie, Cline, Hermes Agent, goose, Kiro, Devin, Factory Dr
 |---|---|
 | **Global** | `~/.claude.json`, top-level `mcpServers` (or `$CLAUDE_CONFIG_DIR/.claude.json`) |
 | **Project** | `<project>/.mcp.json`, `mcpServers`. Shared through git, and with [Copilot CLI](#github-copilot-cli) and [VS Code](#vs-code-copilot). |
-| **Local** | `~/.claude.json`, under `projects["<project path>"].mcpServers`. This project, only for you. |
+| **Local** | `~/.claude.json`, under `projects["<project path>"].mcpServers`. This project, only for you. In a Git repository, the path is its main folder. |
 | **Detected by** | `claude` on `PATH`, `~/.claude.json` or `~/.claude` |
+
+Claude Code keeps local servers per repository. When you pick a subfolder or a worktree for the **Local** scope, Kumi uses the main repository's folder, like Claude Code does, so the server is there in all of its folders and worktrees.
 
 `~/.claude.json` holds a lot of other Claude Code state, and Claude Code rewrites it often. Kumi only edits the server entry, and refuses to write if the file changed since the preview.
 
@@ -513,7 +523,7 @@ JetBrains' Junie reads the same files from the Junie CLI and the Junie plugin in
 
 This is the Air plugin inside JetBrains IDEs, not the standalone Air app. It reads one global file and has no project-level MCP file. An entry with a `command` runs locally and one with a `url` connects over HTTP, so Kumi writes no `type`. Air in IDEs doesn't support SSE, so SSE servers go through `mcp-remote`.
 
-After installing, open **Settings | AI | Air | MCP Servers** in the IDE, refresh the list and tick the server to turn it on. The change applies to the next agent session you start.
+After installing, open **Settings | AI | Air | MCP Servers** in the IDE and reload the list to see the server. Air turns on new servers by itself, and the change applies to the next agent session you start.
 
 ::: code-group
 

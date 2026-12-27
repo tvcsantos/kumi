@@ -61,7 +61,7 @@ For each app, pick where the server goes:
 |---|---|---|
 | **Global** | Every project. Saved in your user config. | all |
 | **Project** | Saved in the repo (for example `.mcp.json`), so it's shared with your team. | all except Claude Desktop, Air in JetBrains IDEs, Cline, Hermes Agent, goose and OpenClaw |
-| **Local** | This project, only for you. Claude Code keeps it in your user config, under the project's path. Devin and Visual Studio keep it in the project, in `.devin/mcp_config.local.json` and `.vs/mcp.json`. | Claude Code, Visual Studio, Devin |
+| **Local** | This project, only for you. Claude Code keeps it in your user config, under the path of the project's main repository. Devin and Visual Studio keep it in the project, in `.devin/mcp_config.local.json` and `.vs/mcp.json`. | Claude Code, Visual Studio, Devin |
 
 If the server has secrets and the file is inside the project, Kumi warns you in the review. Prefer **Global** for those servers. Kumi doesn't add Devin's or Visual Studio's local file to `.gitignore`, so check that Git ignores it.
 

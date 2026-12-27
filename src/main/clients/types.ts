@@ -35,6 +35,8 @@ export interface ClientAdapter {
   /** Transports reachable only through the mcp-remote stdio bridge. */
   bridgeable: Transport[];
   needsRestart: boolean;
+  /** The scope the app itself would use, when it doesn't take a project folder as it is. */
+  resolveScope?(scope: ScopeRef): ScopeRef;
   configPath(env: HostEnv, scope: ScopeRef): string;
   detect(env: HostEnv): Promise<boolean>;
   /** Set when the app keeps its servers under another key than the other apps that use the same file, so theirs aren't its. */

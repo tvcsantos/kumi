@@ -65,7 +65,7 @@ In each folder, Kumi reads:
 | `.qwen/settings.json` | Qwen Code |
 | `.kilo/kilo.jsonc`, or [the Kilo file you already have](../reference/apps#kilo-code) | Kilo Code |
 
-It also reads the folder's block in `~/.claude.json` for Claude Code's local scope.
+It also reads the block of the folder's repository in `~/.claude.json` for Claude Code's local scope.
 
 Removing a folder from the list only stops Kumi from reading it. Nothing in the folder changes.
 
