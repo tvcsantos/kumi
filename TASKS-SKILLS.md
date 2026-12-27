@@ -316,6 +316,6 @@ Not broken down yet:
 
 | Question (§15) | Needed by | Proposed |
 |---|---|---|
-| Which repositories does Discover suggest? | S1-15 | `anthropics/skills`, `openai/skills`, `vercel-labs/agent-skills`, added by the user |
+| Which repositories does Discover suggest? | S1-15 | Decided: `anthropics/skills`, `vercel-labs/agent-skills`, `mattpocock/skills`, added by the user |
 | Show apps Kumi doesn't detect? | S1-16 | Yes, with a "not detected" badge |
 | Keep the separate Antigravity copy? | S1-03, after S1-01 | Decided: dropped. S1-01 showed it isn't needed |

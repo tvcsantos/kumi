@@ -9,8 +9,8 @@ import { Button, cx, Input } from './ui';
 /** Kumi only suggests these. It doesn't add them itself, and it hasn't checked their skills. */
 const SUGGESTED = [
   { repo: 'anthropics/skills', about: 'Documents, design and development, from Anthropic' },
-  { repo: 'openai/skills', about: 'Skills for Codex, from OpenAI' },
   { repo: 'vercel-labs/agent-skills', about: 'Web development and design, from Vercel' },
+  { repo: 'mattpocock/skills', about: 'Planning, testing and code review, from Matt Pocock. Some skills need others' },
 ];
 
 type Suggestion = (typeof SUGGESTED)[number];

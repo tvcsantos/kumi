@@ -518,6 +518,6 @@ If an answer differs from §3, only the data in `apps.ts` should need to change.
 
 ## 15. Open questions
 
-1. **Suggested repositories:** which ones should Discover offer when there are no sources? Proposed: `anthropics/skills`, `openai/skills`, `vercel-labs/agent-skills`, as suggestions the user adds, not enabled by default.
+1. ~~**Suggested repositories:** which ones should Discover offer when there are no sources?~~ Decided on 2026-12-27: `anthropics/skills`, `vercel-labs/agent-skills` and `mattpocock/skills`, as suggestions the user adds, not enabled by default. Not `openai/skills`, which OpenAI has deprecated.
 2. **Undetected apps under *Only these apps*:** hide them, or show them? Proposed: show them with a "not detected" badge, as the server wizard does today.
 3. ~~**Antigravity copy in *All*:** drop it if §13 shows the app and IDE read the shared folder?~~ Decided on 2026-12-26: dropped. They read it, although Antigravity's docs don't mention it, so check again if a new version stops listing skills.
