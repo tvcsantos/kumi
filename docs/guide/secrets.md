@@ -4,42 +4,9 @@ Many servers need an API key or a token. Kumi marks those settings as secret (fr
 
 ## Where secrets end up
 
-Most AI apps only read secrets from their own config file, in plain text. That is what you'd get setting a server up by hand, and it's Kumi's default. You can choose a different mode per install, and set the default in **Settings → Secrets**.
+Kumi writes secrets into each app's config file, in plain text. That is what you'd get setting a server up by hand, and most AI apps can't read them from anywhere else.
 
-| Mode | How it works | Apps |
-|---|---|---|
-| **Write into config files** (default) | The value is written into the app's config file. | All |
-| **Use the app's secure storage** | Kumi writes a reference instead of the value. The app asks for the secret once and stores it itself. | VS Code |
-
-Apps without secure storage fall back to writing the value into their config, and the review step tells you so.
-
-### VS Code secure storage
-
-With secure storage, Kumi adds an `inputs` entry to VS Code's `mcp.json` for each secret, and points the server at it:
-
-```jsonc
-{
-  "servers": {
-    "github": {
-      "type": "http",
-      "url": "https://api.githubcopilot.com/mcp/",
-      "headers": {
-        "Authorization": "${input:kumi.github.Authorization}"
-      }
-    }
-  },
-  "inputs": [
-    {
-      "type": "promptString",
-      "id": "kumi.github.Authorization",
-      "description": "Authorization (header) for MCP server \"github\"",
-      "password": true
-    }
-  ]
-}
-```
-
-The first time VS Code starts the server, it prompts for the value and keeps it in its own secret storage. Kumi's inputs are prefixed with `kumi.<server>.`, so it can update or remove them without touching yours.
+A **project** config is usually shared through Git, secrets included. Kumi warns you in the review step when it's about to write a secret into a file inside the project. Use the global scope for those servers, or check that Git ignores the file.
 
 ## What Kumi keeps
 

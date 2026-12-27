@@ -113,7 +113,6 @@ export const goose: ClientAdapter = {
   bridgeable: ['sse'],
   // Every new session reads config.yaml.
   needsRestart: false,
-  supportsSecureSecrets: false,
   configPath: (env) => join(gooseConfigDir(env), 'config.yaml'),
   // Not by `goose` on PATH: a popular database migration tool has the same command.
   detect: (env) => {

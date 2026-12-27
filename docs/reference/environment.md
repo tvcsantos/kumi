@@ -14,7 +14,8 @@ Some apps let you move their config with an environment variable. Kumi follows t
 |---|---|---|
 | `CLAUDE_CONFIG_DIR` | Claude Code | Global config is `$CLAUDE_CONFIG_DIR/.claude.json` instead of `~/.claude.json`. |
 | `CODEX_HOME` | OpenAI Codex | Config is `$CODEX_HOME/config.toml` instead of `~/.codex/config.toml`. |
-| `XDG_CONFIG_HOME` | OpenCode, goose, Devin, Kilo Code; on Linux also Claude Desktop and VS Code | Replaces `~/.config`. |
+| `COPILOT_HOME` | GitHub Copilot CLI, VS Code | Global config is `$COPILOT_HOME/mcp-config.json` instead of `~/.copilot/mcp-config.json`. |
+| `XDG_CONFIG_HOME` | OpenCode, goose, Devin, Kilo Code; on Linux also Claude Desktop and Zed, and where VS Code is detected | Replaces `~/.config`. |
 | `CLINE_MCP_SETTINGS_PATH` | Cline | The MCP settings file itself, instead of `~/.cline/data/settings/cline_mcp_settings.json`. |
 | `CLINE_DATA_DIR` | Cline | Replaces `~/.cline/data`. |
 | `CLINE_DIR` | Cline | Replaces `~/.cline`. |
@@ -28,11 +29,11 @@ Some apps let you move their config with an environment variable. Kumi follows t
 | `QWEN_HOME` | Qwen Code | Global config is `$QWEN_HOME/settings.json` instead of `~/.qwen/settings.json`. |
 | `PI_CODING_AGENT_DIR` | Pi | Global config is `$PI_CODING_AGENT_DIR/mcp.json` instead of `~/.pi/agent/mcp.json`. |
 | `ProgramFiles` | Windows | Where Visual Studio is detected. |
-| `APPDATA`, `LOCALAPPDATA` | Windows | Where Claude Desktop, VS Code, Hermes Agent, goose and Devin keep their config, and where Claude Desktop, goose, Kiro and Devin are detected. |
+| `APPDATA`, `LOCALAPPDATA` | Windows | Where Claude Desktop, Zed, Hermes Agent, goose and Devin keep their config, and where Claude Desktop, VS Code, goose, Kiro and Devin are detected. |
 
-`CLAUDE_CONFIG_DIR`, `XDG_CONFIG_HOME`, `CLINE_DIR`, `HERMES_HOME`, `GOOSE_PATH_ROOT`, `KIRO_HOME`, `OPENCLAW_STATE_DIR`, `OPENCLAW_PROFILE`, `OPENCLAW_HOME`, `QWEN_HOME` and `PI_CODING_AGENT_DIR` also move the app's own [skills folder](./apps#skills-folders).
+`CLAUDE_CONFIG_DIR`, `COPILOT_HOME`, `XDG_CONFIG_HOME`, `CLINE_DIR`, `HERMES_HOME`, `GOOSE_PATH_ROOT`, `KIRO_HOME`, `OPENCLAW_STATE_DIR`, `OPENCLAW_PROFILE`, `OPENCLAW_HOME`, `QWEN_HOME` and `PI_CODING_AGENT_DIR` also move the app's own [skills folder](./apps#skills-folders).
 
-The OpenClaw paths and `QWEN_HOME` must be absolute or start with `~`. Kumi ignores relative ones.
+The OpenClaw paths, `COPILOT_HOME`, `PI_CODING_AGENT_DIR` and `QWEN_HOME` must be absolute or start with `~`. Kumi ignores relative ones.
 
 ## Your login shell
 
@@ -41,13 +42,11 @@ Apps opened from the Dock, Finder or a desktop launcher on macOS and Linux start
 So at startup Kumi asks your login shell (`$SHELL -ilc`, falling back to `/bin/zsh`) for:
 
 - `PATH`, merged with the one Kumi started with, to find `npx`, `uvx`, `docker`, `dnx` and the app commands it uses for detection;
-- `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `HERMES_HOME`, `GOOSE_PATH_ROOT`, `KIRO_HOME`, `OPENCLAW_HOME`, `OPENCLAW_STATE_DIR`, `OPENCLAW_CONFIG_PATH`, `OPENCLAW_PROFILE`, `QWEN_HOME`, `CLINE_DIR`, `CLINE_DATA_DIR`, `CLINE_MCP_SETTINGS_PATH` and `XDG_CONFIG_HOME`, if Kumi didn't already have them;
+- `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `COPILOT_HOME`, `PI_CODING_AGENT_DIR`, `HERMES_HOME`, `GOOSE_PATH_ROOT`, `KIRO_HOME`, `OPENCLAW_HOME`, `OPENCLAW_STATE_DIR`, `OPENCLAW_CONFIG_PATH`, `OPENCLAW_PROFILE`, `QWEN_HOME`, `CLINE_DIR`, `CLINE_DATA_DIR`, `CLINE_MCP_SETTINGS_PATH` and `XDG_CONFIG_HOME`, if Kumi didn't already have them;
 - the [certificate variables](#certificates) below, if Kumi didn't already have them;
 - `SSH_AUTH_SOCK` and `GIT_SSH_COMMAND`, so Git can sign in to [private skill repositories](../guide/skills#private-repositories-and-other-hosts) the way it does in your terminal.
 
 This takes at most five seconds, and the window opens while it runs. On Windows, GUI apps already see the user's environment, so this step is skipped.
-
-`PI_CODING_AGENT_DIR` isn't read from the shell. Set it in Kumi's own environment, for example by starting Kumi from a terminal that has it.
 
 ## Certificates
 
@@ -72,7 +71,7 @@ It also trusts the PEM bundles named by these variables:
 Point Kumi at a throwaway home and data directory. This is mostly useful for development:
 
 ```bash
-env -u CLAUDE_CONFIG_DIR -u CODEX_HOME -u XDG_CONFIG_HOME -u PI_CODING_AGENT_DIR \
+env -u CLAUDE_CONFIG_DIR -u CODEX_HOME -u COPILOT_HOME -u XDG_CONFIG_HOME -u PI_CODING_AGENT_DIR \
   -u CLINE_DIR -u CLINE_DATA_DIR -u CLINE_MCP_SETTINGS_PATH -u GOOSE_PATH_ROOT -u KIRO_HOME \
   -u OPENCLAW_HOME -u OPENCLAW_STATE_DIR -u OPENCLAW_CONFIG_PATH -u OPENCLAW_PROFILE -u QWEN_HOME \
   HOME=/tmp/kumi-home KUMI_DATA_DIR=/tmp/kumi-home/.kumi npm run dev

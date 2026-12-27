@@ -33,7 +33,6 @@ import type {
   InstalledView,
   RuntimeStatus,
   ScopeRef,
-  SecretsMode,
   ServerSpec,
 } from './types';
 
@@ -41,7 +40,6 @@ import type {
 export type ThemeSetting = 'system' | 'light' | 'dark';
 
 export interface Settings {
-  defaultSecretsMode: SecretsMode;
   theme: ThemeSetting;
   /** The first-run welcome screen has been completed. */
   setupDone: boolean;

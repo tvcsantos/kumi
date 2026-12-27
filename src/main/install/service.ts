@@ -2,7 +2,7 @@
 // so a file that changed in between is never overwritten blindly.
 
 import { randomUUID } from 'node:crypto';
-import { isAbsolute } from 'node:path';
+import { isAbsolute, join, sep } from 'node:path';
 import type {
   ApplyResult,
   ClientId,
@@ -13,6 +13,7 @@ import type {
   InstalledView,
   PlannedChange,
   ScopeRef,
+  ServerSpec,
 } from '@shared/types';
 import { bundleShasIn } from '@shared/mcpb';
 import { maskSpec, secretValues, SERVER_NAME_PATTERN } from '@shared/variants';
@@ -54,6 +55,17 @@ function validateScope(clientId: ClientId, scope: ScopeRef) {
   if (scope.kind !== 'user' && (!scope.projectDir || !isAbsolute(scope.projectDir))) {
     throw new Error('Pick a project folder for this scope');
   }
+}
+
+/** For a config inside the project, where Git may pick up the secrets. Claude Code's local scope isn't. */
+function projectSecretsWarning(spec: ServerSpec, scope: ScopeRef, configPath: string): string[] {
+  const hasSecrets = !!(spec.secretEnv?.length || spec.secretHeaders?.length || spec.secretArgs?.length);
+  if (!hasSecrets || !scope.projectDir || !configPath.startsWith(join(scope.projectDir, sep))) return [];
+  return [
+    scope.kind === 'local'
+      ? "This file is in the project folder and will hold your secrets. Kumi doesn't add it to .gitignore, so check that Git ignores it."
+      : 'This file is usually shared through Git, and it will hold your secrets. To keep them on this computer, use the global scope instead.',
+  ];
 }
 
 /** Whether two changes are to the same scope and list of servers of the same file. */
@@ -114,17 +126,17 @@ export class InstallService {
           throw new Error(`"${spec.name}" already exists in this config and wasn't installed by Kumi. Pick another name, or allow replacing it.`);
         }
 
-        const opts = { secretsMode: request.secretsMode, platform: this.env.platform };
+        const opts = { platform: this.env.platform };
         const { text, warnings } = adapter.upsert(before ?? '', spec, scope, opts);
         const preview = adapter.upsert(beforePreview, masked, scope, opts).text;
         change.diff = lineDiff(beforePreview, preview).map((l) => ({ ...l, text: scrub(l.text, secretValues(spec)) }));
         change.warnings.push(...warnings);
-        // The first change to a file already said it.
-        if (!pending) change.warnings.push(...((await adapter.sideEffects?.(this.env, scope)) ?? []));
-        if (commandMissing && !warnings.length) change.warnings.push(`"${spec.command}" was not found on this machine. Install it before using this server.`);
-        if (request.secretsMode === 'client-native' && !adapter.supportsSecureSecrets && (spec.secretEnv?.length || spec.secretHeaders?.length)) {
-          change.warnings.push(`${adapter.displayName} has no secure secret storage; secrets are written to its config file.`);
+        // The first change to a file already said these.
+        if (!pending) {
+          change.warnings.push(...((await adapter.sideEffects?.(this.env, scope)) ?? []));
+          change.warnings.push(...projectSecretsWarning(spec, scope, configPath));
         }
+        if (commandMissing && !warnings.length) change.warnings.push(`"${spec.command}" was not found on this machine. Install it before using this server.`);
         if (adapter.needsRestart) change.warnings.push(`Restart ${adapter.displayName} to load the change.`);
         if (pending) Object.assign(pending, { text, preview, targets: [...pending.targets, change] });
         else writes.set(configPath, { targets: [change], configPath, beforeHash: hashText(original), text, preview });
@@ -207,7 +219,6 @@ export class InstallService {
       source: request.source,
       values,
       encryptedSecrets: await this.encryptSecrets(secret),
-      secretsMode: request.secretsMode,
       installedAt: existing?.installedAt ?? now,
       updatedAt: now,
     };

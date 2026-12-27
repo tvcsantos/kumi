@@ -25,7 +25,7 @@ function groupEntries(entries: InstalledEntry[]): Group[] {
   return [...map.entries()].map(([name, list]) => ({ name, entries: list })).sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/** The entry whose spec best represents the server: not bridged, not using VS Code input placeholders. */
+/** The entry whose spec best represents the server: not bridged, not using Visual Studio's input placeholders. */
 function representative(entries: InstalledEntry[]): InstalledEntry {
   const clean = (e: InstalledEntry) => !e.spec.args?.includes('mcp-remote') && !JSON.stringify(e.spec).includes('${input:') && e.spec.command !== 'cmd';
   return entries.find(clean) ?? entries[0];
@@ -84,7 +84,7 @@ function GroupRow({ group, onEdit }: { group: Group; onEdit: (source: WizardSour
           kind: 'registry',
           registryId,
           server,
-          edit: { name: group.name, variantRef: rec.source.variant, values, targets, secretsMode: rec.secretsMode },
+          edit: { name: group.name, variantRef: rec.source.variant, values, targets },
         });
       } else {
         onEdit({ kind: 'custom', spec: rep.spec, targets, edit: true });

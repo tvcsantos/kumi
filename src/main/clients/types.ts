@@ -1,4 +1,4 @@
-import type { ClientId, ScopeKind, ScopeRef, SecretsMode, ServerSpec, Transport } from '@shared/types';
+import type { ClientId, ScopeKind, ScopeRef, ServerSpec, Transport } from '@shared/types';
 
 /** Machine facts adapters need; injected so tests can point everything at a temp dir. */
 export interface HostEnv {
@@ -16,7 +16,6 @@ export interface HostEnv {
 }
 
 export interface RenderOptions {
-  secretsMode: SecretsMode;
   platform: NodeJS.Platform;
 }
 
@@ -36,13 +35,14 @@ export interface ClientAdapter {
   /** Transports reachable only through the mcp-remote stdio bridge. */
   bridgeable: Transport[];
   needsRestart: boolean;
-  supportsSecureSecrets: boolean;
   configPath(env: HostEnv, scope: ScopeRef): string;
   detect(env: HostEnv): Promise<boolean>;
   /** Set when the app keeps its servers under another key than the other apps that use the same file, so theirs aren't its. */
   serverList?: string;
   /** Other apps' files that this app also reads servers from: a project's, or the global ones without `projectDir`. Kumi never writes to them for this app. */
   alsoReads?(env: HostEnv, projectDir?: string): string[];
+  /** When only part of the app does that, like its CLI. Shown to the user. */
+  alsoReadsOnly?: string;
   /** What installing into this scope would change besides the config itself. Shown in the review. */
   sideEffects?(env: HostEnv, scope: ScopeRef): Promise<string[]>;
   /** Servers defined in `text` for `scope`, keyed by config name. Throws ConfigParseError on malformed files. */

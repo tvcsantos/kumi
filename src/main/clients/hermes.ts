@@ -54,7 +54,6 @@ export const hermes: ClientAdapter = {
   bridgeable: [],
   // The gateway watches config.yaml; a running CLI session picks changes up with /reload-mcp.
   needsRestart: false,
-  supportsSecureSecrets: false,
   configPath: (env) => join(hermesHome(env), 'config.yaml'),
   detect: async (env) => !!(await env.which('hermes')) || anyExists(env, [hermesHome(env)]),
   readServers(text) {

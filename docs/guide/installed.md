@@ -32,7 +32,7 @@ On a server:
 On each app entry:
 
 - **Config**: open the config file in your default editor.
-- **Remove**: remove it from just that config. When apps share the file, as Claude Code and Copilot CLI do in a project, it's removed for all of them.
+- **Remove**: remove it from just that config. When apps share the file, as Claude Code, Copilot CLI and VS Code do in a project, it's removed for all of them.
 
 Editing a server you added by hand adopts it: from then on, Kumi manages it.
 
@@ -48,12 +48,12 @@ In each folder, Kumi reads:
 
 | File | App |
 |---|---|
-| `.mcp.json` | Claude Code (project scope) and Copilot CLI, and Visual Studio's own list (on Windows) |
+| `.mcp.json` | Claude Code (project scope), Copilot CLI and VS Code, and Visual Studio's own list (on Windows) |
 | `.vs/mcp.json` | Visual Studio (local scope, on Windows) |
-| `.github/mcp.json`, if there's no `.mcp.json` | Copilot CLI |
-| `.vscode/mcp.json` | VS Code (workspace) |
+| `.github/mcp.json`, if there's no `.mcp.json` | Copilot CLI and VS Code |
+| `.codex/config.toml` | OpenAI Codex |
 | `.cursor/mcp.json` | Grok Build (Cursor) |
-| `opencode.json` | OpenCode |
+| `opencode.json` or `opencode.jsonc`, or one of them in `.opencode` | OpenCode |
 | `.pi/mcp.json` | Pi |
 | `.junie/mcp/mcp.json` | Junie |
 | `.zed/settings.json` | Zed |

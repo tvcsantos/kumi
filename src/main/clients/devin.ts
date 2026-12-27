@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { anyExists, commonEntry, createJsonAdapter, localSecretsWarning, parseCommonEntry, requireProjectDir } from './common';
+import { anyExists, commonEntry, createJsonAdapter, parseCommonEntry, requireProjectDir } from './common';
 import type { ClientAdapter, HostEnv } from './types';
 
 /** `%APPDATA%\devin` on Windows, `$XDG_CONFIG_HOME/devin` or `~/.config/devin` elsewhere, macOS included. */
@@ -53,8 +53,4 @@ export const devin: ClientAdapter = {
     dir
       ? [join(dir, '.mcp.json'), join(dir, '.cursor', 'mcp.json'), join(dir, 'opencode.json'), join(dir, '.zed', 'settings.json')]
       : [join(env.home, '.claude.json'), join(env.home, '.config', 'opencode', 'opencode.json'), join(env.home, '.config', 'zed', 'settings.json')],
-  upsert(text, spec, scope, opts) {
-    const result = base.upsert(text, spec, scope, opts);
-    return scope.kind === 'local' ? { ...result, warnings: [...result.warnings, ...localSecretsWarning(spec)] } : result;
-  },
 };

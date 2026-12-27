@@ -160,7 +160,7 @@ describe('folders', () => {
     const at = (name: string) => join('/', 'moved', name);
     const moved = makeEnv({
       xdgConfig: at('xdg'),
-      vars: { CLAUDE_CONFIG_DIR: at('claude'), HERMES_HOME: at('hermes'), PI_CODING_AGENT_DIR: at('pi'), CLINE_DIR: at('cline'), KIRO_HOME: at('kiro'), QWEN_HOME: at('qwen') },
+      vars: { CLAUDE_CONFIG_DIR: at('claude'), HERMES_HOME: at('hermes'), PI_CODING_AGENT_DIR: at('pi'), CLINE_DIR: at('cline'), KIRO_HOME: at('kiro'), QWEN_HOME: at('qwen'), COPILOT_HOME: at('copilot') },
     });
     const folderOf = (id: ClientId) => placementsFor(moved, only(id), user, [])[0].folder;
     expect(folderOf('claude-code')).toBe(join(at('claude'), 'skills'));
@@ -169,6 +169,10 @@ describe('folders', () => {
     expect(folderOf('cline')).toBe(join(at('cline'), 'skills'));
     expect(folderOf('kiro')).toBe(join(at('kiro'), 'skills'));
     expect(folderOf('qwen')).toBe(join(at('qwen'), 'skills'));
+    expect(folderOf('copilot-cli')).toBe(join(at('copilot'), 'skills'));
+    expect(folderOf('vscode')).toBe(join(at('copilot'), 'skills'));
+    // Visual Studio's and Devin's docs only name the usual folder.
+    expect(reachOf(moved, [join(at('copilot'), 'skills')], user).map((r) => r.clientId)).toEqual(['vscode', 'copilot-cli']);
     expect(folderOf('opencode')).toBe(join(at('xdg'), 'opencode', 'skills'));
     expect(folderOf('goose')).toBe(join(at('xdg'), 'goose', 'skills'));
     expect(folderOf('devin')).toBe(join(at('xdg'), 'devin', 'skills'));

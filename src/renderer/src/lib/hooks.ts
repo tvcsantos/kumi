@@ -107,6 +107,11 @@ export function refreshInstalledSkills(queryClient: QueryClient): void {
 export function useAppNames() {
   const clients = useQuery({ queryKey: ['clients'], queryFn: api.clientsList });
   const nameOf = (id: ClientId) => clients.data?.find((c) => c.id === id)?.displayName ?? id;
+  /** For an app that only reads the file, with which part of it does if that's not all of it. */
+  const readerName = (id: ClientId) => {
+    const only = clients.data?.find((c) => c.id === id)?.alsoReadsOnly;
+    return nameOf(id) + (only ? ` (${only})` : '');
+  };
   const isDetected = (id: ClientId) => !!clients.data?.find((c) => c.id === id)?.detected;
   const names = (reach: SkillReach[]) => reach.map((r) => nameOf(r.clientId) + (r.only ? ` (${r.only})` : ''));
   const detectedOr = (ids: ClientId[], fallback: ClientId) => {
@@ -117,7 +122,7 @@ export function useAppNames() {
   const writersOf = (e: Pick<InstalledEntry, 'clientId' | 'sharedWith'>) => detectedOr([e.clientId, ...e.sharedWith], e.clientId);
   /** The same, with the apps that only read the file. */
   const appsOf = (e: Pick<InstalledEntry, 'clientId' | 'sharedWith' | 'readBy'>) => detectedOr([e.clientId, ...e.sharedWith, ...e.readBy], e.clientId);
-  return { clients, nameOf, isDetected, names, appsOf, writersOf };
+  return { clients, nameOf, readerName, isDetected, names, appsOf, writersOf };
 }
 
 /** Where Kumi installed a skill. By repository, as a source that was removed and added again has another id. */

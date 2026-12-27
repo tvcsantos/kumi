@@ -10,11 +10,11 @@ A desktop marketplace for MCP servers and [Agent Skills](https://agentskills.io)
 |---|---|---|
 | Claude Desktop | global | `claude_desktop_config.json` (remote servers via `mcp-remote`) |
 | Claude Code | global, project (`.mcp.json`), local | `~/.claude.json` (honors `CLAUDE_CONFIG_DIR`) |
-| VS Code (GitHub Copilot) | global, workspace (`.vscode/mcp.json`) | `mcp.json` (JSONC, optional secure `inputs`) |
+| VS Code (GitHub Copilot) | global, project (`.mcp.json`) | `~/.copilot/mcp-config.json` (shared with Copilot CLI) |
 | Visual Studio (GitHub Copilot, Windows only) | global, project (`.mcp.json`), local (`.vs/mcp.json`) | `%USERPROFILE%\.mcp.json` |
 | Grok Build (Cursor) | global, project (`.cursor/mcp.json`) | `~/.cursor/mcp.json` |
-| OpenAI Codex | global | `~/.codex/config.toml` (honors `CODEX_HOME`) |
-| GitHub Copilot CLI | global, project (`.mcp.json`, shared with Claude Code) | `~/.copilot/mcp-config.json` |
+| OpenAI Codex | global, project (`.codex/config.toml`) | `~/.codex/config.toml` (honors `CODEX_HOME`) |
+| GitHub Copilot CLI | global, project (`.mcp.json`, shared with Claude Code) | `~/.copilot/mcp-config.json` (honors `COPILOT_HOME`) |
 | OpenCode | global, project (`opencode.json`) | `~/.config/opencode/opencode.json` (SSE servers via `mcp-remote`) |
 | Pi | global, project (`.pi/mcp.json`) | `~/.pi/agent/mcp.json` (honors `PI_CODING_AGENT_DIR`; SSE servers via `mcp-remote`) |
 | Junie (JetBrains) | global, project (`.junie/mcp/mcp.json`) | `~/.junie/mcp/mcp.json` (CLI and IDE plugin; SSE servers via `mcp-remote`) |
@@ -136,7 +136,7 @@ Screenshots follow your GitHub theme (light or dark).
 - **Ownership tracking**: Kumi only updates or removes entries it created, unless you confirm.
 - **Installed view**: every server in every app, including ones added by hand. Edit, remove, or add to more apps.
 - **Test connection**: starts the server (or connects to it), runs the MCP handshake, and lists its tools. It's a step of every install; if it fails, you can continue anyway.
-- **Secrets**: written into the config by default, or kept in VS Code's secure storage. Values Kumi keeps for later edits are encrypted with the OS keychain.
+- **Secrets**: written into the app's config, with a warning when that file is inside a project. Values Kumi keeps for later edits are encrypted with the OS keychain.
 
 ## Development
 
@@ -161,7 +161,7 @@ Kumi stores its state, backups and cache in `~/.kumi` (override with `KUMI_DATA_
 To try the app without touching your real configs, point it at a throwaway home:
 
 ```bash
-env -u CLAUDE_CONFIG_DIR -u CODEX_HOME -u XDG_CONFIG_HOME -u PI_CODING_AGENT_DIR HOME=/tmp/kumi-home KUMI_DATA_DIR=/tmp/kumi-home/.kumi npm run dev
+env -u CLAUDE_CONFIG_DIR -u CODEX_HOME -u COPILOT_HOME -u XDG_CONFIG_HOME -u PI_CODING_AGENT_DIR HOME=/tmp/kumi-home KUMI_DATA_DIR=/tmp/kumi-home/.kumi npm run dev
 ```
 
 ## Releasing

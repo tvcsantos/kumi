@@ -1,7 +1,8 @@
 import { join } from 'node:path';
 import { anyExists, commonEntry, createJsonAdapter, requireProjectDir } from './common';
+import type { ClientAdapter } from './types';
 
-export const cursor = createJsonAdapter({
+const base = createJsonAdapter({
   id: 'cursor',
   displayName: 'Grok Build (Cursor)',
   scopes: ['user', 'project'],
@@ -17,3 +18,10 @@ export const cursor = createJsonAdapter({
   // Grok Build (formerly Cursor) detects streamable HTTP vs SSE from the URL itself.
   render: (spec) => ({ entry: commonEntry(spec, () => undefined), warnings: [] }),
 });
+
+export const cursor: ClientAdapter = {
+  ...base,
+  /** Only the `grok` CLI reads Claude Code's files, unless the user turns that off. Its docs name the default folder. */
+  alsoReads: (env, dir) => [dir ? join(dir, '.mcp.json') : join(env.home, '.claude.json')],
+  alsoReadsOnly: 'CLI',
+};

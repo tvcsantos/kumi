@@ -31,7 +31,6 @@ Files are written atomically, like config files. New files are only readable by 
 
 ```json
 {
-  "defaultSecretsMode": "inline",
   "theme": "system",
   "setupDone": true
 }
@@ -39,7 +38,6 @@ Files are written atomically, like config files. New files are only readable by 
 
 | Key | Values |
 |---|---|
-| `defaultSecretsMode` | `inline` (write into config files) or `client-native` (use the app's secure storage) |
 | `theme` | `system`, `light` or `dark` |
 | `setupDone` | Whether the first-run screen was completed |
 

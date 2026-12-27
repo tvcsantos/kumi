@@ -85,7 +85,7 @@ Environment variables, arguments, headers and URL variables are all *inputs*, an
 |---|---|
 | `description` | Help text under the field. |
 | `isRequired` | The form won't continue without it. |
-| `isSecret` | Masked, hidden in previews, and eligible for [secure storage](../guide/secrets). |
+| `isSecret` | Masked, hidden in previews, and encrypted where Kumi [keeps it](../guide/secrets). |
 | `format` | `string`, `number`, `boolean` or `filepath`. Numbers are validated. |
 | `default` | Prefilled; used when the field is left empty. |
 | `placeholder` | Shown in an empty field. |

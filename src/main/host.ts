@@ -12,6 +12,8 @@ import type { HostEnv } from './clients/types';
 const SHELL_VARS = [
   'CLAUDE_CONFIG_DIR',
   'CODEX_HOME',
+  'COPILOT_HOME',
+  'PI_CODING_AGENT_DIR',
   'HERMES_HOME',
   'GOOSE_PATH_ROOT',
   'KIRO_HOME',

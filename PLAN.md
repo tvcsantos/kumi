@@ -31,17 +31,18 @@ Each app gets an **adapter** that knows where its config lives, its format, and 
 | | local | `~/.claude.json` → `projects["<abs path>"].mcpServers` | JSON | | Per-project, private to the user. |
 | | project | `<repo>/.mcp.json` | JSON | `mcpServers` | Shared through git. Supports `${VAR}` expansion. |
 | | (alt) | `claude mcp add-json <name> '<json>' --scope …` | CLI | | Not used yet. |
-| **VS Code** (incl. **GitHub Copilot** agent mode) | user | `~/Library/Application Support/Code/User/mcp.json` (+ `Code - Insiders`, profiles) | **JSONC** | `servers` (+ `inputs`) | `inputs` with `promptString` + `password: true` lets VS Code prompt for secrets and store them itself. |
-| | workspace | `<repo>/.vscode/mcp.json` | JSONC | `servers` | |
+| **VS Code** (**GitHub Copilot**) | user | `~/.copilot/mcp-config.json` (or `$COPILOT_HOME`) | JSON | `mcpServers` | Copilot CLI's files: chats run on its engine. VS Code's own `mcp.json` files (`servers` + `inputs`) are for the Local harness, removed in February 2027; the new one refuses `${input:…}`. |
+| | project | `<repo>/.mcp.json` | JSON | `mcpServers` | Shared with Claude Code and Copilot CLI. |
 | | (alt) | `code --add-mcp '<json>'` | CLI | | Not used yet. |
 | **Cursor** | user | `~/.cursor/mcp.json` | JSON | `mcpServers` | Remote: `url` + `headers`. |
 | | project | `<repo>/.cursor/mcp.json` | JSON | `mcpServers` | |
 | **OpenAI Codex** (CLI / IDE ext) | user | `~/.codex/config.toml` (or `$CODEX_HOME`) | **TOML** | `[mcp_servers.<name>]` | `command`, `args`, `env`, `env_vars` (pass-through), `url`, `bearer_token_env_var`, timeouts. |
+| | project | `<repo>/.codex/config.toml` | TOML | `[mcp_servers.<name>]` | Read once the project is trusted. |
 | | (alt) | `codex mcp add <name> -- <cmd>` | CLI | | Not used yet. |
-| **GitHub Copilot CLI** | user | `~/.copilot/mcp-config.json` | JSON | `mcpServers` | Separate from VS Code. |
+| **GitHub Copilot CLI** | user | `~/.copilot/mcp-config.json` | JSON | `mcpServers` | Shared with VS Code. |
 | | project | `<repo>/.mcp.json` | JSON | `mcpServers` | The same file as Claude Code's, so one entry serves both. `.github/mcp.json` when the project only has that one. |
 | **OpenCode** | user | `~/.config/opencode/opencode.json` (follows `XDG_CONFIG_HOME`) | **JSONC** | `mcp.servers` | `type`: `local` (`command` is one array, env in `environment`) \| `remote` (`url`, `headers`, Streamable HTTP only; SSE via `mcp-remote`). |
-| | project | `<repo>/opencode.json` | JSONC | `mcp.servers` | Also read from `.opencode/opencode.json`. |
+| | project | `<repo>/opencode.json` | JSONC | `mcp.servers` | Also `opencode.jsonc`, and both in `.opencode/`. Kumi uses the first that exists, like `opencode mcp add`. |
 | **Pi** | user | `~/.pi/agent/mcp.json` (or `$PI_CODING_AGENT_DIR`) | JSON | `mcpServers` | Built-in MCP (Pi 0.99+). `command` selects stdio, `url` selects Streamable HTTP; SSE through `mcp-remote`. |
 | | project | `<repo>/.pi/mcp.json` | JSON | `mcpServers` | Read only after project trust is granted. |
 | **Junie** (CLI + JetBrains plugin) | user | `~/.junie/mcp/mcp.json` | JSON | `mcpServers` | Shared by the CLI and the IDE plugin. `command` or `url`, no `type`; SSE through `mcp-remote`. |
@@ -50,7 +51,7 @@ Each app gets an **adapter** that knows where its config lives, its format, and 
 | **Zed** | user | `~/.config/zed/settings.json` (macOS ignores `XDG_CONFIG_HOME`) / `$XDG_CONFIG_HOME/zed/settings.json` / `%APPDATA%\Zed\settings.json` | **JSONC** | `context_servers` | Shares the file with every other Zed setting. Zed reloads servers on change. Remote is Streamable HTTP only. |
 | | project | `<repo>/.zed/settings.json` | JSONC | `context_servers` | |
 | **Visual Studio** (GitHub Copilot, Windows only) | user | `%USERPROFILE%\.mcp.json` | JSONC | `servers` | Kumi adds an empty `mcpServers`: without it Claude Code and Copilot CLI report the file as broken. |
-| | project | `<solution>/.mcp.json` | JSONC | `servers` | The same file as Claude Code's, but another list in it (`serverList`). Also reads `.vscode/mcp.json` and `.cursor/mcp.json`. |
+| | project | `<solution>/.mcp.json` | JSONC | `servers` | The same file as Claude Code's, but another list in it (`serverList`). Also reads `.cursor/mcp.json`. |
 | | local | `<solution>/.vs/mcp.json` | JSONC | `servers` | From Microsoft's docs, not yet tried in Visual Studio. |
 | **Copilot in JetBrains** | user | `mcp.json` under the Copilot plugin config dir | JSON | `servers` | Phase 3. |
 
@@ -178,7 +179,6 @@ interface ClientAdapter {
   transports: Transport[];            // supported natively
   bridgeable: Transport[];            // reachable through mcp-remote
   needsRestart: boolean;
-  supportsSecureSecrets: boolean;
   configPath(env: HostEnv, scope: ScopeRef): string;
   detect(env: HostEnv): Promise<boolean>;
   readServers(text: string, scope: ScopeRef): Record<string, ServerSpec>;
@@ -216,12 +216,12 @@ Adapters are pure text-in, text-out. An adapter's `alsoReads` lists other apps' 
 
 ## 6. Secrets strategy
 
-Most apps expect secret values **inline in their config file** (plaintext). Kumi offers modes per install, with a default in Settings → Secrets:
+Most apps expect secret values **inline in their config file** (plaintext). Kumi does the same, and warns when the file is inside a project. The options looked at:
 
 | Mode | How | Status |
 |---|---|---|
-| **Inline** (default) | Write the value into the app config. | Done, all apps. |
-| **Client-native secure** | VS Code: an `inputs` entry (`promptString`, `password: true`, id `kumi.<server>.<name>`) referenced as `${input:…}`; VS Code prompts and stores it. Apps without secure storage fall back to inline, and the review says so. | Done for VS Code. Not yet: Codex `env_vars` / `bearer_token_env_var`, `.mcp.json` `${VAR}`. |
+| **Inline** | Write the value into the app config. | Done, all apps. |
+| **Client-native secure** | A reference that the app resolves itself. | Dropped: VS Code's `inputs` were the only one, and its Copilot harness doesn't take them. Possible: Codex `env_vars` / `bearer_token_env_var`, `.mcp.json` `${VAR}`. |
 | **Kumi secure launch** (opt-in) | Config points to `kumi-run <server-id>`, a launcher that reads secrets from the OS keychain and `exec`s the real command. | Phase 3. |
 
 Rules:
@@ -341,7 +341,7 @@ kumi/
 > - Registry API is `/v0.1`, with a 25s timeout and a disk cache; featured cards load one by one.
 > - JSON/JSONC edits may reformat lines next to the edit; TOML stays byte-identical outside Kumi's sections. Every write is guarded.
 > - Edits are written directly to config files. Vendor CLIs are not used.
-> - On launch, `PATH`, `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `XDG_CONFIG_HOME` and `PI_CODING_AGENT_DIR` are read from the user's login shell, because GUI launches don't inherit them.
+> - On launch, `PATH` and the variables that move apps' configs (`CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `COPILOT_HOME`, …) are read from the user's login shell, because GUI launches don't inherit them.
 > - No signing certificates, so macOS builds are ad-hoc signed and Windows builds unsigned; app updates are designed around that (§16).
 > - Node only trusts its bundled CAs, so Kumi adds the OS trust store at startup.
 
@@ -360,7 +360,7 @@ kumi/
 - [x] Install wizard: apps → scope → variant → configure → prereqs → diff → apply.
 - [x] Installed view: grouped list, uninstall, edit, open config, project folders, restore backup.
 - [x] StateStore and ownership tracking.
-- [x] Inline secrets mode, plus VS Code `inputs` mode.
+- [x] Inline secrets mode, plus VS Code `inputs` mode (dropped later, see §6).
 - [x] Unsigned builds for all three OSes (release workflow).
 
 ### Phase 2: Polish & trust
@@ -432,7 +432,7 @@ Still to do:
 | App config formats change without notice | Isolated adapters, fixture tests, fast release cadence. Later: vendor CLIs, version detection with a warning on unknown versions. |
 | Corrupting a user's config | Format-preserving edits, the guard, atomic writes, backups, diff preview, ownership tracking. |
 | `~/.claude.json` races with a running Claude Code | Minimal patch and the hash check. Still to do: warn if it's running, or use the `claude` CLI. |
-| Plaintext secrets | Secure modes (§6), clear disclosure. |
+| Plaintext secrets | Clear disclosure, a warning for files inside a project, secure launch later (§6). |
 | Malicious or low-quality servers in the registry | Pinned versions, command shown before install. Later: verified badges, publisher info, overlay denylist. |
 | Incomplete registry metadata (missing env vars) | Custom servers today; overlay overrides later. |
 | Windows path and quoting quirks (`npx` → `npx.cmd`, `cmd /c`) | `windowsWrap` in adapters, Windows CI. |

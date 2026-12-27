@@ -40,7 +40,7 @@ Kumi couldn't parse the file, usually because of a syntax error from a manual ed
 
 Kumi looks for the app's command on your `PATH` and for its config folder. If neither exists yet, the app shows as *not detected*, but you can still install into it; Kumi creates the config file.
 
-If you keep an app's config somewhere else, set the variable the app uses (`CLAUDE_CONFIG_DIR`, `CODEX_HOME` or `XDG_CONFIG_HOME`) in your shell profile and restart Kumi. `PI_CODING_AGENT_DIR` is not read from the shell profile, so Kumi only sees it when it is launched from a terminal that has it set. See [Environment variables](../reference/environment).
+If you keep an app's config somewhere else, set the variable the app uses (for example `CLAUDE_CONFIG_DIR`, `CODEX_HOME` or `XDG_CONFIG_HOME`) in your shell profile and restart Kumi. See [Environment variables](../reference/environment).
 
 ## A registry won't save
 

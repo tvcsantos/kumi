@@ -4,7 +4,7 @@ import type { JSONPath } from 'jsonc-parser';
 import type { ClientId, ScopeKind, ScopeRef, ServerSpec, Transport } from '@shared/types';
 import { getAt, parseJson, removeAt, setAt } from '../config-io/json';
 import { expandHome } from '../skills/sources';
-import type { ClientAdapter, EditResult, HostEnv, RenderOptions } from './types';
+import type { ClientAdapter, EditResult, HostEnv } from './types';
 
 export class UnsupportedError extends Error {
   constructor(message: string) {
@@ -102,13 +102,7 @@ export function parseCommonEntry(name: string, raw: unknown): ServerSpec {
 }
 
 /** Throws if anything outside the server entry changed; a guard against editing bugs. */
-export function assertOnlyServerChanged(
-  before: unknown,
-  after: unknown,
-  serversPath: JSONPath,
-  name: string,
-  ignore: (root: Record<string, unknown>) => void = () => {},
-) {
+export function assertOnlyServerChanged(before: unknown, after: unknown, serversPath: JSONPath, name: string) {
   const strip = (root: unknown) => {
     const copy = structuredClone(root) as Record<string, unknown>;
     const servers = getAt(copy, serversPath) as Record<string, unknown> | undefined;
@@ -120,7 +114,6 @@ export function assertOnlyServerChanged(
       if (node && typeof node === 'object' && Object.keys(node).length === 0) delete parent[serversPath[depth - 1]];
       else break;
     }
-    ignore(copy);
     return copy;
   };
   if (!isDeepStrictEqual(strip(before), strip(after))) {
@@ -141,16 +134,11 @@ interface JsonAdapterDef {
   /** Transports reachable via the mcp-remote bridge. */
   bridgeable?: Transport[];
   needsRestart: boolean;
-  supportsSecureSecrets?: boolean;
   configPath(env: HostEnv, scope: ScopeRef): string;
   detect(env: HostEnv): Promise<boolean>;
   serversPath(scope: ScopeRef): JSONPath;
-  render(spec: ServerSpec, opts: RenderOptions): RenderedEntry;
+  render(spec: ServerSpec): RenderedEntry;
   parse?(name: string, raw: unknown): ServerSpec;
-  /** Extra edits next to the entry, e.g. VS Code `inputs`. Returns the new text. */
-  afterUpsert?(text: string, spec: ServerSpec, opts: RenderOptions): string;
-  afterRemove?(text: string, name: string): string;
-  ignoreInDiff?(root: Record<string, unknown>, name: string): void;
 }
 
 /** Builds an adapter for clients whose config is a JSON/JSONC object with a map of servers. */
@@ -163,7 +151,6 @@ export function createJsonAdapter(def: JsonAdapterDef): ClientAdapter {
     transports: def.transports,
     bridgeable: def.bridgeable ?? [],
     needsRestart: def.needsRestart,
-    supportsSecureSecrets: !!def.supportsSecureSecrets,
     configPath: def.configPath,
     detect: def.detect,
     readServers(text, scope) {
@@ -175,18 +162,16 @@ export function createJsonAdapter(def: JsonAdapterDef): ClientAdapter {
       const before = parseJson(text);
       const adapted = adaptTransport(spec, adapter);
       const wrapped = windowsWrap(adapted.spec, opts.platform);
-      const { entry, warnings } = def.render(wrapped, opts);
+      const { entry, warnings } = def.render(wrapped);
       const path = [...def.serversPath(scope), spec.name];
-      let out = setAt(text, path, entry);
-      if (def.afterUpsert) out = def.afterUpsert(out, wrapped, opts);
-      assertOnlyServerChanged(before, parseJson(out), def.serversPath(scope), spec.name, (root) => def.ignoreInDiff?.(root, spec.name));
+      const out = setAt(text, path, entry);
+      assertOnlyServerChanged(before, parseJson(out), def.serversPath(scope), spec.name);
       return { text: out, warnings: [...adapted.warnings, ...warnings] };
     },
     remove(text, name, scope) {
       const before = parseJson(text);
-      let out = removeAt(text, [...def.serversPath(scope), name]);
-      if (def.afterRemove) out = def.afterRemove(out, name);
-      assertOnlyServerChanged(before, parseJson(out), def.serversPath(scope), name, (root) => def.ignoreInDiff?.(root, name));
+      const out = removeAt(text, [...def.serversPath(scope), name]);
+      assertOnlyServerChanged(before, parseJson(out), def.serversPath(scope), name);
       return out;
     },
   };
@@ -209,12 +194,6 @@ export function commonEntry(spec: ServerSpec, typeFor: (t: Transport) => string 
     url: spec.url,
     ...(spec.headers && Object.keys(spec.headers).length ? { headers: spec.headers } : {}),
   };
-}
-
-/** For a local config that's inside the repo, unlike Claude Code's. */
-export function localSecretsWarning(spec: ServerSpec): string[] {
-  if (!spec.secretEnv?.length && !spec.secretHeaders?.length) return [];
-  return ["This file is in the project folder and will hold your secrets. Kumi doesn't add it to .gitignore, so check that Git ignores it."];
 }
 
 export async function anyExists(env: HostEnv, paths: string[]): Promise<boolean> {

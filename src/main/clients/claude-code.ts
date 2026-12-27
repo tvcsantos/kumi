@@ -32,17 +32,17 @@ function hasBareServers(text: string): boolean {
 
 export function refuseBareServers(text: string): void {
   if (!hasBareServers(text)) return;
-  throw new Error('This file lists its servers without "mcpServers", and adding that would turn them off in Copilot CLI. Move them into "mcpServers" first.');
+  throw new Error('This file lists its servers without "mcpServers", and adding that would turn them off in Copilot CLI and VS Code. Move them into "mcpServers" first.');
 }
 
 export const claudeCode: ClientAdapter = {
   ...base,
-  /** Copilot CLI reads `.mcp.json` too, and then ignores a `.github/mcp.json` next to it. */
+  /** Copilot CLI and VS Code read `.mcp.json` too, and then ignore a `.github/mcp.json` next to it. */
   async sideEffects(env, scope) {
     if (scope.kind !== 'project') return [];
     const createsFile = !(await env.exists(base.configPath(env, scope)));
     if (!createsFile || !(await env.exists(join(requireProjectDir(scope), '.github', 'mcp.json')))) return [];
-    return ['Copilot CLI will stop reading .github/mcp.json in this project, because it ignores that file when there\'s a .mcp.json. To keep its servers in Copilot CLI, move them to .mcp.json.'];
+    return ['Copilot CLI and VS Code will stop reading .github/mcp.json in this project, because they ignore that file when there\'s a .mcp.json. To keep its servers in those apps, move them to .mcp.json.'];
   },
   upsert(text, spec, scope, opts) {
     if (scope.kind === 'project') refuseBareServers(text);

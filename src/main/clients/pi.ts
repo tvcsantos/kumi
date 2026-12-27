@@ -1,9 +1,9 @@
 import { join } from 'node:path';
-import { anyExists, commonEntry, createJsonAdapter, requireProjectDir } from './common';
+import { anyExists, commonEntry, createJsonAdapter, pathVar, requireProjectDir } from './common';
 import type { HostEnv } from './types';
 
 export function agentDir(env: HostEnv): string {
-  return env.vars.PI_CODING_AGENT_DIR ?? join(env.home, '.pi', 'agent');
+  return pathVar(env, 'PI_CODING_AGENT_DIR', env.home) ?? join(env.home, '.pi', 'agent');
 }
 
 export const pi = createJsonAdapter({

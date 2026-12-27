@@ -2,7 +2,7 @@ import { join } from 'node:path';
 import type { ServerSpec } from '@shared/types';
 import { isDeepStrictEqual } from 'node:util';
 import { getPath, parseToml, removeSections, upsertSection, type TomlTable } from '../config-io/toml';
-import { adaptTransport, anyExists, windowsWrap } from './common';
+import { adaptTransport, anyExists, requireProjectDir, windowsWrap } from './common';
 import type { ClientAdapter, HostEnv } from './types';
 
 const ROOT = 'mcp_servers';
@@ -59,12 +59,12 @@ function guard(before: string, after: string, name: string) {
 export const codex: ClientAdapter = {
   id: 'codex',
   displayName: 'OpenAI Codex',
-  scopes: ['user'],
+  scopes: ['user', 'project'],
   transports: ['stdio', 'streamable-http'],
   bridgeable: ['sse'],
   needsRestart: false,
-  supportsSecureSecrets: false,
-  configPath: (env) => join(codexHome(env), 'config.toml'),
+  // It reads the project's file once the user trusts the project.
+  configPath: (env, scope) => join(scope.kind === 'project' ? join(requireProjectDir(scope), '.codex') : codexHome(env), 'config.toml'),
   detect: async (env) => !!(await env.which('codex')) || anyExists(env, [codexHome(env)]),
   readServers(text) {
     const servers = getPath(parseToml(text), [ROOT]);

@@ -26,7 +26,7 @@ Not every server is in a registry. To add one by hand, click **Custom MCP server
 
 ## Secrets
 
-Environment variables and headers whose names contain `key`, `token`, `secret`, `password`, `passwd`, `auth`, `credential` or `cookie` (in any case) are treated as secrets: masked in the preview, and moved to VS Code's secure storage if you choose that [secrets mode](./secrets).
+Environment variables and headers whose names contain `key`, `token`, `secret`, `password`, `passwd`, `auth`, `credential` or `cookie` (in any case) are treated as secrets: masked in the preview, and encrypted where Kumi [keeps them](./secrets).
 
 ## Example
 

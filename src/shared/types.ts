@@ -26,7 +26,7 @@ export interface ServerSpec {
   env?: Record<string, string>;
   url?: string;
   headers?: Record<string, string>;
-  /** Env var names whose values are secrets (masked in previews, client-native secret storage where supported). */
+  /** Env var names whose values are secrets (masked in previews). */
   secretEnv?: string[];
   /** Header names whose values are secrets. */
   secretHeaders?: string[];
@@ -42,14 +42,13 @@ export interface ClientInfo {
   needsRestart: boolean;
   /** Transports the client can only reach through the `mcp-remote` bridge. */
   bridgedTransports: Transport[];
-  supportsSecureSecrets: boolean;
+  /** When only part of the app reads other apps' files, like its CLI. */
+  alsoReadsOnly?: string;
   detected: boolean;
   userConfigPath: string;
   /** Where its skills go: its own folder, or the shared one. Missing when Kumi can't install skills into it. */
   userSkillsFolder?: string;
 }
-
-export type SecretsMode = 'inline' | 'client-native';
 
 export interface InstallTarget {
   clientId: ClientId;
@@ -71,7 +70,6 @@ export type VariantRef = { kind: 'package'; index: number } | { kind: 'remote'; 
 export interface InstallRequest {
   spec: ServerSpec;
   targets: InstallTarget[];
-  secretsMode: SecretsMode;
   source?: InstallSource;
   /** Raw form values, kept so the install can be edited later. */
   values?: Record<string, string>;
@@ -159,7 +157,6 @@ export interface InstallRecord {
   values?: Record<string, string>;
   /** Secret form values, encrypted with the OS keychain (base64). */
   encryptedSecrets?: string;
-  secretsMode: SecretsMode;
   installedAt: string;
   updatedAt: string;
 }

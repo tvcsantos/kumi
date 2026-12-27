@@ -19,7 +19,6 @@ import type {
   PlannedChange,
   ScopeKind,
   ScopeRef,
-  SecretsMode,
   ServerSpec,
 } from '@shared/types';
 import { defaultVariant, getVariants, initialValues, resolveVariant, suggestName, validateValues, type FormValues } from '@shared/variants';
@@ -36,7 +35,7 @@ export type WizardSource =
       registryId: string;
       server: RegistryServer;
       /** Present when editing an existing install. */
-      edit?: { name: string; variantRef: { kind: 'package' | 'remote'; index: number }; values: FormValues; targets: InstallTarget[]; secretsMode: SecretsMode };
+      edit?: { name: string; variantRef: { kind: 'package' | 'remote'; index: number }; values: FormValues; targets: InstallTarget[] };
     }
   | { kind: 'custom'; spec?: ServerSpec; targets?: InstallTarget[]; edit?: boolean };
 
@@ -271,7 +270,7 @@ function BundleStatus({ bundle, needs }: { bundle: ReturnType<typeof useQuery<Pr
 
 export function InstallWizard({ source, onClose, onViewInstalled }: { source: WizardSource; onClose: () => void; onViewInstalled: () => void }) {
   const queryClient = useQueryClient();
-  const { clients, nameOf, isDetected } = useAppNames();
+  const { clients, nameOf, readerName, isDetected } = useAppNames();
   const runtimes = useRuntimes();
   const settings = useSettings();
 
@@ -317,8 +316,6 @@ export function InstallWizard({ source, onClose, onViewInstalled }: { source: Wi
   const [targets, setTargets] = useState<Partial<Record<ClientId, TargetState>>>(() =>
     Object.fromEntries((initialTargets ?? []).map((t) => [t.clientId, { selected: true, scope: t.scope.kind, projectDir: t.scope.projectDir }])),
   );
-  const [secretsMode, setSecretsMode] = useState<SecretsMode | undefined>(source.kind === 'registry' ? source.edit?.secretsMode : undefined);
-  const effectiveSecretsMode: SecretsMode = secretsMode ?? settings.data?.defaultSecretsMode ?? 'inline';
 
   const [plan, setPlan] = useState<InstallPlan | null>(null);
   const [overwrite, setOverwrite] = useState(false);
@@ -390,7 +387,6 @@ export function InstallWizard({ source, onClose, onViewInstalled }: { source: Wi
     return {
       spec: spec!,
       targets: selectedTargets,
-      secretsMode: effectiveSecretsMode,
       overwriteForeign: overwriteForeign || undefined,
       ...(source.kind === 'registry' && variant
         ? {
@@ -695,7 +691,7 @@ export function InstallWizard({ source, onClose, onViewInstalled }: { source: Wi
                     {!c.detected && <Badge>not detected</Badge>}
                     {!t.selected && c.detected && seenBy.data?.includes(c.id) && (
                       <Badge tone="accent" title="It reads the config file of an app you picked">
-                        will see it too
+                        will see it too{c.alsoReadsOnly && ` (${c.alsoReadsOnly})`}
                       </Badge>
                     )}
                     {support === 'bridged' && (
@@ -760,27 +756,7 @@ export function InstallWizard({ source, onClose, onViewInstalled }: { source: Wi
             </p>
           )}
 
-          {hasSecrets && (
-            <section className="space-y-2">
-              <h3 className="text-sm font-semibold">Secrets</h3>
-              <div className="grid gap-2 sm:grid-cols-2">
-                {(
-                  [
-                    ['inline', 'Write into config files', 'Works in every app. Values are stored in plain text, the same as setting it up by hand.'],
-                    ['client-native', "Use the app's secure storage", 'VS Code asks for each secret once and keeps it in its own secret storage. Other apps fall back to config files.'],
-                  ] as const
-                ).map(([mode, label, help]) => (
-                  <label key={mode} className={cx('cursor-pointer rounded-xl border p-3', effectiveSecretsMode === mode ? 'border-accent ring-1 ring-accent' : 'border-line')}>
-                    <div className="flex items-center gap-2 text-sm font-medium">
-                      <input type="radio" className="accent-accent" checked={effectiveSecretsMode === mode} onChange={() => setSecretsMode(mode)} />
-                      {label}
-                    </div>
-                    <p className="mt-1 text-xs text-muted">{help}</p>
-                  </label>
-                ))}
-              </div>
-            </section>
-          )}
+          {hasSecrets && <p className="text-xs text-muted">Secrets go into each app's config file in plain text, the same as setting them up by hand.</p>}
 
           {planMutation.error && (
             <Callout tone="danger" icon={<XCircle className="size-4" />}>
@@ -795,14 +771,15 @@ export function InstallWizard({ source, onClose, onViewInstalled }: { source: Wi
           <p className="text-sm text-muted">These are the exact edits Kumi will make. Each file is backed up first; secrets are hidden here.</p>
           {plan.changes.map((c) => {
             const apps = appsOfChange(c);
-            const others = [...c.sharedWith, ...c.readBy].filter((id) => !isPicked(id, c.scope) && isDetected(id));
+            const here = (ids: ClientId[]) => ids.filter((id) => !isPicked(id, c.scope) && isDetected(id));
+            const others = [...here(c.sharedWith).map(nameOf), ...here(c.readBy).map(readerName)];
             return (
               <section key={`${c.clientId}-${c.scope.kind}-${c.scope.projectDir ?? ''}`} className="space-y-2 rounded-xl border border-line p-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <ClientMarks ids={apps} />
                   <span className="font-medium">{fewApps(apps.map(nameOf))}</span>
                   <Badge>{scopeLabel(c.scope)}</Badge>
-                  {others.length > 0 && !c.error && <Badge tone="accent">{fewApps(others.map(nameOf))} will see it too</Badge>}
+                  {others.length > 0 && !c.error && <Badge tone="accent">{fewApps(others)} will see it too</Badge>}
                   {c.replaces && !c.error && <Badge tone="warn">replaces existing</Badge>}
                   <span className="ml-auto truncate font-mono text-[11px] text-muted" title={c.configPath}>
                     {c.configPath}

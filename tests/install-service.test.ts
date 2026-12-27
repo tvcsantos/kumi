@@ -35,7 +35,6 @@ const request = (over: Partial<InstallRequest> = {}): InstallRequest => ({
     { clientId: 'cursor', scope: { kind: 'user' } },
     { clientId: 'codex', scope: { kind: 'user' } },
   ],
-  secretsMode: 'inline',
   values: { 'env.CONTEXT7_API_KEY': 'sk-secret-value', other: 'x' },
   secretValueKeys: ['env.CONTEXT7_API_KEY'],
   ...over,
@@ -201,55 +200,75 @@ describe('InstallService', () => {
     it('writes one entry for both, and lists it once', async () => {
       const { plan, results } = await install('claude-code', 'copilot-cli');
       expect(plan.changes).toHaveLength(1);
-      expect(plan.changes[0]).toMatchObject({ clientId: 'claude-code', sharedWith: ['copilot-cli'], replaces: false });
+      expect(plan.changes[0]).toMatchObject({ clientId: 'claude-code', sharedWith: ['vscode', 'copilot-cli'], replaces: false });
       expect(results).toHaveLength(1);
-      expect(results[0]).toMatchObject({ ok: true, clientId: 'claude-code', sharedWith: ['copilot-cli'] });
-      expect(await places()).toEqual([['claude-code', ['copilot-cli'], '.mcp.json', true]]);
+      expect(results[0]).toMatchObject({ ok: true, clientId: 'claude-code', sharedWith: ['vscode', 'copilot-cli'] });
+      expect(await places()).toEqual([['claude-code', ['vscode', 'copilot-cli'], '.mcp.json', true]]);
     });
 
     it('keeps the app it was installed for first, and lets the other one update or remove it', async () => {
       await install('copilot-cli');
-      expect(await places()).toEqual([['copilot-cli', ['claude-code'], '.mcp.json', true]]);
+      expect(await places()).toEqual([['copilot-cli', ['claude-code', 'vscode'], '.mcp.json', true]]);
       const { plan } = await install('claude-code');
       expect(plan.changes[0]).toMatchObject({ replaces: true, foreign: false });
       expect(plan.changes[0].error).toBeUndefined();
       expect(await places()).toHaveLength(1);
-      expect(await service.uninstall({ ...target('copilot-cli'), name: 'context7' })).toMatchObject({ ok: true, sharedWith: ['claude-code'] });
+      expect(await service.uninstall({ ...target('copilot-cli'), name: 'context7' })).toMatchObject({ ok: true, sharedWith: ['claude-code', 'vscode'] });
       expect(await places()).toEqual([]);
     });
 
     it('says who else would see a server', () => {
-      expect(service.seenBy([target('claude-code')])).toEqual(['copilot-cli', 'devin', 'qwen']);
-      expect(service.seenBy([target('copilot-cli')])).toEqual(['claude-code', 'devin', 'qwen']);
-      expect(service.seenBy([target('claude-code'), target('copilot-cli')])).toEqual(['devin', 'qwen']);
+      expect(service.seenBy([target('claude-code')])).toEqual(['vscode', 'copilot-cli', 'cursor', 'devin', 'qwen']);
+      expect(service.seenBy([target('copilot-cli')])).toEqual(['claude-code', 'vscode', 'cursor', 'devin', 'qwen']);
+      expect(service.seenBy([target('claude-code'), target('copilot-cli')])).toEqual(['vscode', 'cursor', 'devin', 'qwen']);
       const local = { kind: 'local' as const, projectDir };
       expect(service.seenBy([{ clientId: 'claude-code', scope: local }, { clientId: 'cursor', scope: { kind: 'user' } }])).toEqual([]);
-      expect(service.seenBy([target('claude-code'), { clientId: 'copilot-cli', scope: { kind: 'user' } }])).toEqual(['copilot-cli', 'devin', 'qwen']);
+      expect(service.seenBy([target('claude-code'), { clientId: 'copilot-cli', scope: { kind: 'user' } }])).toEqual(['vscode', 'copilot-cli', 'cursor', 'devin', 'qwen']);
     });
 
     it('uses .github/mcp.json when the project only has that one, as Copilot CLI ignores it next to a .mcp.json', async () => {
       await fs.mkdir(join(projectDir, '.github'));
       await fs.writeFile(join(projectDir, '.github', 'mcp.json'), '{ "mcpServers": { "mine": { "command": "node" } } }');
-      expect(service.seenBy([target('copilot-cli')])).toEqual([]);
+      expect(service.seenBy([target('copilot-cli')])).toEqual(['vscode']);
       await install('copilot-cli');
       const file = join('.github', 'mcp.json');
       expect(await places()).toEqual([
-        ['copilot-cli', [], file, false],
-        ['copilot-cli', [], file, true],
+        ['vscode', ['copilot-cli'], file, false],
+        ['copilot-cli', ['vscode'], file, true],
       ]);
       await fs.writeFile(join(projectDir, '.mcp.json'), '{}');
-      expect(service.seenBy([target('copilot-cli')])).toEqual(['claude-code', 'devin', 'qwen']);
+      expect(service.seenBy([target('copilot-cli')])).toEqual(['claude-code', 'vscode', 'cursor', 'devin', 'qwen']);
     });
 
     it('warns before a new .mcp.json makes Copilot CLI ignore .github/mcp.json', async () => {
-      const warnings = async (id: 'claude-code' | 'copilot-cli') => (await service.plan(request({ targets: [target(id)] }))).changes[0].warnings;
+      const warnings = async (id: 'claude-code' | 'copilot-cli') => (await service.plan(request({ spec: { ...spec, secretEnv: [] }, targets: [target(id)] }))).changes[0].warnings;
       expect(await warnings('claude-code')).toEqual([]);
       await fs.mkdir(join(projectDir, '.github'));
       await fs.writeFile(join(projectDir, '.github', 'mcp.json'), '{ "mcpServers": {} }');
-      expect(await warnings('claude-code')).toEqual([expect.stringContaining('Copilot CLI will stop reading .github/mcp.json')]);
+      expect(await warnings('claude-code')).toEqual([expect.stringContaining('Copilot CLI and VS Code will stop reading .github/mcp.json')]);
       expect(await warnings('copilot-cli')).toEqual([]);
       await fs.writeFile(join(projectDir, '.mcp.json'), '{}');
       expect(await warnings('claude-code')).toEqual([]);
+    });
+
+    it('warns about secrets in a file inside the project, once per file', async () => {
+      const warned = async (over: Partial<InstallRequest>) => (await service.plan(request(over))).changes.map((c) => c.warnings);
+      const at = (clientId: ClientId, kind: 'user' | 'project' | 'local') => ({ clientId, scope: kind === 'user' ? { kind } : { kind, projectDir } });
+      const shared = expect.stringContaining('usually shared through Git');
+      expect(await warned({ targets: [at('claude-code', 'project'), at('codex', 'project')] })).toEqual([[shared], [shared]]);
+      expect(await warned({ targets: [at('devin', 'local')] })).toEqual([[expect.stringContaining('.gitignore')]]);
+      // Claude Code keeps local servers in the home folder.
+      expect(await warned({ targets: [at('claude-code', 'local'), at('codex', 'user')] })).toEqual([[], []]);
+      expect(await warned({ spec: { ...spec, secretEnv: [] }, targets: [at('codex', 'project')] })).toEqual([[]]);
+      expect(await warned({ spec: { ...spec, secretEnv: [], secretArgs: [1] }, targets: [at('codex', 'project')] })).toEqual([[shared]]);
+
+      env.platform = 'win32';
+      expect(await warned({ targets: [at('claude-code', 'project'), at('visual-studio', 'project')] })).toEqual([[shared], []]);
+    });
+
+    it('keeps VS Code and Copilot CLI servers in one global file', async () => {
+      const plan = await service.plan(request({ targets: [{ clientId: 'vscode', scope: { kind: 'user' } }, { clientId: 'copilot-cli', scope: { kind: 'user' } }] }));
+      expect(plan.changes).toMatchObject([{ clientId: 'vscode', sharedWith: ['copilot-cli'], configPath: join(env.home, '.copilot', 'mcp-config.json') }]);
     });
 
     it('says which apps read a file besides their own, without writing to it for them', async () => {
@@ -263,24 +282,27 @@ describe('InstallService', () => {
 
       const plan = await service.plan(request({ targets: [target('claude-code'), { clientId: 'qwen', scope: project }] }));
       expect(plan.changes.map((c) => [c.clientId, c.sharedWith, c.readBy, relative(projectDir, c.configPath)])).toEqual([
-        ['claude-code', ['copilot-cli'], ['devin', 'qwen'], '.mcp.json'],
+        ['claude-code', ['vscode', 'copilot-cli'], ['cursor', 'devin', 'qwen'], '.mcp.json'],
         ['qwen', [], [], join('.qwen', 'settings.json')],
       ]);
       expect(await service.apply(plan.id)).toMatchObject([{ ok: true, clientId: 'claude-code' }, { ok: true, clientId: 'qwen' }]);
-      expect((await service.listInstalled()).entries.map((e) => [e.clientId, e.readBy])).toEqual([['claude-code', ['devin', 'qwen']], ['qwen', []]]);
+      expect((await service.listInstalled()).entries.map((e) => [e.clientId, e.readBy])).toEqual([['claude-code', ['cursor', 'devin', 'qwen']], ['qwen', []]]);
     });
 
     it('marks Devin on the global servers it imports, but not on local ones', async () => {
       const user = { kind: 'user' as const };
       const readers = (clientId: ClientId) => service.seenBy([{ clientId, scope: user }]);
-      for (const id of ['claude-code', 'opencode', 'zed'] as const) expect(readers(id)).toEqual(['devin']);
+      // The `grok` CLI reads Claude Code's too.
+      expect(readers('claude-code')).toEqual(['cursor', 'devin']);
+      for (const id of ['opencode', 'zed'] as const) expect(readers(id)).toEqual(['devin']);
       // Its docs only name Cursor's project file.
-      for (const id of ['cursor', 'copilot-cli', 'devin'] as const) expect(readers(id)).toEqual([]);
+      for (const id of ['cursor', 'devin'] as const) expect(readers(id)).toEqual([]);
+      expect(readers('copilot-cli')).toEqual(['vscode']);
 
       const local = { kind: 'local' as const, projectDir };
       const plan = await service.plan(request({ targets: [{ clientId: 'claude-code', scope: user }, { clientId: 'claude-code', scope: local }] }));
       await service.apply(plan.id);
-      expect((await service.listInstalled()).entries.map((e) => [e.scope.kind, e.readBy])).toEqual([['user', ['devin']], ['local', []]]);
+      expect((await service.listInstalled()).entries.map((e) => [e.scope.kind, e.readBy])).toEqual([['user', ['cursor', 'devin']], ['local', []]]);
 
       env.vars.CLAUDE_CONFIG_DIR = join(root, 'elsewhere');
       expect(readers('claude-code')).toEqual([]);
@@ -296,14 +318,14 @@ describe('InstallService', () => {
       it('writes one entry per list in a single write, and removes them one by one', async () => {
         const plan = await service.plan(request({ targets: [target('claude-code'), vs(), target('copilot-cli')] }));
         expect(plan.changes.map((c) => [c.clientId, c.sharedWith, c.readBy, c.error])).toEqual([
-          ['claude-code', ['copilot-cli'], ['devin', 'qwen'], undefined],
+          ['claude-code', ['vscode', 'copilot-cli'], ['cursor', 'devin', 'qwen'], undefined],
           ['visual-studio', [], [], undefined],
         ]);
         const results = await service.apply(plan.id);
         expect(results).toMatchObject([{ ok: true, clientId: 'claude-code' }, { ok: true, clientId: 'visual-studio' }]);
         expect(await backups.list()).toHaveLength(1);
         expect(await places()).toEqual([
-          ['claude-code', ['copilot-cli'], '.mcp.json', true],
+          ['claude-code', ['vscode', 'copilot-cli'], '.mcp.json', true],
           ['visual-studio', [], '.mcp.json', true],
         ]);
 
@@ -323,14 +345,13 @@ describe('InstallService', () => {
         expect(await service.uninstall({ ...vs(), name: 'context7' })).toMatchObject({ ok: false });
       });
 
-      it('marks it on the project servers of VS Code and Cursor, not on those of Claude Code', () => {
+      it('marks it on the project servers of Cursor, not on those of Claude Code and VS Code', () => {
         const readers = (clientId: ClientId) => service.seenBy([{ clientId, scope: { kind: 'project', projectDir } }]);
-        expect(readers('vscode')).toEqual(['visual-studio']);
         expect(readers('cursor')).toEqual(['visual-studio', 'devin']);
-        expect(readers('claude-code')).not.toContain('visual-studio');
+        for (const id of ['claude-code', 'vscode'] as const) expect(readers(id)).not.toContain('visual-studio');
         expect(service.seenBy([vs(), vs('local'), { clientId: 'visual-studio', scope: { kind: 'user' } }])).toEqual([]);
         env.platform = 'darwin';
-        expect(readers('vscode')).toEqual([]);
+        expect(readers('cursor')).toEqual(['devin']);
       });
 
       it('warns once when the new .mcp.json hides .github/mcp.json', async () => {

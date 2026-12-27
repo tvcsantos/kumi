@@ -1,11 +1,21 @@
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import type { ServerSpec } from '@shared/types';
+import type { ScopeRef, ServerSpec } from '@shared/types';
 import { anyExists, createJsonAdapter, requireProjectDir, stringRecord } from './common';
 import type { HostEnv } from './types';
 
 // OpenCode uses ~/.config/opencode on every platform (it follows XDG_CONFIG_HOME, not %APPDATA%).
 export function userDir(env: HostEnv): string {
   return join(env.xdgConfig, 'opencode');
+}
+
+const FILES = ['opencode.json', 'opencode.jsonc'];
+
+/** OpenCode merges all of a scope's files. `opencode mcp add` edits the first of these that exists, else creates the first, and so does Kumi. */
+function configFile(env: HostEnv, scope: ScopeRef): string {
+  const dirs = scope.kind === 'project' ? [requireProjectDir(scope), join(requireProjectDir(scope), '.opencode')] : [userDir(env)];
+  const files = dirs.flatMap((dir) => FILES.map((name) => join(dir, name)));
+  return files.find((file) => existsSync(file)) ?? files[0]!;
 }
 
 /** `{ type: "local", command: [cmd, ...args], environment }` or `{ type: "remote", url, headers }`. */
@@ -43,7 +53,7 @@ export const opencode = createJsonAdapter({
   transports: ['stdio', 'streamable-http'],
   bridgeable: ['sse'],
   needsRestart: false,
-  configPath: (env, scope) => (scope.kind === 'project' ? join(requireProjectDir(scope), 'opencode.json') : join(userDir(env), 'opencode.json')),
+  configPath: configFile,
   detect: async (env) => !!(await env.which('opencode')) || anyExists(env, [userDir(env)]),
   serversPath: () => ['mcp', 'servers'],
   render: (spec) => ({ entry: render(spec), warnings: [] }),

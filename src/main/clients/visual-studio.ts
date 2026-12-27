@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { parseJson, setAt } from '../config-io/json';
 import { claudeCode, refuseBareServers } from './claude-code';
-import { anyExists, commonEntry, createJsonAdapter, localSecretsWarning, requireProjectDir } from './common';
+import { anyExists, commonEntry, createJsonAdapter, requireProjectDir } from './common';
 import type { ClientAdapter, HostEnv } from './types';
 
 /** Visual Studio 2022 and 2026 in their default folders. The Build Tools have no `devenv.exe`. */
@@ -31,21 +31,18 @@ const base = createJsonAdapter({
 });
 
 /**
- * Its `.mcp.json` is also Claude Code's and Copilot CLI's, but they read `mcpServers` in it and Visual Studio reads
- * `servers`. Both ignore the other key, so one file holds two lists.
+ * Its `.mcp.json` is also Claude Code's, Copilot CLI's and VS Code's, but they read `mcpServers` in it and Visual Studio reads
+ * `servers`. They ignore the other key, so one file holds two lists.
  */
 export const visualStudio: ClientAdapter = {
   ...base,
   platforms: ['win32'],
   serverList: 'servers',
-  alsoReads: (_env, dir) => (dir ? [join(dir, '.vscode', 'mcp.json'), join(dir, '.cursor', 'mcp.json')] : []),
+  alsoReads: (_env, dir) => (dir ? [join(dir, '.cursor', 'mcp.json')] : []),
   // A new `.mcp.json` hides `.github/mcp.json` from Copilot CLI, whichever app it's for.
   sideEffects: claudeCode.sideEffects,
   upsert(text, spec, scope, opts) {
-    if (scope.kind === 'local') {
-      const result = base.upsert(text, spec, scope, opts);
-      return { ...result, warnings: [...result.warnings, ...localSecretsWarning(spec)] };
-    }
+    if (scope.kind === 'local') return base.upsert(text, spec, scope, opts);
     refuseBareServers(text);
     // Without `mcpServers`, Claude Code and Copilot CLI report the file as broken. Claude Code also reads the global one, in every project below the home folder.
     return base.upsert('mcpServers' in parseJson(text) ? text : setAt(text, ['mcpServers'], {}), spec, scope, opts);

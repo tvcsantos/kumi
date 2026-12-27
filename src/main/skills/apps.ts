@@ -8,6 +8,7 @@ import type { ClientId } from '@shared/types';
 import { adaptersFor, getAdapter } from '../clients';
 import { geminiDir } from '../clients/antigravity';
 import { clineDir } from '../clients/cline';
+import { copilotDir } from '../clients/copilot-cli';
 import { devinDir } from '../clients/devin';
 import { factoryDir } from '../clients/droid';
 import { gooseConfigDir } from '../clients/goose';
@@ -48,8 +49,10 @@ const sharedProject: Folder = (_env, project) => join(project, '.agents', 'skill
 const claudeUser: Folder = (env) => join(env.vars.CLAUDE_CONFIG_DIR || join(env.home, '.claude'), 'skills');
 /** Where other apps look for Claude Code's skills. Their docs name this folder and don't mention `CLAUDE_CONFIG_DIR`. */
 const claudeDefault: Folder = (env) => join(env.home, '.claude', 'skills');
-/** `~/.copilot/skills`, shared by Copilot CLI, VS Code and Visual Studio. */
-const copilotUser: Folder = (env) => join(env.home, '.copilot', 'skills');
+/** Shared by Copilot CLI and VS Code. */
+const copilotUser: Folder = (env) => join(copilotDir(env), 'skills');
+/** Where Visual Studio and Devin look. Their docs name this folder and don't mention `COPILOT_HOME`. */
+const copilotDefault: Folder = (env) => join(env.home, '.copilot', 'skills');
 const inProject =
   (dir: string): Folder =>
   (_env, project) =>
@@ -80,7 +83,7 @@ const SKILL_APPS: Partial<Record<ClientId, SkillApp>> = {
     project: app(githubProject, [sharedProject, claudeProject]),
   },
   'visual-studio': {
-    user: app(copilotUser, [sharedUser, claudeDefault], VS_2026),
+    user: app(copilotDefault, [sharedUser, claudeDefault], VS_2026),
     project: app(githubProject, [sharedProject, claudeProject], VS_2026),
   },
   cursor: {
@@ -133,7 +136,7 @@ const SKILL_APPS: Partial<Record<ClientId, SkillApp>> = {
   devin: {
     // It imports other apps' skills too, unless `read_config_from` turns that off. Only the folders Kumi writes to are
     // here; it also reads Codex's old `.codex/skills` and Windsurf's. Its docs name `~/.kiro` and don't mention `KIRO_HOME`.
-    user: app((env) => join(devinDir(env), 'skills'), [sharedUser, claudeDefault, copilotUser, (env) => join(env.home, '.kiro', 'skills')]),
+    user: app((env) => join(devinDir(env), 'skills'), [sharedUser, claudeDefault, copilotDefault, (env) => join(env.home, '.kiro', 'skills')]),
     project: app(inProject('.devin'), [sharedProject, claudeProject, githubProject, inProject('.kiro')]),
   },
   droid: {

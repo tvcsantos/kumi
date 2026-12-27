@@ -9,7 +9,7 @@ import { parseToml } from '../src/main/config-io/toml';
 import { parseYaml } from '../src/main/config-io/yaml';
 
 const fixture = (name: string) => readFileSync(join(__dirname, 'fixtures/configs', name), 'utf8');
-const mac = { secretsMode: 'inline', platform: 'darwin' } as const;
+const mac = { platform: 'darwin' } as const;
 const user = { kind: 'user' } as const;
 
 const stdio: ServerSpec = {
@@ -84,30 +84,27 @@ describe('claude-code', () => {
 
 describe('vscode', () => {
   const adapter = getAdapter('vscode');
+  const copilot = getAdapter('copilot-cli');
+  const project = { kind: 'project', projectDir: '/repo' } as const;
 
-  it('keeps comments, other servers and user inputs', () => {
-    const { text } = adapter.upsert(fixture('vscode-user.jsonc'), stdio, user, mac);
-    expect(text).toContain('// My MCP servers');
-    expect(Object.keys(adapter.readServers(text, user))).toEqual(['memory', 'context7']);
-    expect(text).toContain('"my-key"');
+  it("uses Copilot CLI's files and entries, not the ones of the old Local harness", () => {
+    const env = { home: '/h', platform: 'darwin', vars: {} } as never;
+    expect(adapter.configPath(env, user)).toBe(join('/h', '.copilot', 'mcp-config.json'));
+    expect(adapter.configPath(env, project)).toBe(join('/repo', '.mcp.json'));
+    for (const scope of [user, project]) {
+      for (const spec of [stdio, remote]) expect(adapter.upsert('', spec, scope, mac)).toEqual(copilot.upsert('', spec, scope, mac));
+    }
   });
 
-  it('uses VS Code inputs for secrets in client-native mode, and cleans them up', () => {
-    const { text } = adapter.upsert(fixture('vscode-user.jsonc'), stdio, user, { ...mac, secretsMode: 'client-native' });
-    expect(text).not.toContain('sk-1');
-    const json = parseJson(text) as { inputs: { id: string; password?: boolean }[]; servers: Record<string, { env: Record<string, string> }> };
-    expect(json.servers.context7.env.CONTEXT7_API_KEY).toBe('${input:kumi.context7.CONTEXT7_API_KEY}');
-    expect(json.inputs.map((i) => i.id)).toEqual(['my-key', 'kumi.context7.CONTEXT7_API_KEY']);
-
-    const removed = parseJson(adapter.remove(text, 'context7', user)) as { inputs: { id: string }[] };
-    expect(removed.inputs.map((i) => i.id)).toEqual(['my-key']);
-  });
-
-  it('does not duplicate inputs when re-installing', () => {
-    const native = { ...mac, secretsMode: 'client-native' } as const;
-    const once = adapter.upsert('', stdio, user, native).text;
-    const twice = adapter.upsert(once, stdio, user, native).text;
-    expect((parseJson(twice) as { inputs: unknown[] }).inputs).toHaveLength(1);
+  it('is detected by its commands or its settings, Insiders included, and not by Copilot CLI', async () => {
+    const env = (bins: string[], paths: string[] = []) =>
+      ({ home: '/h', platform: 'darwin', vars: {}, which: async (b: string) => (bins.includes(b) ? b : null), exists: async (p: string) => paths.includes(p) }) as never;
+    const settings = (name: string) => join('/h', 'Library', 'Application Support', name, 'User');
+    expect(await adapter.detect(env(['copilot'], [join('/h', '.copilot')]))).toBe(false);
+    expect(await adapter.detect(env(['code']))).toBe(true);
+    expect(await adapter.detect(env(['code-insiders']))).toBe(true);
+    expect(await adapter.detect(env([], [settings('Code')]))).toBe(true);
+    expect(await adapter.detect(env([], [settings('Code - Insiders')]))).toBe(true);
   });
 });
 
@@ -166,12 +163,27 @@ describe('codex', () => {
     const { text } = adapter.upsert('', remote, user, mac);
     expect(text).toBe('[mcp_servers.remote]\nurl = "https://example.com/mcp"\n\n[mcp_servers.remote.http_headers]\nAuthorization = "Bearer t"\n');
   });
+
+  it('uses ~/.codex, $CODEX_HOME or .codex in the project', () => {
+    const env = (vars = {}) => ({ home: '/h', vars }) as never;
+    expect(adapter.configPath(env(), user)).toBe(join('/h', '.codex', 'config.toml'));
+    expect(adapter.configPath(env({ CODEX_HOME: '/codex' }), user)).toBe(join('/codex', 'config.toml'));
+    expect(adapter.configPath(env({ CODEX_HOME: '/codex' }), { kind: 'project', projectDir: '/repo' })).toBe(join('/repo', '.codex', 'config.toml'));
+  });
 });
 
 describe('copilot-cli', () => {
-  it('uses the local type and enables all tools', () => {
+  it('uses ~/.copilot or $COPILOT_HOME', async () => {
+    const env = (vars = {}, there = '') => ({ home: '/h', vars, which: async () => null, exists: async (p: string) => p === there }) as never;
+    const adapter = getAdapter('copilot-cli');
+    expect(adapter.configPath(env(), user)).toBe(join('/h', '.copilot', 'mcp-config.json'));
+    expect(adapter.configPath(env({ COPILOT_HOME: join('/', 'moved') }), user)).toBe(join('/', 'moved', 'mcp-config.json'));
+    expect(await adapter.detect(env({ COPILOT_HOME: join('/', 'moved') }, join('/', 'moved')))).toBe(true);
+  });
+
+  it('writes the type and enables all tools', () => {
     const { text } = getAdapter('copilot-cli').upsert('', stdio, user, mac);
-    expect((parseJson(text) as { mcpServers: Record<string, unknown> }).mcpServers.context7).toMatchObject({ type: 'local', tools: ['*'] });
+    expect((parseJson(text) as { mcpServers: Record<string, unknown> }).mcpServers.context7).toMatchObject({ type: 'stdio', tools: ['*'] });
   });
 
   it("writes Claude Code's entry in a project, as they share .mcp.json", () => {
@@ -231,6 +243,30 @@ describe('opencode', () => {
     const env = { home: '/h', xdgConfig: '/h/.config', vars: {} } as never;
     expect(adapter.configPath(env, user)).toBe(join('/h/.config', 'opencode', 'opencode.json'));
     expect(adapter.configPath(env, { kind: 'project', projectDir: '/repo' })).toBe(join('/repo', 'opencode.json'));
+  });
+
+  it('uses the file that is there, in the order `opencode mcp add` does', () => {
+    const root = mkdtempSync(join(tmpdir(), 'kumi-opencode-'));
+    try {
+      const project = { kind: 'project', projectDir: root } as const;
+      const env = { home: root, xdgConfig: join(root, 'xdg'), vars: {} } as never;
+      const create = (...path: string[]) => {
+        const file = join(root, ...path);
+        mkdirSync(dirname(file), { recursive: true });
+        writeFileSync(file, '{}');
+        return file;
+      };
+      for (const path of [['.opencode', 'opencode.jsonc'], ['.opencode', 'opencode.json'], ['opencode.jsonc'], ['opencode.json']]) {
+        const file = create(...path);
+        expect(adapter.configPath(env, project)).toBe(file);
+      }
+      for (const name of ['opencode.jsonc', 'opencode.json']) {
+        const file = create('xdg', 'opencode', name);
+        expect(adapter.configPath(env, user)).toBe(file);
+      }
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });
 
@@ -651,7 +687,6 @@ describe('visual-studio', () => {
     expect(adapter.configPath(env(), user)).toBe(join('/h', '.mcp.json'));
     expect(adapter.configPath(env(), project)).toBe(join('/repo', '.mcp.json'));
     expect(adapter.configPath(env(), local)).toBe(join('/repo', '.vs', 'mcp.json'));
-    expect(adapter.upsert('', stdio, local, mac).warnings).toEqual([expect.stringMatching(/\.gitignore/)]);
   });
 
   it('is only there on Windows, and detected by its program', async () => {
@@ -713,13 +748,6 @@ describe('devin', () => {
     expect(adapter.configPath(env('win32'), user)).toBe(join('/h', 'Roaming', 'devin', 'mcp_config.json'));
     expect(adapter.configPath(env(), { kind: 'project', projectDir: '/repo' })).toBe(join('/repo', '.devin', 'mcp_config.json'));
     expect(adapter.configPath(env(), local)).toBe(join('/repo', '.devin', 'mcp_config.local.json'));
-  });
-
-  it('warns about secrets in the local file, which is inside the repo', () => {
-    expect(adapter.upsert('', stdio, local, mac).warnings).toEqual([expect.stringMatching(/\.gitignore/)]);
-    expect(adapter.upsert('', remote, local, mac).warnings).toEqual([expect.stringMatching(/\.gitignore/)]);
-    expect(adapter.upsert('', { ...stdio, env: undefined, secretEnv: undefined }, local, mac).warnings).toEqual([]);
-    expect(adapter.upsert('', stdio, user, mac).warnings).toEqual([]);
   });
 
   it('is detected by its commands, its folder or the app', async () => {

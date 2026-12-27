@@ -60,14 +60,14 @@ For each app, pick where the server goes:
 | Scope | Meaning | Apps |
 |---|---|---|
 | **Global** | Every project. Saved in your user config. | all |
-| **Project** | Saved in the repo (for example `.mcp.json`), so it's shared with your team. | Claude Code, VS Code, Visual Studio, Grok Build (Cursor), Copilot CLI, OpenCode, Pi, Devin, Factory Droid, Qwen Code, Kilo Code |
+| **Project** | Saved in the repo (for example `.mcp.json`), so it's shared with your team. | all except Claude Desktop, Air in JetBrains IDEs, Cline, Hermes Agent, goose and OpenClaw |
 | **Local** | This project, only for you. Claude Code keeps it in your user config, under the project's path. Devin and Visual Studio keep it in the project, in `.devin/mcp_config.local.json` and `.vs/mcp.json`. | Claude Code, Visual Studio, Devin |
 
-Kumi doesn't add Devin's local file to `.gitignore`. If the server has secrets, check that Git ignores the file.
+If the server has secrets and the file is inside the project, Kumi warns you in the review. Prefer **Global** for those servers. Kumi doesn't add Devin's or Visual Studio's local file to `.gitignore`, so check that Git ignores it.
 
 [Bundles](../reference/registry-format#bundles-mcpb) can't use **Project**: their config points at a folder on your machine, which teammates don't have.
 
-Claude Code and Copilot CLI use the same project file, `.mcp.json`, so a server you install there for one is also there for the other. Kumi marks the other app **will see it too**. It does the same for apps that read another app's project file besides their own: Qwen Code reads Claude Code's, Kilo Code reads OpenCode's, Visual Studio reads those of VS Code and Grok Build (Cursor), and Devin reads those of Claude Code, Grok Build (Cursor), OpenCode and Zed. Devin also reads the global servers of Claude Code, OpenCode and Zed.
+Claude Code, Copilot CLI and VS Code use the same project file, `.mcp.json`, so a server you install there for one is also there for the others. Copilot CLI and VS Code share their global file too. Kumi marks the other apps **will see it too**. It does the same for apps that read another app's project file besides their own: Qwen Code and the `grok` CLI read Claude Code's, Kilo Code reads OpenCode's, Visual Studio reads Grok Build (Cursor)'s, and Devin reads those of Claude Code, Grok Build (Cursor), OpenCode and Zed. Devin also reads the global servers of Claude Code, OpenCode and Zed, and the `grok` CLI those of Claude Code.
 
 Visual Studio uses `.mcp.json` too, but has its own list of servers in it, so pick it as well if you want a server there.
 
@@ -79,12 +79,7 @@ Not every app can reach every kind of server. When an app can't connect to a rem
 
 ### Secrets
 
-If the server has secret settings, choose where they go:
-
-- **Write into config files**: works in every app. Values are stored in plain text, the same as setting it up by hand.
-- **Use the app's secure storage**: VS Code asks for each secret once and keeps it in its own secret storage. Other apps fall back to config files.
-
-The default comes from **Settings → Secrets**. See [Secrets](./secrets).
+If the server has secret settings, Kumi writes them into each app's config file in plain text, the same as setting it up by hand. See [Secrets](./secrets).
 
 ## 4. Review
 
@@ -97,7 +92,7 @@ Each change may carry notes:
 
 - **replaces existing**: a server with this name is already in that config.
 - A reminder to restart the app (Claude Desktop reloads its config only on restart).
-- A warning when a command isn't installed, a server is bridged through `mcp-remote`, or an app has no secure storage for secrets.
+- A warning when a command isn't installed, a server is bridged through `mcp-remote`, or a secret goes into a file inside the project.
 
 If a server with the same name is already in a config and Kumi didn't put it there, that app is blocked. Go back and pick another name, or tick **Replace existing servers with the same name that Kumi didn't install**.
 

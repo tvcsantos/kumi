@@ -10,10 +10,10 @@ The examples install [Context7](https://context7.com) two ways: as a local npm p
 |---|---|---|---|
 | [Claude Desktop](#claude-desktop) | global | JSON | `mcpServers` |
 | [Claude Code](#claude-code) | global, project, local | JSON | `mcpServers` |
-| [VS Code (Copilot)](#vs-code-copilot) | global, workspace | JSONC | `servers` (+ `inputs`) |
+| [VS Code (Copilot)](#vs-code-copilot) | global, project | JSON | `mcpServers` |
 | [Visual Studio (Copilot)](#visual-studio-copilot) | global, project, local | JSONC | `servers` |
 | [Grok Build (Cursor)](#cursor) | global, project | JSON | `mcpServers` |
-| [OpenAI Codex](#openai-codex) | global | TOML | `[mcp_servers.<name>]` |
+| [OpenAI Codex](#openai-codex) | global, project | TOML | `[mcp_servers.<name>]` |
 | [GitHub Copilot CLI](#github-copilot-cli) | global, project | JSON | `mcpServers` |
 | [OpenCode](#opencode) | global, project | JSONC | `mcp.servers` |
 | [Pi](#pi) | global, project | JSON | `mcpServers` |
@@ -164,7 +164,7 @@ Every app here except Junie, Cline, Hermes Agent, goose, Kiro, Devin, Factory Dr
 | | |
 |---|---|
 | **Global** | `~/.claude.json`, top-level `mcpServers` (or `$CLAUDE_CONFIG_DIR/.claude.json`) |
-| **Project** | `<project>/.mcp.json`, `mcpServers`. Shared through git, and with [Copilot CLI](#github-copilot-cli). |
+| **Project** | `<project>/.mcp.json`, `mcpServers`. Shared through git, and with [Copilot CLI](#github-copilot-cli) and [VS Code](#vs-code-copilot). |
 | **Local** | `~/.claude.json`, under `projects["<project path>"].mcpServers`. This project, only for you. |
 | **Detected by** | `claude` on `PATH`, `~/.claude.json` or `~/.claude` |
 
@@ -205,61 +205,13 @@ SSE servers are written with `"type": "sse"`.
 
 | | |
 |---|---|
-| **Global** | macOS: `~/Library/Application Support/Code/User/mcp.json`<br>Windows: `%APPDATA%\Code\User\mcp.json`<br>Linux: `~/.config/Code/User/mcp.json` |
-| **Workspace** | `<project>/.vscode/mcp.json` |
-| **Detected by** | `code` on `PATH`, or the user folder |
-| **Secure secrets** | Yes, with `inputs`. See [Secrets](../guide/secrets#vs-code-secure-storage). |
+| **Global** | `~/.copilot/mcp-config.json` (or `$COPILOT_HOME/mcp-config.json`), shared with Copilot CLI |
+| **Project** | `<project>/.mcp.json`, shared with Claude Code and Copilot CLI |
+| **Detected by** | `code` or `code-insiders` on `PATH`, or the settings folder of VS Code or VS Code Insiders |
 
-This is the config GitHub Copilot's agent mode uses in VS Code.
+VS Code runs Copilot chats on the same engine as [Copilot CLI](#github-copilot-cli), so the two use the same files and entries. A server you install for one is also there for the other, and Kumi marks it **will see it too**. What that section says about `.github/mcp.json` goes for VS Code as well.
 
-::: code-group
-
-```jsonc [Local package]
-{
-  "servers": {
-    "context7": {
-      "type": "stdio",
-      "command": "npx",
-      "args": ["-y", "@upstash/context7-mcp@4.4.4"],
-      "env": { "CONTEXT7_API_KEY": "…" }
-    }
-  }
-}
-```
-
-```jsonc [Hosted]
-{
-  "servers": {
-    "context7": {
-      "type": "http",
-      "url": "https://mcp.context7.com/mcp",
-      "headers": { "Authorization": "Bearer …" }
-    }
-  }
-}
-```
-
-```jsonc [Hosted, secure secrets]
-{
-  "servers": {
-    "context7": {
-      "type": "http",
-      "url": "https://mcp.context7.com/mcp",
-      "headers": { "Authorization": "${input:kumi.context7.Authorization}" }
-    }
-  },
-  "inputs": [
-    {
-      "type": "promptString",
-      "id": "kumi.context7.Authorization",
-      "description": "Authorization (header) for MCP server \"context7\"",
-      "password": true
-    }
-  ]
-}
-```
-
-:::
+VS Code used to keep servers in its own `mcp.json`, in your profile or in `.vscode`. Those files belong to the Local harness, which Microsoft [removes in February 2027](https://code.visualstudio.com/docs/agent-customization/migrate-customizations). Kumi doesn't show the servers in them. To move them, run **Chat: Open Customizations** in VS Code and open **MCP Servers**. VS Code can't move servers that ask for a password; install those again with Kumi.
 
 ## Visual Studio (Copilot)
 
@@ -272,9 +224,9 @@ This is the config GitHub Copilot's agent mode uses in VS Code.
 
 For GitHub Copilot's agent mode in Visual Studio. Kumi only shows this app on Windows. You need Visual Studio 2022 version 17.14 or 2026, and skills need 2026 version 18.5. For the project and local scopes, pick the folder that has the solution in it: Visual Studio doesn't look anywhere else.
 
-[Claude Code](#claude-code) and [Copilot CLI](#github-copilot-cli) use a project's `.mcp.json` too, but they read `mcpServers` in it and Visual Studio reads `servers`. Kumi keeps the two apart: a server you install for Claude Code isn't there in Visual Studio unless you pick both, and removing it from one leaves the other's. Kumi also adds an empty `mcpServers`, globally as well, because Claude Code and Copilot CLI report the file as broken without it.
+[Claude Code](#claude-code), [Copilot CLI](#github-copilot-cli) and [VS Code](#vs-code-copilot) use a project's `.mcp.json` too, but they read `mcpServers` in it and Visual Studio reads `servers`. Kumi keeps the two apart: a server you install for Claude Code isn't there in Visual Studio unless you pick both, and removing it from one leaves the other's. Kumi also adds an empty `mcpServers`, globally as well, because Claude Code and Copilot CLI report the file as broken without it.
 
-Visual Studio also reads a project's `.vscode/mcp.json` and `.cursor/mcp.json`, so Kumi marks it **will see it too** when you install there for VS Code or Grok Build (Cursor). Its documentation doesn't say if it can ask for a secret that VS Code keeps in [secure storage](../guide/secrets#vs-code-secure-storage).
+Visual Studio also reads a project's `.cursor/mcp.json`, so Kumi marks it **will see it too** when you install there for Grok Build (Cursor).
 
 Visual Studio keeps the tools of a new server off until you turn them on in Copilot Chat.
 
@@ -331,6 +283,8 @@ Grok Build tells Streamable HTTP and SSE apart from the server itself, so Kumi w
 
 The `grok` CLI also has its own `~/.grok/config.toml`, which Kumi leaves alone. A server there with the same name replaces the one Kumi installed, and `mcps = false` under `[compat.cursor]` stops the CLI from reading Cursor's files.
 
+The `grok` CLI, but not the app, also reads Claude Code's `~/.claude.json` and a project's `.mcp.json`. Kumi marks it **will see it too (CLI)** when you install there, even if you turned this off with `mcps = false` under `[compat.claude]` or answered the CLI's prompt to import Claude Code's setup.
+
 ::: code-group
 
 ```json [Local package]
@@ -363,6 +317,7 @@ The `grok` CLI also has its own `~/.grok/config.toml`, which Kumi leaves alone. 
 | | |
 |---|---|
 | **Global** | `~/.codex/config.toml` (or `$CODEX_HOME/config.toml`) |
+| **Project** | `<project>/.codex/config.toml`. Codex reads it only after you trust the project. |
 | **Detected by** | `codex` on `PATH`, or the Codex home folder |
 
 Kumi owns the whole `[mcp_servers.<name>]` table, including sub-tables, and leaves the rest of the file byte for byte. Codex connects to Streamable HTTP servers directly; SSE servers go through `mcp-remote`.
@@ -388,15 +343,15 @@ http_headers = { Authorization = "Bearer …" }
 
 | | |
 |---|---|
-| **Global** | `~/.copilot/mcp-config.json` |
-| **Project** | `<project>/.mcp.json`, shared with Claude Code |
-| **Detected by** | `copilot` on `PATH`, or `~/.copilot` |
+| **Global** | `~/.copilot/mcp-config.json` (or `$COPILOT_HOME/mcp-config.json`), shared with VS Code |
+| **Project** | `<project>/.mcp.json`, shared with Claude Code and VS Code |
+| **Detected by** | `copilot` on `PATH`, or the Copilot folder |
 
-This is the standalone Copilot CLI, separate from VS Code. In the global config, Kumi enables all of the server's tools with `"tools": ["*"]`.
+This is the standalone Copilot CLI. [VS Code](#vs-code-copilot) uses the same files. In the global config, Kumi enables all of the server's tools with `"tools": ["*"]`.
 
-Copilot CLI and [Claude Code](#claude-code) read the same `.mcp.json` in a project. Kumi writes one entry there, in Claude Code's format, and both apps use it, whichever one you picked. Editing or removing it changes it for both. Copilot CLI loads a project's servers once you trust the folder.
+Copilot CLI, VS Code and [Claude Code](#claude-code) read the same `.mcp.json` in a project. Kumi writes one entry there, in Claude Code's format, and all three use it, whichever one you picked. Editing or removing it changes it for all of them. Copilot CLI loads a project's servers once you trust the folder.
 
-If the project has a `.github/mcp.json` and no `.mcp.json`, Kumi uses that one for Copilot CLI. Copilot CLI ignores `.github/mcp.json` when there's a `.mcp.json` next to it, so if you then install a server there for Claude Code, move the others over too. Kumi warns you about this before it creates the `.mcp.json`.
+If the project has a `.github/mcp.json` and no `.mcp.json`, Kumi uses that one for Copilot CLI and VS Code. They ignore `.github/mcp.json` when there's a `.mcp.json` next to it, so if you then install a server there for Claude Code, move the others over too. Kumi warns you about this before it creates the `.mcp.json`.
 
 Copilot CLI also accepts project files that list servers without `mcpServers`. Kumi doesn't show those servers, and won't add to such a file, because Copilot CLI would stop reading them.
 
@@ -406,7 +361,7 @@ Copilot CLI also accepts project files that list servers without `mcpServers`. K
 {
   "mcpServers": {
     "context7": {
-      "type": "local",
+      "type": "stdio",
       "command": "npx",
       "args": ["-y", "@upstash/context7-mcp@4.4.4"],
       "env": { "CONTEXT7_API_KEY": "…" },
@@ -435,9 +390,11 @@ Copilot CLI also accepts project files that list servers without `mcpServers`. K
 
 | | |
 |---|---|
-| **Global** | `~/.config/opencode/opencode.json` on every platform (follows `$XDG_CONFIG_HOME`) |
-| **Project** | `<project>/opencode.json` |
+| **Global** | `~/.config/opencode/opencode.json` or `opencode.jsonc` on every platform (follows `$XDG_CONFIG_HOME`) |
+| **Project** | `<project>/opencode.json` or `opencode.jsonc`, or the same names in `<project>/.opencode` |
 | **Detected by** | `opencode` on `PATH`, or the config folder |
+
+OpenCode merges all of these files. Kumi uses the first one that exists, in the order above, and creates `opencode.json` if there is none, the same as `opencode mcp add`. It only shows the servers in that one file. If you have both, a server in `opencode.jsonc` replaces one with the same name in `opencode.json`.
 
 OpenCode takes the command and its arguments as one array, and environment variables under `environment`. Remote servers use Streamable HTTP only, so SSE servers go through `mcp-remote`.
 
@@ -977,7 +934,7 @@ OpenClaw replaces `${NAME}` with the variable from its environment, and `opencla
 
 Qwen Code asks you to approve a project server the first time it sees it, and again when it changes. If you turned on trusted folders, it connects no servers in a folder you don't trust, global ones included.
 
-Qwen Code also reads a project's `.mcp.json`, so a server you installed there for Claude Code or Copilot CLI also works in Qwen Code, once you approve it. Kumi marks Qwen Code **will see it too**.
+Qwen Code also reads a project's `.mcp.json`, so a server you installed there for Claude Code, Copilot CLI or VS Code also works in Qwen Code, once you approve it. Kumi marks Qwen Code **will see it too**.
 
 Kumi writes `httpUrl` for Streamable HTTP servers and `url` for SSE ones, because that is how Qwen Code tells them apart. It ignores `type`. Qwen-only fields such as `trust`, `timeout`, `includeTools` or `oauth` aren't managed by Kumi, and reinstalling a server from Kumi replaces its whole entry. If a server doesn't show up, check the `mcp.allowed` and `mcp.excluded` lists in your settings.
 
@@ -1025,7 +982,7 @@ Kilo can have several config files and merges them. Like Kilo, Kumi uses the fir
 - **Global**, in `~/.config/kilo`: `kilo.jsonc`, `kilo.json`, `opencode.jsonc`, `opencode.json`, `config.json`.
 - **Project**: `kilo.jsonc` or `kilo.json`, first in `.kilo`, then in `.kilocode`, then in the project folder itself.
 
-Kumi only shows the servers in that one file. Kilo also reads a project's `opencode.json`, so a server you installed there for OpenCode also works in Kilo Code. Kumi marks Kilo Code **will see it too**.
+Kumi only shows the servers in that one file. Kilo also reads a project's `opencode.json` and `opencode.jsonc`, so a server you installed there for OpenCode also works in Kilo Code. Kumi marks Kilo Code **will see it too**.
 
 Entries look like OpenCode's, but sit directly under `mcp`. Kilo also accepts servers under `mcp.servers`; Kumi doesn't show those. For a remote server, Kilo tries Streamable HTTP first and then SSE, so Kumi writes both the same way. Fields such as `enabled`, `timeout` or `oauth` aren't managed by Kumi, and reinstalling a server from Kumi replaces its whole entry.
 

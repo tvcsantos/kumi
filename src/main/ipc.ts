@@ -57,7 +57,6 @@ const installTargets = z.array(z.object({ clientId, scope }));
 const installRequest = z.object({
   spec: serverSpec,
   targets: installTargets.min(1),
-  secretsMode: z.enum(['inline', 'client-native']),
   source: z.object({ registryId, registryName: z.string(), version: z.string(), variant: variantRef, privateNetwork: privateFlag.optional() }).optional(),
   values: stringMap.optional(),
   secretValueKeys: z.array(z.string()).optional(),
@@ -65,7 +64,6 @@ const installRequest = z.object({
 });
 const uninstallTarget = z.object({ clientId, scope, name: z.string().min(1) });
 const settingsPatch = z.object({
-  defaultSecretsMode: z.enum(['inline', 'client-native']).optional(),
   theme: z.enum(['system', 'light', 'dark']).optional(),
   setupDone: z.boolean().optional(),
   autoCheckUpdates: z.boolean().optional(),
@@ -171,7 +169,7 @@ function createHandlers(s: Services): Handlers {
             transports: a.transports,
             bridgedTransports: a.bridgeable,
             needsRestart: a.needsRestart,
-            supportsSecureSecrets: a.supportsSecureSecrets,
+            alsoReadsOnly: a.alsoReadsOnly,
             detected: await a.detect(s.env),
             userConfigPath: a.scopes.includes('user') ? a.configPath(s.env, { kind: 'user' }) : '',
             userSkillsFolder: userSkillsFolder(s.env, a.id),

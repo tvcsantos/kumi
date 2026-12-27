@@ -5,7 +5,6 @@ import { hostOf, matchHost, normalizePattern, patternError } from '@shared/priva
 import type { RegistryInfo } from '@shared/registry';
 import { backupHasEdits, fewApps, revealHidden, type SkillBackupInfo, type SkillSource } from '@shared/skill';
 import type { Settings as SettingsData, ThemeSetting, UpdateChannel } from '@shared/api';
-import type { SecretsMode } from '@shared/types';
 import { ClientMark, scopeLabel } from '../components/bits';
 import { RegistryDialog } from '../components/RegistryDialog';
 import { AddSkillSource } from '../components/AddSkillSource';
@@ -384,6 +383,7 @@ export function Settings() {
 
       <Section title="Appearance" description="System follows your computer's light or dark mode.">
         <Segmented label="Theme" options={THEMES} value={settings.data?.theme ?? 'system'} onChange={(theme) => save.mutate({ theme })} />
+        {save.error && <p className="mt-2 text-xs text-danger">{errorMessage(save.error)}</p>}
       </Section>
 
       <Registries />
@@ -391,18 +391,6 @@ export function Settings() {
       <SkillSources />
 
       <PrivateNetworks settings={settings.data} save={(patch) => save.mutate(patch)} />
-
-      <Section title="Secrets" description="Default for new installs. You can change it per install.">
-        <Select
-          value={settings.data?.defaultSecretsMode ?? 'inline'}
-          onChange={(e) => save.mutate({ defaultSecretsMode: e.target.value as SecretsMode })}
-          className="max-w-md"
-        >
-          <option value="inline">Write secrets into config files (works everywhere)</option>
-          <option value="client-native">Use the app's secure storage where available (VS Code)</option>
-        </Select>
-        {save.error && <p className="mt-2 text-xs text-danger">{errorMessage(save.error)}</p>}
-      </Section>
 
       <Section title="Updates" description="Kumi asks GitHub for new releases when it starts and every few hours.">
         <label className="flex items-center gap-2 text-sm">

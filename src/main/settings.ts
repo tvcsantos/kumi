@@ -3,7 +3,6 @@ import type { Settings } from '@shared/api';
 import { atomicWrite, readTextOrNull } from './config-io/fs';
 
 const DEFAULTS: Settings = {
-  defaultSecretsMode: 'inline',
   theme: 'system',
   setupDone: false,
   autoCheckUpdates: true,

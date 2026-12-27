@@ -1,7 +1,7 @@
 # Settings
 
-![Settings: registries, secrets and detected apps](../screenshots/settings.png){.shot .light-only}
-![Settings: registries, secrets and detected apps](../screenshots/settings-dark.png){.shot .dark-only}
+![Settings: theme, registries and skill sources](../screenshots/settings.png){.shot .light-only}
+![Settings: theme, registries and skill sources](../screenshots/settings-dark.png){.shot .dark-only}
 
 ## Appearance
 
@@ -24,13 +24,6 @@ Hosts that are only reachable on a VPN or office network. A server whose host ma
 - **Check a URL**: type a URL or host to see which pattern matches it.
 
 An IP range matches when the URL has an IP in it. For a name, Kumi only looks up its address after a test times out, to see whether it points into one of the ranges.
-
-## Secrets
-
-The default secrets mode for new installs. You can still change it per install. See [Secrets](./secrets).
-
-- **Write secrets into config files** (works everywhere)
-- **Use the app's secure storage where available** (VS Code)
 
 ## Updates
 

@@ -25,7 +25,7 @@ A [skill](./skills) is instructions, and sometimes scripts, that your agents fol
 - Secrets are masked in previews and diffs.
 - Values Kumi keeps for later edits, and registry header secrets, are encrypted with the OS keychain. If the keychain isn't available, Kumi doesn't store them.
 - Registry secret headers are only sent over `https`.
-- VS Code users can keep secrets out of config files entirely. See [Secrets](./secrets).
+- Apps get their secrets in plain text, in their config file. Kumi warns you when that file is inside a project. See [Secrets](./secrets).
 
 ## The app
 

@@ -16,7 +16,7 @@ function userFiles(env: HostEnv): string[] {
   return [...KILO_FILES, 'opencode.jsonc', 'opencode.json', 'config.json'].map((name) => join(kiloDir(env), name));
 }
 
-/** Kilo also reads and edits a project's `opencode.json`. Kumi leaves that one to OpenCode. */
+/** Kilo also reads and edits a project's `opencode.json` and `opencode.jsonc`. Kumi leaves those to OpenCode. */
 function projectFiles(dir: string): string[] {
   return [join(dir, '.kilo'), join(dir, '.kilocode'), dir].flatMap((d) => KILO_FILES.map((name) => join(d, name)));
 }
@@ -45,7 +45,7 @@ const base = createJsonAdapter({
 
 export const kilo: ClientAdapter = {
   ...base,
-  alsoReads: (_env, dir) => (dir ? [join(dir, 'opencode.json')] : []),
+  alsoReads: (_env, dir) => (dir ? ['opencode.json', 'opencode.jsonc'].map((name) => join(dir, name)) : []),
   readServers(text, scope) {
     return Object.fromEntries(Object.entries(base.readServers(text, scope)).filter(([, spec]) => spec.command || spec.url));
   },
