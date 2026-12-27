@@ -14,7 +14,7 @@ Some apps let you move their config with an environment variable. Kumi follows t
 |---|---|---|
 | `CLAUDE_CONFIG_DIR` | Claude Code | Global config is `$CLAUDE_CONFIG_DIR/.claude.json` instead of `~/.claude.json`. |
 | `CODEX_HOME` | OpenAI Codex | Config is `$CODEX_HOME/config.toml` instead of `~/.codex/config.toml`. |
-| `XDG_CONFIG_HOME` | OpenCode, goose; on Linux also Claude Desktop and VS Code | Replaces `~/.config`. |
+| `XDG_CONFIG_HOME` | OpenCode, goose, Devin; on Linux also Claude Desktop and VS Code | Replaces `~/.config`. |
 | `CLINE_MCP_SETTINGS_PATH` | Cline | The MCP settings file itself, instead of `~/.cline/data/settings/cline_mcp_settings.json`. |
 | `CLINE_DATA_DIR` | Cline | Replaces `~/.cline/data`. |
 | `CLINE_DIR` | Cline | Replaces `~/.cline`. |
@@ -22,7 +22,7 @@ Some apps let you move their config with an environment variable. Kumi follows t
 | `GOOSE_PATH_ROOT` | goose | Config is `$GOOSE_PATH_ROOT/config/config.yaml` instead of `~/.config/goose/config.yaml`. Must be an absolute path. |
 | `KIRO_HOME` | Kiro | Global config is `$KIRO_HOME/settings/mcp.json` instead of `~/.kiro/settings/mcp.json`. Must be an absolute path, and not your home folder or one above it. |
 | `PI_CODING_AGENT_DIR` | Pi | Global config is `$PI_CODING_AGENT_DIR/mcp.json` instead of `~/.pi/agent/mcp.json`. |
-| `APPDATA`, `LOCALAPPDATA` | Windows | Where Claude Desktop, VS Code, Hermes Agent and goose keep their config, and where Claude Desktop, goose and Kiro are detected. |
+| `APPDATA`, `LOCALAPPDATA` | Windows | Where Claude Desktop, VS Code, Hermes Agent, goose and Devin keep their config, and where Claude Desktop, goose, Kiro and Devin are detected. |
 
 `CLAUDE_CONFIG_DIR`, `XDG_CONFIG_HOME`, `CLINE_DIR`, `HERMES_HOME`, `GOOSE_PATH_ROOT`, `KIRO_HOME` and `PI_CODING_AGENT_DIR` also move the app's own [skills folder](./apps#skills-folders).
 

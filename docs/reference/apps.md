@@ -1,6 +1,6 @@
 # Supported apps
 
-Kumi writes MCP servers into sixteen apps. This page lists, for each one, where its config lives, its format, and an example of what Kumi writes.
+Kumi writes MCP servers into seventeen apps. This page lists, for each one, where its config lives, its format, and an example of what Kumi writes.
 
 The examples install [Context7](https://context7.com) two ways: as a local npm package with an API key, and as a hosted server with an `Authorization` header.
 
@@ -24,6 +24,7 @@ The examples install [Context7](https://context7.com) two ways: as a local npm p
 | [Antigravity](#antigravity) | global, project | JSON | `mcpServers` |
 | [goose](#goose) | global | YAML | `extensions` |
 | [Kiro](#kiro) | global, project | JSON | `mcpServers` |
+| [Devin](#devin) | global, project, local | JSONC | `mcpServers` |
 
 ## Transports
 
@@ -45,12 +46,13 @@ The examples install [Context7](https://context7.com) two ways: as a local npm p
 | Antigravity | ✅ | ✅ | via `mcp-remote` |
 | goose | ✅ | ✅ | via `mcp-remote` |
 | Kiro | ✅ | ✅ | ✅ |
+| Devin | ✅ | ✅ | ✅ |
 
 **via `mcp-remote`** means the app can't connect to that kind of server from its config file, so Kumi runs [`mcp-remote`](https://www.npmjs.com/package/mcp-remote), a stdio bridge, in its place. Headers are passed through environment variables named `MCP_HEADER_<NAME>`, which `mcp-remote` expands itself, so values with spaces need no quoting. The bridge needs Node.js.
 
 ## Skills folders
 
-Kumi installs [skills](../guide/skills) into fourteen of these apps: all but Claude Desktop and Air in JetBrains IDEs. *All compatible apps* uses the shared folder, plus an extra link or copy for the apps that need one. *Only these apps* uses each app's own folder.
+Kumi installs [skills](../guide/skills) into fifteen of these apps: all but Claude Desktop and Air in JetBrains IDEs. *All compatible apps* uses the shared folder, plus an extra link or copy for the apps that need one. *Only these apps* uses each app's own folder.
 
 ### Global
 
@@ -70,6 +72,7 @@ Kumi installs [skills](../guide/skills) into fourteen of these apps: all but Cla
 | Antigravity | ✅ | `~/.gemini/config/skills` | |
 | goose | ✅ | `~/.config/goose/skills` | `~/.claude/skills`, `~/.config/agents/skills` |
 | Kiro | CLI only | `~/.kiro/skills` | |
+| Devin | ✅ | `~/.config/devin/skills` | `~/.claude/skills`, `~/.copilot/skills`, `~/.kiro/skills` |
 
 The shared folder is `~/.agents/skills`. *All compatible apps* also gives Claude Code a link to it, and Hermes Agent and Kiro a copy, if Kumi detects them. Kiro gets a copy because Kiro IDE [doesn't follow links](https://github.com/kirodotdev/Kiro/issues/6401) in its skills folder. On Windows, the link is a directory junction, which doesn't need administrator rights; if Kumi can't make a link, it makes a copy. Some own folders follow an [environment variable](./environment#app-config-locations).
 
@@ -88,11 +91,12 @@ The shared folder is `~/.agents/skills`. *All compatible apps* also gives Claude
 | Hermes Agent | Once trusted | `.hermes/skills` | |
 | goose | ✅ | `.goose/skills` | `.claude/skills` |
 | Kiro | CLI only | `.kiro/skills` | |
+| Devin | ✅ | `.devin/skills` | `.claude/skills`, `.github/skills`, `.kiro/skills` |
 
 The shared folder is `.agents/skills`. *Once trusted*: the app reads the project's skills, its own folder included, after you trust the project. In a project, *All compatible apps* gives Claude Code a copy instead of a link, because links in Git don't work on every computer. Kiro gets a copy there too.
 
 ::: info How sure is this?
-Every app here except Junie, Cline, Hermes Agent, goose and Kiro was checked with a real global skill on macOS. Those five, the project folders and some of the *Also reads* entries come from each app's documentation or source code. If one is wrong, please [open an issue](https://github.com/tvcsantos/kumi/issues).
+Every app here except Junie, Cline, Hermes Agent, goose, Kiro and Devin was checked with a real global skill on macOS. Those six, the project folders and some of the *Also reads* entries come from each app's documentation or source code. If one is wrong, please [open an issue](https://github.com/tvcsantos/kumi/issues).
 :::
 
 ## Claude Desktop
@@ -729,6 +733,53 @@ A custom agent in Kiro only sees the skills listed in its `resources`.
   "mcpServers": {
     "context7": {
       "url": "https://mcp.context7.com/mcp",
+      "headers": { "Authorization": "Bearer …" }
+    }
+  }
+}
+```
+
+:::
+
+## Devin
+
+| | |
+|---|---|
+| **Global** | `~/.config/devin/mcp_config.json` (`%APPDATA%\devin\mcp_config.json` on Windows) |
+| **Project** | `<project>/.devin/mcp_config.json` |
+| **Local** | `<project>/.devin/mcp_config.local.json` |
+| **Detected by** | `devin` or `devin-desktop` on `PATH`, or the config folder, or `Devin.app` (macOS), or `%LOCALAPPDATA%\Programs\Devin` (Windows) |
+
+[Devin Desktop](https://devin.ai), formerly Windsurf, and the `devin` CLI share these files, so one install covers both. When a server is in more than one, local wins over project, and project over global. Start a new session to use a server you just installed.
+
+**Local** is for servers only you use in a project. The file is inside the project, and Kumi doesn't add it to `.gitignore`, so check that Git ignores it before you put secrets there. Kumi reminds you when you review the install.
+
+Devin needs version 3000.3 or later to read these files. Older versions kept servers in `config.json`; Devin moves them when it updates. Windsurf's own files in `~/.codeium`, which the Windsurf plugin for JetBrains IDEs uses, aren't managed by Kumi.
+
+Devin also imports servers from Claude Code, Grok Build (Cursor), OpenCode and Zed, so a server you installed there may already work in Devin. To stop that, turn the app off under `read_config_from` in Devin's `config.json`. The same setting covers the skills it reads from other apps' folders.
+
+Kumi writes `"transport": "http"` or `"sse"` for hosted servers and nothing for local ones. Devin-only fields such as `disabled`, `disabledTools` or `oauthClientId` aren't managed by Kumi, and reinstalling a server from Kumi replaces its whole entry and turns it on.
+
+::: code-group
+
+```json [Local package]
+{
+  "mcpServers": {
+    "context7": {
+      "command": "npx",
+      "args": ["-y", "@upstash/context7-mcp@4.4.4"],
+      "env": { "CONTEXT7_API_KEY": "…" }
+    }
+  }
+}
+```
+
+```json [Hosted]
+{
+  "mcpServers": {
+    "context7": {
+      "url": "https://mcp.context7.com/mcp",
+      "transport": "http",
       "headers": { "Authorization": "Bearer …" }
     }
   }

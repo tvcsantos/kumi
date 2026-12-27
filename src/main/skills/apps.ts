@@ -8,6 +8,7 @@ import type { ClientId } from '@shared/types';
 import { getAdapter } from '../clients';
 import { geminiDir } from '../clients/antigravity';
 import { clineDir } from '../clients/cline';
+import { devinDir } from '../clients/devin';
 import { gooseConfigDir } from '../clients/goose';
 import { hermesHome } from '../clients/hermes';
 import { junieDir } from '../clients/junie';
@@ -118,6 +119,12 @@ const SKILL_APPS: Partial<Record<ClientId, SkillApp>> = {
     // Only the CLI reads the shared folder. A copy: Kiro doesn't follow links in its skills folder (kirodotdev/Kiro#6401).
     user: app((env) => join(kiroDir(env), 'skills'), [{ folder: sharedUser, only: 'CLI' }], { withShared: 'copy' }),
     project: app(inProject('.kiro'), [{ folder: sharedProject, only: 'CLI' }], { withShared: 'copy' }),
+  },
+  devin: {
+    // It imports other apps' skills too, unless `read_config_from` turns that off. Only the folders Kumi writes to are
+    // here; it also reads Codex's old `.codex/skills` and Windsurf's. Its docs name `~/.kiro` and don't mention `KIRO_HOME`.
+    user: app((env) => join(devinDir(env), 'skills'), [sharedUser, claudeDefault, copilotUser, (env) => join(env.home, '.kiro', 'skills')]),
+    project: app(inProject('.devin'), [sharedProject, claudeProject, githubProject, inProject('.kiro')]),
   },
 };
 

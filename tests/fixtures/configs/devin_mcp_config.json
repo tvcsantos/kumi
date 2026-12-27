@@ -1,0 +1,23 @@
+{
+  // Devin allows comments here.
+  "mcpServers": {
+    "github": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-github"],
+      "env": { "GITHUB_TOKEN": "${env:GITHUB_TOKEN}" },
+      "disabled": true,
+      "disabledTools": ["delete_repo"]
+    },
+    "legacy": {
+      "url": "https://legacy.example.com/sse",
+      "transport": "sse",
+      "headers": { "X-Team": "core" }
+    },
+    "internal": {
+      "url": "https://mcp.example.com/mcp",
+      "transport": "http",
+      "oauthClientId": "Iv1.abc123def456",
+      "oauthResource": ""
+    }
+  }
+}

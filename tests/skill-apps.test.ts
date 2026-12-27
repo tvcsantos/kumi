@@ -45,6 +45,7 @@ const OWN: Partial<Record<ClientId, { user?: string[]; project?: string[] }>> = 
   antigravity: { user: ['.gemini', 'config'] },
   goose: { user: ['.config', 'goose'], project: ['.goose'] },
   kiro: { user: ['.kiro'], project: ['.kiro'] },
+  devin: { user: ['.config', 'devin'], project: ['.devin'] },
 };
 
 describe('supported apps', () => {
@@ -89,12 +90,12 @@ describe('only these apps', () => {
   });
 
   it('says who else sees a skill meant for Claude Code', () => {
-    expect(reachOf(env, [claude], user)).toEqual([{ clientId: 'claude-code' }, { clientId: 'vscode', only: 'Local mode' }, { clientId: 'cursor' }, { clientId: 'opencode' }, { clientId: 'goose' }]);
-    expect(reachIds([join(projectDir, '.claude', 'skills')], project)).toEqual(['claude-code', 'vscode', 'cursor', 'copilot-cli', 'opencode', 'cline', 'goose']);
+    expect(reachOf(env, [claude], user)).toEqual([{ clientId: 'claude-code' }, { clientId: 'vscode', only: 'Local mode' }, { clientId: 'cursor' }, { clientId: 'opencode' }, { clientId: 'goose' }, { clientId: 'devin' }]);
+    expect(reachIds([join(projectDir, '.claude', 'skills')], project)).toEqual(['claude-code', 'vscode', 'cursor', 'copilot-cli', 'opencode', 'cline', 'goose', 'devin']);
   });
 
-  it('says VS Code and Copilot CLI come together', () => {
-    expect(reachIds([join(home, '.copilot', 'skills')], user)).toEqual(['vscode', 'copilot-cli']);
+  it('says VS Code and Copilot CLI come together, and Devin reads their folder too', () => {
+    expect(reachIds([join(home, '.copilot', 'skills')], user)).toEqual(['vscode', 'copilot-cli', 'devin']);
   });
 });
 
@@ -152,6 +153,7 @@ describe('folders', () => {
     expect(folderOf('kiro')).toBe(join(at('kiro'), 'skills'));
     expect(folderOf('opencode')).toBe(join(at('xdg'), 'opencode', 'skills'));
     expect(folderOf('goose')).toBe(join(at('xdg'), 'goose', 'skills'));
+    expect(folderOf('devin')).toBe(join(at('xdg'), 'devin', 'skills'));
     // Other apps look for Claude Code's skills in the usual place, so they don't see the moved ones.
     expect(reachOf(moved, [join(at('claude'), 'skills')], user)).toEqual([{ clientId: 'claude-code' }]);
   });
@@ -159,6 +161,11 @@ describe('folders', () => {
   it("uses Hermes' folder on Windows", () => {
     const win = makeEnv({ platform: 'win32' });
     expect(placementsFor(win, only('hermes'), user, [])[0].folder).toBe(join(win.localAppData, 'hermes', 'skills'));
+  });
+
+  it("uses Devin's folder on Windows", () => {
+    const win = makeEnv({ platform: 'win32' });
+    expect(placementsFor(win, only('devin'), user, [])[0].folder).toBe(join(win.appData, 'devin', 'skills'));
   });
 
   it('lists each folder once, the shared one first', () => {

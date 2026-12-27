@@ -601,3 +601,70 @@ describe('kiro', () => {
     expect(await adapter.detect(env({}, 'win32', [], [join('/h', 'me', 'Local', 'Programs', 'Kiro')]))).toBe(true);
   });
 });
+
+describe('devin', () => {
+  const adapter = getAdapter('devin');
+  type Config = { mcpServers: Record<string, unknown> };
+  const local = { kind: 'local', projectDir: '/repo' } as const;
+  const env = (platform: NodeJS.Platform = 'darwin', bins: string[] = [], paths: string[] = []) =>
+    ({
+      home: '/h',
+      platform,
+      appData: join('/h', 'Roaming'),
+      localAppData: join('/h', 'Local'),
+      xdgConfig: join('/h', '.config'),
+      vars: {},
+      which: async (b: string) => (bins.includes(b) ? `/bin/${b}` : null),
+      exists: async (p: string) => paths.includes(p),
+    }) as never;
+
+  it('writes the transport of remote servers, and none for local ones', () => {
+    const command = parseJson(adapter.upsert('', stdio, user, mac).text) as Config;
+    expect(command.mcpServers.context7).toEqual({ command: 'npx', args: stdio.args, env: stdio.env });
+    const http = parseJson(adapter.upsert('', remote, user, mac).text) as Config;
+    expect(http.mcpServers.remote).toEqual({ url: remote.url, transport: 'http', headers: remote.headers });
+    const sse = adapter.upsert('', { ...remote, transport: 'sse' }, user, mac);
+    expect(sse.warnings).toEqual([]);
+    expect((parseJson(sse.text) as Config).mcpServers.remote).toEqual({ url: remote.url, transport: 'sse', headers: remote.headers });
+  });
+
+  it('reads the transport back', () => {
+    const servers = adapter.readServers(fixture('devin_mcp_config.json'), user);
+    expect(servers.github).toMatchObject({ transport: 'stdio', command: 'npx' });
+    expect(servers.legacy).toEqual({ name: 'legacy', transport: 'sse', url: 'https://legacy.example.com/sse', headers: { 'X-Team': 'core' } });
+    expect(servers.internal).toEqual({ name: 'internal', transport: 'streamable-http', url: 'https://mcp.example.com/mcp' });
+  });
+
+  it('keeps comments, other servers and their Devin-only fields on install and remove', () => {
+    const before = fixture('devin_mcp_config.json');
+    const { text } = adapter.upsert(before, stdio, user, mac);
+    expect(text).toContain('// Devin allows comments here.');
+    const { context7, ...others } = (parseJson(text) as Config).mcpServers;
+    expect(context7).toBeDefined();
+    expect({ mcpServers: others }).toEqual(parseJson(before));
+    expect(parseJson(adapter.remove(text, 'context7', user))).toEqual(parseJson(before));
+  });
+
+  it('uses the config folder of the system, or .devin in the project', () => {
+    expect(adapter.configPath(env(), user)).toBe(join('/h', '.config', 'devin', 'mcp_config.json'));
+    expect(adapter.configPath(env('win32'), user)).toBe(join('/h', 'Roaming', 'devin', 'mcp_config.json'));
+    expect(adapter.configPath(env(), { kind: 'project', projectDir: '/repo' })).toBe(join('/repo', '.devin', 'mcp_config.json'));
+    expect(adapter.configPath(env(), local)).toBe(join('/repo', '.devin', 'mcp_config.local.json'));
+  });
+
+  it('warns about secrets in the local file, which is inside the repo', () => {
+    expect(adapter.upsert('', stdio, local, mac).warnings).toEqual([expect.stringMatching(/\.gitignore/)]);
+    expect(adapter.upsert('', remote, local, mac).warnings).toEqual([expect.stringMatching(/\.gitignore/)]);
+    expect(adapter.upsert('', { ...stdio, env: undefined, secretEnv: undefined }, local, mac).warnings).toEqual([]);
+    expect(adapter.upsert('', stdio, user, mac).warnings).toEqual([]);
+  });
+
+  it('is detected by its commands, its folder or the app', async () => {
+    expect(await adapter.detect(env())).toBe(false);
+    expect(await adapter.detect(env('linux', ['devin']))).toBe(true);
+    expect(await adapter.detect(env('linux', ['devin-desktop']))).toBe(true);
+    expect(await adapter.detect(env('linux', [], [join('/h', '.config', 'devin')]))).toBe(true);
+    expect(await adapter.detect(env('darwin', [], ['/Applications/Devin.app']))).toBe(true);
+    expect(await adapter.detect(env('win32', [], [join('/h', 'Local', 'Programs', 'Devin')]))).toBe(true);
+  });
+});

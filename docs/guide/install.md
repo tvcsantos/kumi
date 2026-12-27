@@ -60,8 +60,10 @@ For each app, pick where the server goes:
 | Scope | Meaning | Apps |
 |---|---|---|
 | **Global** | Every project. Saved in your user config. | all |
-| **Project** | Saved in the repo (for example `.mcp.json`), so it's shared with your team. | Claude Code, VS Code, Grok Build (Cursor), OpenCode, Pi |
-| **Local** | This project, only for you. Saved in your user config under the project's path. | Claude Code |
+| **Project** | Saved in the repo (for example `.mcp.json`), so it's shared with your team. | Claude Code, VS Code, Grok Build (Cursor), OpenCode, Pi, Devin |
+| **Local** | This project, only for you. Claude Code keeps it in your user config, under the project's path. Devin keeps it in the project, in `.devin/mcp_config.local.json`. | Claude Code, Devin |
+
+Kumi doesn't add Devin's local file to `.gitignore`. If the server has secrets, check that Git ignores the file.
 
 [Bundles](../reference/registry-format#bundles-mcpb) can't use **Project**: their config points at a folder on your machine, which teammates don't have.
 
