@@ -1,16 +1,19 @@
-// Points the Homebrew cask (tvcsantos/homebrew-kumi, Casks/kumi.rb) at a release: its `version`
-// and the sha256 of the arm64 and x64 DMGs. publish.yml runs it once the release is published:
+// Points the Homebrew casks (tvcsantos/homebrew-kumi) at a release: their `version` and the
+// sha256 of the arm64 and x64 DMGs. publish.yml runs it once the release is published:
 //
-//   node scripts/homebrew-cask.mjs <path to kumi.rb> <version> <folder with the DMGs>
+//   node scripts/homebrew-cask.mjs <checkout of the tap> <version> <folder with the DMGs>
 //
-// Only those three values change; the rest of the cask is edited by hand in the tap. A release
-// older than the cask's version (a patch to an older line) leaves the cask alone.
+// A release candidate goes to Casks/kumi@rc.rb only. A stable release goes to Casks/kumi.rb and
+// to kumi@rc.rb, so people on release candidates move on to the final release.
+//
+// Only those three values change; the rest of a cask is edited by hand in the tap. A release
+// older than a cask's version (a patch to an older line) leaves that cask alone.
 
 import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { isNewer, parseVersion } from './release-levels.mjs';
+import { isNewer, isPrerelease, parseVersion } from './release-levels.mjs';
 
 const VERSION_LINE = /^( *version )"([^"]*)"$/m;
 const SHA256 = /^[0-9a-f]{64}$/;
@@ -18,6 +21,17 @@ const SHA256 = /^[0-9a-f]{64}$/;
 /** The DMG electron-builder names for `arch` (electron-builder.yml's artifactName). */
 export function dmgName(version, arch) {
   return `Kumi-${version}-${arch}.dmg`;
+}
+
+/** The casks a release goes to. Pre-releases other than `-rc` have none: `kumi@rc` doesn't follow them. */
+export function casksFor(version) {
+  if (!parseVersion(version)) {
+    throw new Error(`Not a version: ${version}`);
+  }
+  if (!isPrerelease(version)) {
+    return ['kumi', 'kumi@rc'];
+  }
+  return /-rc\b/.test(version) ? ['kumi@rc'] : [];
 }
 
 /**
@@ -62,22 +76,40 @@ async function sha256Of(path) {
   return createHash('sha256').update(await readFile(path)).digest('hex');
 }
 
-async function main([caskPath, version, dist]) {
-  if (!caskPath || !version || !dist) {
-    throw new Error('Usage: node scripts/homebrew-cask.mjs <kumi.rb> <version> <dist folder>');
+async function main([tap, version, dist]) {
+  if (!tap || !version || !dist) {
+    throw new Error('Usage: node scripts/homebrew-cask.mjs <tap folder> <version> <dist folder>');
+  }
+
+  const names = casksFor(version);
+  if (names.length === 0) {
+    console.log(`No cask follows releases like ${version}.`);
+    return;
   }
 
   const arm = await sha256Of(join(dist, dmgName(version, 'arm64')));
   const intel = await sha256Of(join(dist, dmgName(version, 'x64')));
-  const result = updateCask(await readFile(caskPath, 'utf8'), { version, arm, intel });
 
-  if (result.skipped) {
-    console.log(`The cask is at ${result.current}, newer than ${version}: left as it is.`);
-    return;
+  // All of them before writing any, so a cask that can't be updated leaves the tap untouched.
+  const results = [];
+  for (const name of names) {
+    const path = join(tap, 'Casks', `${name}.rb`);
+    try {
+      results.push({ name, path, ...updateCask(await readFile(path, 'utf8'), { version, arm, intel }) });
+    } catch (error) {
+      throw new Error(`${name}: ${error.message}`);
+    }
   }
 
-  await writeFile(caskPath, result.cask);
-  console.log(`Cask: ${result.current} → ${version}\n  arm:   ${arm}\n  intel: ${intel}`);
+  console.log(`${version}\n  arm:   ${arm}\n  intel: ${intel}`);
+  for (const { name, path, cask, current, skipped } of results) {
+    if (skipped) {
+      console.log(`${name} is at ${current}, newer than ${version}: left as it is.`);
+      continue;
+    }
+    await writeFile(path, cask);
+    console.log(`${name}: ${current} → ${version}`);
+  }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

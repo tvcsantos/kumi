@@ -16,9 +16,10 @@ name: Publish
 # Its notes then start with hidden lines listing the requirements still in force: the previous
 # release's lines plus this tag's, pruned. Kumi reads them. See scripts/release-levels.mjs.
 #
-# Once a stable release is published, the homebrew job points the cask in tvcsantos/homebrew-kumi
-# at it (scripts/homebrew-cask.mjs). It needs the HOMEBREW_TAP_TOKEN secret: a fine-grained token
-# with Contents: read and write on that repository only. Without it the job only warns.
+# Once the release is published, the homebrew job points the casks in tvcsantos/homebrew-kumi at it
+# (scripts/homebrew-cask.mjs): kumi@rc for a release candidate, kumi and kumi@rc for a stable
+# release. It needs the HOMEBREW_TAP_TOKEN secret: a fine-grained token with Contents: read and
+# write on that repository only. Without it the job only warns.
 
 on:
   push:
@@ -295,10 +296,8 @@ jobs:
             core.info(`Published ${release.html_url}`);
 
   homebrew:
-    name: Update Homebrew cask
+    name: Update Homebrew casks
     needs: release
-    # Pre-releases (vX.Y.Z-rc.N) stay off the cask.
-    if: ${{ !contains(github.ref_name, '-') }}
     runs-on: ubuntu-latest
     env:
       TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
@@ -308,7 +307,7 @@ jobs:
         id: token
         run: |
           if [ -z "$TAP_TOKEN" ]; then
-            echo "::warning::HOMEBREW_TAP_TOKEN is not set: the Homebrew cask was not updated."
+            echo "::warning::HOMEBREW_TAP_TOKEN is not set: the Homebrew casks were not updated."
             echo "set=false" >> "$GITHUB_OUTPUT"
           else
             echo "set=true" >> "$GITHUB_OUTPUT"
@@ -332,18 +331,18 @@ jobs:
           token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
           path: tap
 
-      - name: Update the cask
+      - name: Update the casks
         if: steps.token.outputs.set == 'true'
-        run: node scripts/homebrew-cask.mjs tap/Casks/kumi.rb "${GITHUB_REF_NAME#v}" dist
+        run: node scripts/homebrew-cask.mjs tap "${GITHUB_REF_NAME#v}" dist
 
-      - name: Push the cask
+      - name: Push the casks
         if: steps.token.outputs.set == 'true'
         working-directory: tap
         env:
           VERSION: ${{ github.ref_name }}
         run: |
           if git diff --quiet; then
-            echo "The cask is already up to date."
+            echo "The casks are already up to date."
             exit 0
           fi
           git config user.name "github-actions[bot]"

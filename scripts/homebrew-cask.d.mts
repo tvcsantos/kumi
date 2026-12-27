@@ -1,4 +1,5 @@
 export function dmgName(version: string, arch: 'arm64' | 'x64'): string;
+export function casksFor(version: string): string[];
 
 export interface CaskUpdate {
   cask: string;

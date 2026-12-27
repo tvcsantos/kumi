@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { dmgName, updateCask } from '../scripts/homebrew-cask.mjs';
+import { casksFor, dmgName, updateCask } from '../scripts/homebrew-cask.mjs';
 
 const OLD_ARM = 'a'.repeat(64);
 const OLD_INTEL = 'b'.repeat(64);
 const ARM = 'c'.repeat(64);
 const INTEL = 'd'.repeat(64);
 
-// The parts of tvcsantos/homebrew-kumi's Casks/kumi.rb the script touches, laid out as there.
+// The parts of the casks in tvcsantos/homebrew-kumi the script touches, laid out as there.
 const cask = (version = '0.10.0') => `cask "kumi" do
   arch arm: "arm64", intel: "x64"
 
@@ -51,6 +51,19 @@ describe('updateCask', () => {
     expect(result.skipped).toBe(false);
   });
 
+  it('moves a release candidate to the next one, then to the final release', () => {
+    const rc1 = updateCask(cask('0.14.0-rc.0'), { version: '0.14.0-rc.1', arm: ARM, intel: INTEL });
+    expect(rc1).toMatchObject({ current: '0.14.0-rc.0', skipped: false });
+    const final = updateCask(rc1.cask, { version: '0.14.0', arm: ARM, intel: INTEL });
+    expect(final).toMatchObject({ current: '0.14.0-rc.1', skipped: false });
+    expect(final.cask).toContain('version "0.14.0"');
+  });
+
+  it('keeps a release candidate when an older line gets a fix', () => {
+    const result = updateCask(cask('0.14.0-rc.1'), { version: '0.13.1', arm: ARM, intel: INTEL });
+    expect(result.skipped).toBe(true);
+  });
+
   it('refuses a cask whose layout changed', () => {
     const noIntel = cask().replace(`intel: "${OLD_INTEL}"`, 'intel: :no_check');
     expect(() => updateCask(noIntel, { version: '0.10.1', arm: ARM, intel: INTEL })).toThrow(
@@ -68,6 +81,21 @@ describe('updateCask', () => {
     expect(() => updateCask(cask(), { version: '0.10.1', arm: 'abc', intel: INTEL })).toThrow(
       'Not a sha256 for arm',
     );
+  });
+});
+
+describe('casksFor', () => {
+  it('sends stable releases to both casks, and release candidates to kumi@rc only', () => {
+    expect(casksFor('0.14.0')).toEqual(['kumi', 'kumi@rc']);
+    expect(casksFor('0.14.0-rc.1')).toEqual(['kumi@rc']);
+  });
+
+  it('sends other pre-releases nowhere', () => {
+    expect(casksFor('0.14.0-beta.1')).toEqual([]);
+  });
+
+  it('refuses a bad version', () => {
+    expect(() => casksFor('latest')).toThrow('Not a version');
   });
 });
 
