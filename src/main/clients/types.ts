@@ -28,6 +28,8 @@ export interface EditResult {
 export interface ClientAdapter {
   id: ClientId;
   displayName: string;
+  /** The systems the app runs on. Missing when it's all of them. */
+  platforms?: NodeJS.Platform[];
   scopes: ScopeKind[];
   /** Transports the client supports natively. */
   transports: Transport[];
@@ -37,6 +39,8 @@ export interface ClientAdapter {
   supportsSecureSecrets: boolean;
   configPath(env: HostEnv, scope: ScopeRef): string;
   detect(env: HostEnv): Promise<boolean>;
+  /** Set when the app keeps its servers under another key than the other apps that use the same file, so theirs aren't its. */
+  serverList?: string;
   /** Other apps' files that this app also reads servers from: a project's, or the global ones without `projectDir`. Kumi never writes to them for this app. */
   alsoReads?(env: HostEnv, projectDir?: string): string[];
   /** What installing into this scope would change besides the config itself. Shown in the review. */

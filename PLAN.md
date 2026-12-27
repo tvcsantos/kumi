@@ -49,7 +49,10 @@ Each app gets an **adapter** that knows where its config lives, its format, and 
 | **Air in JetBrains IDEs** | user | `~/.jetbrains/mcp/mcp.json` | JSON | `mcpServers` | The IDE plugin, not the standalone Air app. One global file, no project scope. Explicitly no SSE, so it goes through `mcp-remote`. |
 | **Zed** | user | `~/.config/zed/settings.json` (macOS ignores `XDG_CONFIG_HOME`) / `$XDG_CONFIG_HOME/zed/settings.json` / `%APPDATA%\Zed\settings.json` | **JSONC** | `context_servers` | Shares the file with every other Zed setting. Zed reloads servers on change. Remote is Streamable HTTP only. |
 | | project | `<repo>/.zed/settings.json` | JSONC | `context_servers` | |
-| **Copilot in JetBrains / Visual Studio** | user/sln | JetBrains: `mcp.json` under the Copilot plugin config dir; VS: `.mcp.json` / `%USERPROFILE%\.mcp.json` | JSON | `servers` | Phase 3. |
+| **Visual Studio** (GitHub Copilot, Windows only) | user | `%USERPROFILE%\.mcp.json` | JSONC | `servers` | Kumi adds an empty `mcpServers`: without it Claude Code and Copilot CLI report the file as broken. |
+| | project | `<solution>/.mcp.json` | JSONC | `servers` | The same file as Claude Code's, but another list in it (`serverList`). Also reads `.vscode/mcp.json` and `.cursor/mcp.json`. |
+| | local | `<solution>/.vs/mcp.json` | JSONC | `servers` | From Microsoft's docs, not yet tried in Visual Studio. |
+| **Copilot in JetBrains** | user | `mcp.json` under the Copilot plugin config dir | JSON | `servers` | Phase 3. |
 
 Apps to consider later: Windsurf, Cline/Roo, Gemini CLI, Continue, LM Studio, Goose, the standalone Air app. Most JSON apps are a small `createJsonAdapter` definition plus fixtures (see `docs/contributing/adding-an-app.md`).
 
@@ -393,7 +396,7 @@ Designed in [PLAN-SKILLS.md](PLAN-SKILLS.md), with tasks in [TASKS-SKILLS.md](TA
 - [ ] Bundles: pin a Node/Python version found in nvm, fnm, Volta, asdf, mise or pyenv (§3).
 - [ ] Bundles in project scope, through a `kumi-run mcpb` launcher (§3).
 - [ ] Client-native secrets for Codex (`env_vars`, `bearer_token_env_var`) and `.mcp.json` (`${VAR}`).
-- [ ] More apps: done Junie, Air in JetBrains IDEs, Zed. Next: Windsurf, Cline, Gemini CLI, JetBrains/Visual Studio Copilot, Continue.
+- [ ] More apps: done Junie, Air in JetBrains IDEs, Zed, Visual Studio. Next: Windsurf, Cline, Gemini CLI, JetBrains Copilot, Continue.
 - [ ] Profiles / bundles ("Web dev pack": install N servers at once) and export/import of a setup.
 - [ ] Deep links: `kumi://install?server=io.github.foo/bar`, so websites can show an "Install with Kumi" button.
 - [ ] Companion `kumi` CLI for headless and CI use.

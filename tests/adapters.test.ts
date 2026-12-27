@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { ServerSpec } from '@shared/types';
-import { ADAPTERS, getAdapter } from '../src/main/clients';
+import { ADAPTERS, adaptersFor, getAdapter } from '../src/main/clients';
 import { parseJson } from '../src/main/config-io/json';
 import { parseToml } from '../src/main/config-io/toml';
 import { parseYaml } from '../src/main/config-io/yaml';
@@ -615,6 +615,53 @@ describe('kiro', () => {
     expect(await adapter.detect(env({}, 'linux', [], [join('/h', 'me', '.kiro')]))).toBe(true);
     expect(await adapter.detect(env({}, 'darwin', [], ['/Applications/Kiro.app']))).toBe(true);
     expect(await adapter.detect(env({}, 'win32', [], [join('/h', 'me', 'Local', 'Programs', 'Kiro')]))).toBe(true);
+  });
+});
+
+describe('visual-studio', () => {
+  const adapter = getAdapter('visual-studio');
+  const project = { kind: 'project', projectDir: '/repo' } as const;
+  const local = { kind: 'local', projectDir: '/repo' } as const;
+  const env = (platform: NodeJS.Platform = 'win32', bins: string[] = [], paths: string[] = []) =>
+    ({ home: '/h', platform, vars: { ProgramFiles: '/pf' }, which: async (b: string) => (bins.includes(b) ? b : null), exists: async (p: string) => paths.includes(p) }) as never;
+
+  it('adds an empty mcpServers for Claude Code and Copilot CLI, which report a file without it as broken', () => {
+    for (const scope of [user, project]) {
+      const { text, warnings } = adapter.upsert('', remote, scope, mac);
+      expect(parseJson(text)).toEqual({ mcpServers: {}, servers: { remote: { type: 'http', url: remote.url, headers: remote.headers } } });
+      expect(warnings).toEqual([]);
+    }
+    expect(Object.keys(parseJson(adapter.upsert('', stdio, local, mac).text))).toEqual(['servers']);
+  });
+
+  it("keeps the other apps' servers, comments and inputs", () => {
+    const before = '{\n  // Ours\n  "inputs": [{ "id": "k" }],\n  "mcpServers": { "theirs": { "command": "node" } },\n  "servers": { "mine": { "command": "dotnet" } }\n}\n';
+    const { text } = adapter.upsert(before, stdio, project, mac);
+    expect(text).toContain('// Ours');
+    expect(Object.keys(adapter.readServers(text, project))).toEqual(['mine', 'context7']);
+    expect(Object.keys(getAdapter('claude-code').readServers(text, project))).toEqual(['theirs']);
+    expect(parseJson(adapter.remove(text, 'context7', project))).toEqual(parseJson(before));
+  });
+
+  it("doesn't turn off servers that Copilot CLI reads from the top of the file", () => {
+    expect(() => adapter.upsert('{ "bare": { "command": "node" } }', stdio, project, mac)).toThrow(/without "mcpServers"/);
+  });
+
+  it('uses the user folder, the solution folder or its .vs folder', () => {
+    expect(adapter.configPath(env(), user)).toBe(join('/h', '.mcp.json'));
+    expect(adapter.configPath(env(), project)).toBe(join('/repo', '.mcp.json'));
+    expect(adapter.configPath(env(), local)).toBe(join('/repo', '.vs', 'mcp.json'));
+    expect(adapter.upsert('', stdio, local, mac).warnings).toEqual([expect.stringMatching(/\.gitignore/)]);
+  });
+
+  it('is only there on Windows, and detected by its program', async () => {
+    const devenv = join('/pf', 'Microsoft Visual Studio', '18', 'Community', 'Common7', 'IDE', 'devenv.exe');
+    expect(await adapter.detect(env())).toBe(false);
+    expect(await adapter.detect(env('win32', [], [devenv]))).toBe(true);
+    expect(await adapter.detect(env('win32', ['devenv']))).toBe(true);
+    expect(await adapter.detect(env('darwin', ['devenv'], [devenv]))).toBe(false);
+    expect(adaptersFor(env()).map((a) => a.id)).toContain('visual-studio');
+    expect(adaptersFor(env('darwin')).map((a) => a.id)).not.toContain('visual-studio');
   });
 });
 

@@ -5,7 +5,7 @@
 import { join } from 'node:path';
 import type { SkillAvailability, SkillPlacement, SkillReach, SkillScope } from '@shared/skill';
 import type { ClientId } from '@shared/types';
-import { getAdapter } from '../clients';
+import { adaptersFor, getAdapter } from '../clients';
 import { geminiDir } from '../clients/antigravity';
 import { clineDir } from '../clients/cline';
 import { devinDir } from '../clients/devin';
@@ -48,7 +48,7 @@ const sharedProject: Folder = (_env, project) => join(project, '.agents', 'skill
 const claudeUser: Folder = (env) => join(env.vars.CLAUDE_CONFIG_DIR || join(env.home, '.claude'), 'skills');
 /** Where other apps look for Claude Code's skills. Their docs name this folder and don't mention `CLAUDE_CONFIG_DIR`. */
 const claudeDefault: Folder = (env) => join(env.home, '.claude', 'skills');
-/** `~/.copilot/skills`, shared by Copilot CLI and VS Code. */
+/** `~/.copilot/skills`, shared by Copilot CLI, VS Code and Visual Studio. */
 const copilotUser: Folder = (env) => join(env.home, '.copilot', 'skills');
 const inProject =
   (dir: string): Folder =>
@@ -65,6 +65,8 @@ function app(own: Folder | undefined, others: (Folder | FolderRead)[], extra: Pi
 }
 
 const TRUSTED = { only: 'once you trust the project' };
+/** Visual Studio has skills since 2026 (18.5). */
+const VS_2026 = { only: 'version 2026' };
 
 const SKILL_APPS: Partial<Record<ClientId, SkillApp>> = {
   'claude-code': {
@@ -76,6 +78,10 @@ const SKILL_APPS: Partial<Record<ClientId, SkillApp>> = {
   vscode: {
     user: app(copilotUser, [sharedUser, { folder: claudeDefault, only: 'Local mode' }]),
     project: app(githubProject, [sharedProject, claudeProject]),
+  },
+  'visual-studio': {
+    user: app(copilotUser, [sharedUser, claudeDefault], VS_2026),
+    project: app(githubProject, [sharedProject, claudeProject], VS_2026),
   },
   cursor: {
     user: app((env) => join(env.home, '.cursor', 'skills'), [sharedUser, claudeDefault]),
@@ -156,6 +162,12 @@ const projectOf = (scope: SkillScope) => (scope.kind === 'project' ? scope.proje
 /** Apps Kumi can install skills for, in the order Kumi lists apps. */
 export const SKILL_APP_IDS = Object.keys(SKILL_APPS) as ClientId[];
 
+/** The ones that exist on this system. */
+export function skillAppsFor(env: HostEnv): ClientId[] {
+  const here = new Set(adaptersFor(env).map((a) => a.id));
+  return SKILL_APP_IDS.filter((id) => here.has(id));
+}
+
 export function sharedFolder(env: HostEnv, scope: SkillScope): string {
   return (scope.kind === 'project' ? sharedProject : sharedUser)(env, projectOf(scope));
 }
@@ -226,10 +238,10 @@ export function mergeSamePlace(placements: PlannedPlacement[], real: RealPath): 
   return [...byPlace.values()];
 }
 
-/** Every app that reads any of these skills folders, picked or not, installed or not. */
+/** Every app for this system that reads any of these skills folders, picked or not, installed or not. */
 export function reachOf(env: HostEnv, folders: string[], scope: SkillScope, real: RealPath = (p) => p): SkillReach[] {
   const places = new Set(folders.map(real));
-  return SKILL_APP_IDS.flatMap((clientId): SkillReach[] => {
+  return skillAppsFor(env).flatMap((clientId): SkillReach[] => {
     const hits = SKILL_APPS[clientId]![scope.kind].reads.filter((r) => places.has(real(r.folder(env, projectOf(scope)))));
     if (!hits.length) return [];
     // One folder the whole app reads is enough.

@@ -27,12 +27,14 @@ const env = makeEnv();
 
 const shared = join(home, '.agents', 'skills');
 const claude = join(home, '.claude', 'skills');
-const reachIds = (folders: string[], scope: SkillScope) => reachOf(env, folders, scope).map((r) => r.clientId);
+const windows = makeEnv({ platform: 'win32' });
+const reachIds = (folders: string[], scope: SkillScope, on = env) => reachOf(on, folders, scope).map((r) => r.clientId);
 
 /** Own folder per app, relative to the home or project folder. Missing: it only reads the shared folder. */
 const OWN: Partial<Record<ClientId, { user?: string[]; project?: string[] }>> = {
   'claude-code': { user: ['.claude'], project: ['.claude'] },
   vscode: { user: ['.copilot'], project: ['.github'] },
+  'visual-studio': { user: ['.copilot'], project: ['.github'] },
   cursor: { user: ['.cursor'], project: ['.cursor'] },
   codex: {},
   'copilot-cli': { user: ['.copilot'], project: ['.github'] },
@@ -78,7 +80,7 @@ describe('only these apps', () => {
       const folder = join(root, ...own, 'skills');
       expect(placementsFor(env, only(id), scope, [])).toEqual([{ folder, mode: 'copy', for: [id] }]);
       // The app itself always sees it, whatever part of the project it needs to trust.
-      expect(reachIds([folder], scope)).toContain(id);
+      expect(reachIds([folder], scope, id === 'visual-studio' ? windows : env)).toContain(id);
     });
   }
 
@@ -100,6 +102,16 @@ describe('only these apps', () => {
 
   it('says VS Code and Copilot CLI come together, and Devin reads their folder too', () => {
     expect(reachIds([join(home, '.copilot', 'skills')], user)).toEqual(['vscode', 'copilot-cli', 'devin']);
+  });
+});
+
+describe('Visual Studio', () => {
+  it('sees the same folders as VS Code, on Windows only', () => {
+    for (const folder of [shared, claude, join(home, '.copilot', 'skills')]) {
+      expect(reachOf(windows, [folder], user)).toContainEqual({ clientId: 'visual-studio', only: 'version 2026' });
+      expect(reachIds([folder], user)).not.toContain('visual-studio');
+    }
+    expect(reachIds([join(projectDir, '.github', 'skills')], project, windows)).toEqual(['vscode', 'visual-studio', 'copilot-cli', 'devin']);
   });
 });
 
@@ -126,11 +138,12 @@ describe('all compatible apps', () => {
   });
 
   it.each([user, project])('reaches every supported app when all are detected (%j)', (scope) => {
-    const folders = placementsFor(env, all, scope, [...CLIENT_IDS]).map((p) => p.folder);
-    const reach = reachOf(env, folders, scope);
+    // Windows has every app.
+    const folders = placementsFor(windows, all, scope, [...CLIENT_IDS]).map((p) => p.folder);
+    const reach = reachOf(windows, folders, scope);
     expect(reach.map((r) => r.clientId)).toEqual(SKILL_APP_IDS);
-    // Only trust and where an agent works are left to the user; no app sees it in just one of its parts.
-    for (const r of reach) expect([undefined, 'once you trust the project', "when it's an agent's workspace"]).toContain(r.only);
+    // Only trust, where an agent works and the version are left to the user; no app sees it in just one of its parts.
+    for (const r of reach) expect([undefined, 'once you trust the project', "when it's an agent's workspace", 'version 2026']).toContain(r.only);
   });
 
   it('says what the shared folder alone reaches', () => {

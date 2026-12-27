@@ -27,6 +27,7 @@ Some apps let you move their config with an environment variable. Kumi follows t
 | `OPENCLAW_HOME` | OpenClaw | Replaces your home folder in the paths above. |
 | `QWEN_HOME` | Qwen Code | Global config is `$QWEN_HOME/settings.json` instead of `~/.qwen/settings.json`. |
 | `PI_CODING_AGENT_DIR` | Pi | Global config is `$PI_CODING_AGENT_DIR/mcp.json` instead of `~/.pi/agent/mcp.json`. |
+| `ProgramFiles` | Windows | Where Visual Studio is detected. |
 | `APPDATA`, `LOCALAPPDATA` | Windows | Where Claude Desktop, VS Code, Hermes Agent, goose and Devin keep their config, and where Claude Desktop, goose, Kiro and Devin are detected. |
 
 `CLAUDE_CONFIG_DIR`, `XDG_CONFIG_HOME`, `CLINE_DIR`, `HERMES_HOME`, `GOOSE_PATH_ROOT`, `KIRO_HOME`, `OPENCLAW_STATE_DIR`, `OPENCLAW_PROFILE`, `OPENCLAW_HOME`, `QWEN_HOME` and `PI_CODING_AGENT_DIR` also move the app's own [skills folder](./apps#skills-folders).

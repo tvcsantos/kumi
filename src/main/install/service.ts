@@ -16,7 +16,7 @@ import type {
 } from '@shared/types';
 import { bundleShasIn } from '@shared/mcpb';
 import { maskSpec, secretValues, SERVER_NAME_PATTERN } from '@shared/variants';
-import { ADAPTERS, getAdapter, readBy, sharedWith } from '../clients';
+import { adaptersFor, getAdapter, readBy, sharedWith } from '../clients';
 import type { HostEnv } from '../clients/types';
 import { lineDiff } from '../config-io/diff';
 import { atomicWrite, hashText, readTextOrNull } from '../config-io/fs';
@@ -26,11 +26,9 @@ import type { SecretBox } from '../secrets/secrets';
 
 const MASK = '••••••••';
 
-/** One file write; several targets can share a file (e.g. Claude Code user + local scope in ~/.claude.json). */
+/** One file write; several targets can share a file (e.g. Claude Code user + local scope in ~/.claude.json, or Claude Code and Visual Studio in .mcp.json). */
 interface PendingWrite {
-  clientId: ClientId;
-  sharedWith: ClientId[];
-  scopes: ScopeRef[];
+  targets: Pick<PlannedChange, 'clientId' | 'sharedWith' | 'scope'>[];
   configPath: string;
   beforeHash: string;
   text: string;
@@ -58,8 +56,8 @@ function validateScope(clientId: ClientId, scope: ScopeRef) {
   }
 }
 
-/** Whether two changes are to the same scope of the same file. */
-function samePlace(a: { configPath: string; scope: ScopeRef }, b: { configPath: string; scope: ScopeRef }): boolean {
+/** Whether two changes are to the same scope and list of servers of the same file. */
+function samePlace(a: InstallTarget & { configPath: string }, b: InstallTarget & { configPath: string }): boolean {
   return recordKey({ ...a, name: '' }) === recordKey({ ...b, name: '' });
 }
 
@@ -97,7 +95,7 @@ export class InstallService {
         if (usesBundle && scope.kind === 'project') throw new Error(PROJECT_BUNDLE_ERROR);
         const configPath = adapter.configPath(this.env, scope);
         // Another picked app uses this same file, so its change covers this one.
-        if (changes.some((c) => c !== change && samePlace(c, { configPath, scope }))) {
+        if (changes.some((c) => c !== change && samePlace(c, { clientId, configPath, scope }))) {
           changes.pop();
           continue;
         }
@@ -110,7 +108,7 @@ export class InstallService {
         const beforePreview = pending ? pending.preview : (original ?? '');
         const existing = adapter.readServers(before ?? '', scope);
         change.replaces = spec.name in existing;
-        const owned = await this.state.find(recordKey({ configPath, scope, name: spec.name }));
+        const owned = await this.state.find(recordKey({ clientId, configPath, scope, name: spec.name }));
         change.foreign = change.replaces && !owned;
         if (change.foreign && !request.overwriteForeign) {
           throw new Error(`"${spec.name}" already exists in this config and wasn't installed by Kumi. Pick another name, or allow replacing it.`);
@@ -120,14 +118,16 @@ export class InstallService {
         const { text, warnings } = adapter.upsert(before ?? '', spec, scope, opts);
         const preview = adapter.upsert(beforePreview, masked, scope, opts).text;
         change.diff = lineDiff(beforePreview, preview).map((l) => ({ ...l, text: scrub(l.text, secretValues(spec)) }));
-        change.warnings.push(...warnings, ...((await adapter.sideEffects?.(this.env, scope)) ?? []));
+        change.warnings.push(...warnings);
+        // The first change to a file already said it.
+        if (!pending) change.warnings.push(...((await adapter.sideEffects?.(this.env, scope)) ?? []));
         if (commandMissing && !warnings.length) change.warnings.push(`"${spec.command}" was not found on this machine. Install it before using this server.`);
         if (request.secretsMode === 'client-native' && !adapter.supportsSecureSecrets && (spec.secretEnv?.length || spec.secretHeaders?.length)) {
           change.warnings.push(`${adapter.displayName} has no secure secret storage; secrets are written to its config file.`);
         }
         if (adapter.needsRestart) change.warnings.push(`Restart ${adapter.displayName} to load the change.`);
-        if (pending) Object.assign(pending, { text, preview, scopes: [...pending.scopes, scope] });
-        else writes.set(configPath, { clientId, sharedWith: change.sharedWith, scopes: [scope], configPath, beforeHash: hashText(original), text, preview });
+        if (pending) Object.assign(pending, { text, preview, targets: [...pending.targets, change] });
+        else writes.set(configPath, { targets: [change], configPath, beforeHash: hashText(original), text, preview });
       } catch (e) {
         change.error = (e as Error).message;
       }
@@ -162,29 +162,32 @@ export class InstallService {
     const results: ApplyResult[] = [];
 
     for (const w of plan.writes) {
-      const adapter = getAdapter(w.clientId);
-      const result: ApplyResult = { clientId: w.clientId, sharedWith: w.sharedWith, configPath: w.configPath, ok: false, needsRestart: adapter.needsRestart };
-      results.push(result);
+      const outcome: Pick<ApplyResult, 'ok' | 'error' | 'backupPath'> = { ok: false };
       try {
         const current = await readTextOrNull(w.configPath);
         if (hashText(current) !== w.beforeHash) throw new Error('The config file changed since the preview. Review the changes again.');
-        result.backupPath = (await this.backups.create(w.clientId, w.configPath, current)).backupPath;
+        outcome.backupPath = (await this.backups.create(w.targets[0]!.clientId, w.configPath, current)).backupPath;
         await atomicWrite(w.configPath, w.text);
         const written = (await readTextOrNull(w.configPath)) ?? '';
-        for (const scope of w.scopes) {
-          if (!(request.spec.name in adapter.readServers(written, scope))) throw new Error('Wrote the file, but the server is missing when read back.');
-          await this.state.upsert(await this.record(request, w, scope));
+        for (const target of w.targets) {
+          if (!(request.spec.name in getAdapter(target.clientId).readServers(written, target.scope))) throw new Error('Wrote the file, but the server is missing when read back.');
+          await this.state.upsert(await this.record(request, w.configPath, target));
         }
-        result.ok = true;
+        outcome.ok = true;
       } catch (e) {
-        result.error = (e as Error).message;
+        outcome.error = (e as Error).message;
+      }
+      // One result per app, even when it has two scopes in the file.
+      const apps = new Map(w.targets.map((t) => [t.clientId, t.sharedWith]));
+      for (const [clientId, shared] of apps) {
+        results.push({ clientId, sharedWith: shared, configPath: w.configPath, needsRestart: getAdapter(clientId).needsRestart, ...outcome });
       }
     }
     return results;
   }
 
-  private async record(request: InstallRequest, w: PendingWrite, scope: ScopeRef): Promise<InstallRecord> {
-    const key = recordKey({ configPath: w.configPath, scope, name: request.spec.name });
+  private async record(request: InstallRequest, configPath: string, { clientId, scope }: InstallTarget): Promise<InstallRecord> {
+    const key = recordKey({ clientId, configPath, scope, name: request.spec.name });
     const existing = await this.state.find(key);
     const now = new Date().toISOString();
     const values = { ...(request.values ?? {}) };
@@ -198,9 +201,9 @@ export class InstallService {
     return {
       id: existing?.id ?? randomUUID(),
       name: request.spec.name,
-      clientId: w.clientId,
+      clientId,
       scope,
-      configPath: w.configPath,
+      configPath,
       source: request.source,
       values,
       encryptedSecrets: await this.encryptSecrets(secret),
@@ -268,10 +271,10 @@ export class InstallService {
     const projects = await this.state.projects();
     const view: InstalledView = { entries: [], errors: [], projects };
     const byKey = new Map(records.map((r) => [recordKey(r), r]));
-    /** Files read so far, as apps can share one. */
+    /** Places read so far, as apps can share one. */
     const read = new Set<string>();
 
-    for (const adapter of ADAPTERS) {
+    for (const adapter of adaptersFor(this.env)) {
       const scopes: ScopeRef[] = [];
       if (adapter.scopes.includes('user')) scopes.push({ kind: 'user' });
       for (const dir of projects) {
@@ -280,7 +283,7 @@ export class InstallService {
       }
       for (const scope of scopes) {
         const configPath = adapter.configPath(this.env, scope);
-        const place = recordKey({ configPath, scope, name: '' });
+        const place = recordKey({ clientId: adapter.id, configPath, scope, name: '' });
         if (read.has(place)) continue;
         read.add(place);
         const apps = [adapter.id, ...sharedWith(this.env, adapter.id, scope)];
@@ -288,12 +291,14 @@ export class InstallService {
           const text = await readTextOrNull(configPath);
           if (text === null) continue;
           for (const [name, spec] of Object.entries(adapter.readServers(text, scope))) {
-            const record = byKey.get(recordKey({ configPath, scope, name }));
+            const record = byKey.get(recordKey({ clientId: adapter.id, configPath, scope, name }));
             const clientId = record?.clientId ?? adapter.id;
             view.entries.push({ clientId, sharedWith: apps.filter((id) => id !== clientId), readBy: readBy(this.env, adapter.id, scope), scope, configPath, name, spec, record });
           }
         } catch (e) {
-          view.errors.push({ clientId: adapter.id, scope, configPath, error: (e as Error).message });
+          // A file with two lists is broken for both.
+          const known = view.errors.some((x) => x.configPath === configPath && x.scope.kind === scope.kind);
+          if (!known) view.errors.push({ clientId: adapter.id, scope, configPath, error: (e as Error).message });
         }
       }
     }

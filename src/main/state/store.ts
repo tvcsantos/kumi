@@ -2,7 +2,8 @@
 
 import { join } from 'node:path';
 import type { SkillRecord, SkillScope } from '@shared/skill';
-import type { InstallRecord, ScopeRef } from '@shared/types';
+import type { ClientId, InstallRecord, ScopeRef } from '@shared/types';
+import { serverListOf } from '../clients';
 import { atomicWrite, readTextOrNull } from '../config-io/fs';
 import type { UpdateMarker } from '../updater/levels';
 
@@ -16,9 +17,9 @@ interface StateFile {
   updateMarkers: UpdateMarker[];
 }
 
-/** The place a server is in. Not the app, as several can use the same file. */
-export function recordKey(r: { configPath: string; scope: ScopeRef; name: string }): string {
-  return [r.configPath, r.scope.kind, r.scope.projectDir ?? '', r.name].join('|');
+/** The place a server is in: a list of servers in a file. Not the app, as several can use the same list. */
+export function recordKey(r: { clientId: ClientId; configPath: string; scope: ScopeRef; name: string }): string {
+  return [r.configPath, serverListOf(r.clientId), r.scope.kind, r.scope.projectDir ?? '', r.name].join('|');
 }
 
 const sameScope = (a: SkillScope, b: SkillScope) => (a.kind === 'project' ? b.kind === 'project' && a.projectDir === b.projectDir : b.kind === 'user');

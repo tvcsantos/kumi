@@ -34,7 +34,7 @@ import type { ClientId } from '@shared/types';
 import { getAdapter } from '../clients';
 import type { HostEnv } from '../clients/types';
 import type { StateStore } from '../state/store';
-import { mergeSamePlace, placementsFor, reachOf, SKILL_APP_IDS, skillFolders, whyNotAlone, type PlannedPlacement } from './apps';
+import { mergeSamePlace, placementsFor, reachOf, SKILL_APP_IDS, skillAppsFor, skillFolders, whyNotAlone, type PlannedPlacement } from './apps';
 import type { SkillBackupService } from './backups';
 import { diffFiles } from './compare';
 import type { SkillRepositories } from './fetch';
@@ -150,7 +150,7 @@ export class SkillService {
       reachOf(this.env, placementsFor(this.env, availability, scope, detected).map((p) => p.folder), scope, real);
     return {
       all: reach({ kind: 'all' }, await this.detected()),
-      apps: SKILL_APP_IDS.map((clientId) => {
+      apps: skillAppsFor(this.env).map((clientId) => {
         const notAlone = whyNotAlone(clientId, kind);
         return notAlone ? { clientId, notAlone, also: [] } : { clientId, also: reach({ kind: 'only', apps: [clientId] }).filter((r) => r.clientId !== clientId) };
       }),
@@ -317,8 +317,9 @@ export class SkillService {
   }
 
   private async detected(): Promise<ClientId[]> {
-    const found = await Promise.all(SKILL_APP_IDS.map((id) => getAdapter(id).detect(this.env)));
-    return SKILL_APP_IDS.filter((_, i) => found[i]);
+    const apps = skillAppsFor(this.env);
+    const found = await Promise.all(apps.map((id) => getAdapter(id).detect(this.env)));
+    return apps.filter((_, i) => found[i]);
   }
 
   /** Looks at each destination and decides what putting the skill in `files` means there. */

@@ -286,6 +286,69 @@ describe('InstallService', () => {
       expect(readers('claude-code')).toEqual([]);
     });
 
+    describe('with Visual Studio, which has its own list in .mcp.json', () => {
+      const vs = (kind: 'project' | 'local' = 'project') => ({ clientId: 'visual-studio' as const, scope: { kind, projectDir } });
+      const read = async () => JSON.parse(await fs.readFile(join(projectDir, '.mcp.json'), 'utf8'));
+      beforeEach(() => {
+        env.platform = 'win32';
+      });
+
+      it('writes one entry per list in a single write, and removes them one by one', async () => {
+        const plan = await service.plan(request({ targets: [target('claude-code'), vs(), target('copilot-cli')] }));
+        expect(plan.changes.map((c) => [c.clientId, c.sharedWith, c.readBy, c.error])).toEqual([
+          ['claude-code', ['copilot-cli'], ['devin', 'qwen'], undefined],
+          ['visual-studio', [], [], undefined],
+        ]);
+        const results = await service.apply(plan.id);
+        expect(results).toMatchObject([{ ok: true, clientId: 'claude-code' }, { ok: true, clientId: 'visual-studio' }]);
+        expect(await backups.list()).toHaveLength(1);
+        expect(await places()).toEqual([
+          ['claude-code', ['copilot-cli'], '.mcp.json', true],
+          ['visual-studio', [], '.mcp.json', true],
+        ]);
+
+        expect(await service.uninstall({ ...target('claude-code'), name: 'context7' })).toMatchObject({ ok: true });
+        expect(await places()).toEqual([['visual-studio', [], '.mcp.json', true]]);
+        expect(await read()).toMatchObject({ mcpServers: {}, servers: { context7: { type: 'stdio' } } });
+        expect(await service.uninstall({ ...vs(), name: 'context7' })).toMatchObject({ ok: true });
+        expect(await read()).toEqual({ mcpServers: {}, servers: {} });
+      });
+
+      it("doesn't mix up who owns a server with the same name in the other list", async () => {
+        await install('claude-code');
+        const file = await read();
+        await fs.writeFile(join(projectDir, '.mcp.json'), JSON.stringify({ ...file, servers: { context7: { command: 'dotnet' } } }));
+        const plan = await service.plan(request({ targets: [vs()] }));
+        expect(plan.changes[0]).toMatchObject({ foreign: true, error: expect.stringContaining('already exists') });
+        expect(await service.uninstall({ ...vs(), name: 'context7' })).toMatchObject({ ok: false });
+      });
+
+      it('marks it on the project servers of VS Code and Cursor, not on those of Claude Code', () => {
+        const readers = (clientId: ClientId) => service.seenBy([{ clientId, scope: { kind: 'project', projectDir } }]);
+        expect(readers('vscode')).toEqual(['visual-studio']);
+        expect(readers('cursor')).toEqual(['visual-studio', 'devin']);
+        expect(readers('claude-code')).not.toContain('visual-studio');
+        expect(service.seenBy([vs(), vs('local'), { clientId: 'visual-studio', scope: { kind: 'user' } }])).toEqual([]);
+        env.platform = 'darwin';
+        expect(readers('vscode')).toEqual([]);
+      });
+
+      it('warns once when the new .mcp.json hides .github/mcp.json', async () => {
+        await fs.mkdir(join(projectDir, '.github'));
+        await fs.writeFile(join(projectDir, '.github', 'mcp.json'), '{ "mcpServers": {} }');
+        const warned = async (...targets: InstallRequest['targets']) => (await service.plan(request({ targets }))).changes.map((c) => c.warnings.filter((w) => w.includes('.github')).length);
+        expect(await warned(vs())).toEqual([1]);
+        expect(await warned(target('claude-code'), vs())).toEqual([1, 0]);
+        expect(await warned(vs('local'))).toEqual([0]);
+      });
+
+      it('reports the broken file once', async () => {
+        await install('claude-code');
+        await fs.writeFile(join(projectDir, '.mcp.json'), '{ broken');
+        expect((await service.listInstalled()).errors).toHaveLength(1);
+      });
+    });
+
     it('reports a broken shared file once', async () => {
       await install('claude-code');
       await fs.writeFile(join(projectDir, '.mcp.json'), '{ broken');

@@ -211,6 +211,12 @@ export function commonEntry(spec: ServerSpec, typeFor: (t: Transport) => string 
   };
 }
 
+/** For a local config that's inside the repo, unlike Claude Code's. */
+export function localSecretsWarning(spec: ServerSpec): string[] {
+  if (!spec.secretEnv?.length && !spec.secretHeaders?.length) return [];
+  return ["This file is in the project folder and will hold your secrets. Kumi doesn't add it to .gitignore, so check that Git ignores it."];
+}
+
 export async function anyExists(env: HostEnv, paths: string[]): Promise<boolean> {
   for (const p of paths) if (await env.exists(p)) return true;
   return false;

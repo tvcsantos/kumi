@@ -11,6 +11,7 @@ A desktop marketplace for MCP servers and [Agent Skills](https://agentskills.io)
 | Claude Desktop | global | `claude_desktop_config.json` (remote servers via `mcp-remote`) |
 | Claude Code | global, project (`.mcp.json`), local | `~/.claude.json` (honors `CLAUDE_CONFIG_DIR`) |
 | VS Code (GitHub Copilot) | global, workspace (`.vscode/mcp.json`) | `mcp.json` (JSONC, optional secure `inputs`) |
+| Visual Studio (GitHub Copilot, Windows only) | global, project (`.mcp.json`), local (`.vs/mcp.json`) | `%USERPROFILE%\.mcp.json` |
 | Grok Build (Cursor) | global, project (`.cursor/mcp.json`) | `~/.cursor/mcp.json` |
 | OpenAI Codex | global | `~/.codex/config.toml` (honors `CODEX_HOME`) |
 | GitHub Copilot CLI | global, project (`.mcp.json`, shared with Claude Code) | `~/.copilot/mcp-config.json` |

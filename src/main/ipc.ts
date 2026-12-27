@@ -11,7 +11,7 @@ import { bundleShasIn } from '@shared/mcpb';
 import { CLIENT_IDS, type ClientInfo } from '@shared/types';
 import type { BundleStore } from './bundles/store';
 import type { Catalog } from './catalog/catalog';
-import { ADAPTERS } from './clients';
+import { adaptersFor } from './clients';
 import type { HostEnv } from './clients/types';
 import { testServer } from './health/check';
 import { logFile } from './log';
@@ -132,7 +132,7 @@ function createHandlers(s: Services): Handlers {
     const known = new Set<string>();
     const view = await s.installer.listInstalled();
     for (const e of [...view.entries, ...view.errors]) known.add(e.configPath);
-    for (const a of ADAPTERS) if (a.scopes.includes('user')) known.add(a.configPath(s.env, { kind: 'user' }));
+    for (const a of adaptersFor(s.env)) if (a.scopes.includes('user')) known.add(a.configPath(s.env, { kind: 'user' }));
     for (const b of await s.backups.list()) known.add(b.backupPath);
     if (!known.has(path)) throw new Error('Not a config file managed by Kumi');
   }
@@ -163,7 +163,7 @@ function createHandlers(s: Services): Handlers {
     registriesRefresh: (id) => s.catalog.refresh(registryId.parse(id)),
     clientsList: async () =>
       Promise.all(
-        ADAPTERS.map(
+        adaptersFor(s.env).map(
           async (a): Promise<ClientInfo> => ({
             id: a.id,
             displayName: a.displayName,

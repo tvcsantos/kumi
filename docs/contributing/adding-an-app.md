@@ -57,6 +57,8 @@ export const acmeCli = createJsonAdapter({
 
 If the app's entry shape differs from the common one, pass your own `render` and `parse` (see `opencode.ts`, where the command is a single array). For extra edits next to the entry, like VS Code's `inputs`, use `afterUpsert`, `afterRemove` and `ignoreInDiff` (see `vscode.ts`). For a non-JSON format, implement `ClientAdapter` directly (see `codex.ts` for TOML and `hermes.ts` or `goose.ts` for YAML).
 
+If the app only exists on some systems, set `platforms`, and Kumi hides it on the others. If it uses the same file as another app but another key in it, set `serverList`, so Kumi keeps the two lists apart (see `visual-studio.ts` for both).
+
 Register it in `src/main/clients/index.ts`:
 
 ```ts

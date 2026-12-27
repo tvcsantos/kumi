@@ -30,6 +30,11 @@ function hasBareServers(text: string): boolean {
   return !('mcpServers' in root) && Object.values(root).some(isServer);
 }
 
+export function refuseBareServers(text: string): void {
+  if (!hasBareServers(text)) return;
+  throw new Error('This file lists its servers without "mcpServers", and adding that would turn them off in Copilot CLI. Move them into "mcpServers" first.');
+}
+
 export const claudeCode: ClientAdapter = {
   ...base,
   /** Copilot CLI reads `.mcp.json` too, and then ignores a `.github/mcp.json` next to it. */
@@ -40,9 +45,7 @@ export const claudeCode: ClientAdapter = {
     return ['Copilot CLI will stop reading .github/mcp.json in this project, because it ignores that file when there\'s a .mcp.json. To keep its servers in Copilot CLI, move them to .mcp.json.'];
   },
   upsert(text, spec, scope, opts) {
-    if (scope.kind === 'project' && hasBareServers(text)) {
-      throw new Error('This file lists its servers without "mcpServers", and adding that would turn them off in Copilot CLI. Move them into "mcpServers" first.');
-    }
+    if (scope.kind === 'project') refuseBareServers(text);
     return base.upsert(text, spec, scope, opts);
   },
 };

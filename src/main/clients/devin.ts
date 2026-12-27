@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { anyExists, commonEntry, createJsonAdapter, parseCommonEntry, requireProjectDir } from './common';
+import { anyExists, commonEntry, createJsonAdapter, localSecretsWarning, parseCommonEntry, requireProjectDir } from './common';
 import type { ClientAdapter, HostEnv } from './types';
 
 /** `%APPDATA%\devin` on Windows, `$XDG_CONFIG_HOME/devin` or `~/.config/devin` elsewhere, macOS included. */
@@ -55,10 +55,6 @@ export const devin: ClientAdapter = {
       : [join(env.home, '.claude.json'), join(env.home, '.config', 'opencode', 'opencode.json'), join(env.home, '.config', 'zed', 'settings.json')],
   upsert(text, spec, scope, opts) {
     const result = base.upsert(text, spec, scope, opts);
-    // Unlike Claude Code's local scope, this file is inside the repo.
-    if (scope.kind === 'local' && (spec.secretEnv?.length || spec.secretHeaders?.length)) {
-      result.warnings.push("This file is in the project folder and will hold your secrets. Kumi doesn't add it to .gitignore, so check that Git ignores it.");
-    }
-    return result;
+    return scope.kind === 'local' ? { ...result, warnings: [...result.warnings, ...localSecretsWarning(spec)] } : result;
   },
 };

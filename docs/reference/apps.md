@@ -1,6 +1,6 @@
 # Supported apps
 
-Kumi writes MCP servers into twenty-one apps. This page lists, for each one, where its config lives, its format, and an example of what Kumi writes.
+Kumi writes MCP servers into twenty-two apps. This page lists, for each one, where its config lives, its format, and an example of what Kumi writes.
 
 The examples install [Context7](https://context7.com) two ways: as a local npm package with an API key, and as a hosted server with an `Authorization` header.
 
@@ -11,6 +11,7 @@ The examples install [Context7](https://context7.com) two ways: as a local npm p
 | [Claude Desktop](#claude-desktop) | global | JSON | `mcpServers` |
 | [Claude Code](#claude-code) | global, project, local | JSON | `mcpServers` |
 | [VS Code (Copilot)](#vs-code-copilot) | global, workspace | JSONC | `servers` (+ `inputs`) |
+| [Visual Studio (Copilot)](#visual-studio-copilot) | global, project, local | JSONC | `servers` |
 | [Grok Build (Cursor)](#cursor) | global, project | JSON | `mcpServers` |
 | [OpenAI Codex](#openai-codex) | global | TOML | `[mcp_servers.<name>]` |
 | [GitHub Copilot CLI](#github-copilot-cli) | global, project | JSON | `mcpServers` |
@@ -37,6 +38,7 @@ The examples install [Context7](https://context7.com) two ways: as a local npm p
 | Claude Desktop | ✅ | via `mcp-remote` | via `mcp-remote` |
 | Claude Code | ✅ | ✅ | ✅ |
 | VS Code (Copilot) | ✅ | ✅ | ✅ |
+| Visual Studio (Copilot) | ✅ | ✅ | ✅ |
 | Grok Build (Cursor) | ✅ | ✅ | ✅ |
 | OpenAI Codex | ✅ | ✅ | via `mcp-remote` |
 | GitHub Copilot CLI | ✅ | ✅ | ✅ |
@@ -60,7 +62,7 @@ The examples install [Context7](https://context7.com) two ways: as a local npm p
 
 ## Skills folders
 
-Kumi installs [skills](../guide/skills) into nineteen of these apps: all but Claude Desktop and Air in JetBrains IDEs. *All compatible apps* uses the shared folder, plus an extra link or copy for the apps that need one. *Only these apps* uses each app's own folder.
+Kumi installs [skills](../guide/skills) into twenty of these apps: all but Claude Desktop and Air in JetBrains IDEs. *All compatible apps* uses the shared folder, plus an extra link or copy for the apps that need one. *Only these apps* uses each app's own folder.
 
 ### Global
 
@@ -68,6 +70,7 @@ Kumi installs [skills](../guide/skills) into nineteen of these apps: all but Cla
 |---|:-:|---|---|
 | Claude Code | – | `~/.claude/skills` | |
 | VS Code (Copilot) | ✅ | `~/.copilot/skills` | `~/.claude/skills` (Local mode) |
+| Visual Studio (Copilot) | Version 2026 | `~/.copilot/skills` | `~/.claude/skills` |
 | Grok Build (Cursor) | ✅ | `~/.cursor/skills` | `~/.claude/skills` |
 | OpenAI Codex | ✅ | – | |
 | GitHub Copilot CLI | ✅ | `~/.copilot/skills` | |
@@ -94,6 +97,7 @@ The shared folder is `~/.agents/skills`. *All compatible apps* also gives Claude
 |---|:-:|---|---|
 | Claude Code | – | `.claude/skills` | |
 | VS Code (Copilot), GitHub Copilot CLI | ✅ | `.github/skills` | `.claude/skills` |
+| Visual Studio (Copilot) | Version 2026 | `.github/skills` | `.claude/skills` |
 | Grok Build (Cursor) | ✅ | `.cursor/skills` | `.claude/skills` |
 | OpenAI Codex, Zed, Antigravity | ✅ | – | |
 | OpenCode | ✅ | `.opencode/skills` | `.claude/skills` |
@@ -112,7 +116,7 @@ The shared folder is `~/.agents/skills`. *All compatible apps* also gives Claude
 The shared folder is `.agents/skills`. *Once trusted*: the app reads the project's skills, its own folder included, after you trust the project. *Workspaces only*: OpenClaw reads them when the project is an agent's workspace. In a project, *All compatible apps* gives Claude Code a copy instead of a link, because links in Git don't work on every computer. Kiro gets a copy there too.
 
 ::: info How sure is this?
-Every app here except Junie, Cline, Hermes Agent, goose, Kiro, Devin, Factory Droid, OpenClaw, Qwen Code and Kilo Code was checked with a real global skill on macOS. Those ten, the project folders and some of the *Also reads* entries come from each app's documentation or source code. If one is wrong, please [open an issue](https://github.com/tvcsantos/kumi/issues).
+Every app here except Junie, Cline, Hermes Agent, goose, Kiro, Devin, Factory Droid, OpenClaw, Qwen Code, Kilo Code and Visual Studio was checked with a real global skill on macOS. Those eleven, the project folders and some of the *Also reads* entries come from each app's documentation or source code. If one is wrong, please [open an issue](https://github.com/tvcsantos/kumi/issues).
 :::
 
 ## Claude Desktop
@@ -252,6 +256,62 @@ This is the config GitHub Copilot's agent mode uses in VS Code.
       "password": true
     }
   ]
+}
+```
+
+:::
+
+## Visual Studio (Copilot)
+
+| | |
+|---|---|
+| **Global** | `%USERPROFILE%\.mcp.json` |
+| **Project** | `<solution folder>\.mcp.json`. Shared through git. |
+| **Local** | `<solution folder>\.vs\mcp.json`. This solution, only for you. |
+| **Detected by** | `devenv` on `PATH`, or Visual Studio 2022 or 2026 in its default folder under `%ProgramFiles%` |
+
+For GitHub Copilot's agent mode in Visual Studio. Kumi only shows this app on Windows. You need Visual Studio 2022 version 17.14 or 2026, and skills need 2026 version 18.5. For the project and local scopes, pick the folder that has the solution in it: Visual Studio doesn't look anywhere else.
+
+[Claude Code](#claude-code) and [Copilot CLI](#github-copilot-cli) use a project's `.mcp.json` too, but they read `mcpServers` in it and Visual Studio reads `servers`. Kumi keeps the two apart: a server you install for Claude Code isn't there in Visual Studio unless you pick both, and removing it from one leaves the other's. Kumi also adds an empty `mcpServers`, globally as well, because Claude Code and Copilot CLI report the file as broken without it.
+
+Visual Studio also reads a project's `.vscode/mcp.json` and `.cursor/mcp.json`, so Kumi marks it **will see it too** when you install there for VS Code or Grok Build (Cursor). Its documentation doesn't say if it can ask for a secret that VS Code keeps in [secure storage](../guide/secrets#vs-code-secure-storage).
+
+Visual Studio keeps the tools of a new server off until you turn them on in Copilot Chat.
+
+::: warning Local scope and secrets
+`.vs\mcp.json` is in the solution folder. Visual Studio's usual `.gitignore` leaves `.vs` out, but check yours before you install a server with secrets.
+:::
+
+::: warning Not tried in Visual Studio yet
+This follows Microsoft's [documentation](https://learn.microsoft.com/en-us/visualstudio/ide/mcp-servers). If something is off, please [open an issue](https://github.com/tvcsantos/kumi/issues).
+:::
+
+::: code-group
+
+```jsonc [Local package]
+{
+  "mcpServers": {},
+  "servers": {
+    "context7": {
+      "type": "stdio",
+      "command": "cmd",
+      "args": ["/c", "npx", "-y", "@upstash/context7-mcp@4.4.4"],
+      "env": { "CONTEXT7_API_KEY": "…" }
+    }
+  }
+}
+```
+
+```jsonc [Hosted]
+{
+  "mcpServers": {},
+  "servers": {
+    "context7": {
+      "type": "http",
+      "url": "https://mcp.context7.com/mcp",
+      "headers": { "Authorization": "Bearer …" }
+    }
+  }
 }
 ```
 
@@ -1014,4 +1074,4 @@ On Windows, `npx`, `npm`, `pnpm`, `pnpx`, `yarn` and `bunx` are `.cmd` shims tha
 
 ## Coming later
 
-Windsurf, Gemini CLI, Continue, and Copilot in JetBrains and Visual Studio are on the roadmap. Each app is one adapter; see [Adding an app](../contributing/adding-an-app).
+Windsurf, Gemini CLI, Continue, and Copilot in JetBrains are on the roadmap. Each app is one adapter; see [Adding an app](../contributing/adding-an-app).

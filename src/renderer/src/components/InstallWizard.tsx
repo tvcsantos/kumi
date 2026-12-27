@@ -853,7 +853,7 @@ export function InstallWizard({ source, onClose, onViewInstalled }: { source: Wi
             const client = clients.data?.find((x) => x.id === r.clientId);
             const apps = [r.clientId, ...r.sharedWith.filter((id) => isPicked(id) || isDetected(id))];
             return (
-              <div key={r.configPath} className="flex items-start gap-3 rounded-xl border border-line p-3">
+              <div key={`${r.clientId}-${r.configPath}`} className="flex items-start gap-3 rounded-xl border border-line p-3">
                 {r.ok ? <CheckCircle2 className="mt-0.5 size-5 text-ok" /> : <XCircle className="mt-0.5 size-5 text-danger" />}
                 <div className="min-w-0 flex-1">
                   <div className="font-medium">

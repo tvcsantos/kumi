@@ -13,6 +13,7 @@ const CLIENT_STYLE: Record<ClientId, { short: string; color: string }> = {
   'claude-desktop': { short: 'CD', color: '#d97757' },
   'claude-code': { short: 'CC', color: '#c15f3c' },
   vscode: { short: 'VS', color: '#0e7acc' },
+  'visual-studio': { short: 'Vi', color: '#7a3fa0' },
   cursor: { short: 'Cu', color: '#555555' },
   codex: { short: 'Cx', color: '#10a37f' },
   'copilot-cli': { short: 'GH', color: '#8957e5' },
