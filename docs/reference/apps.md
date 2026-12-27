@@ -1041,4 +1041,4 @@ On Windows, `npx`, `npm`, `pnpm`, `pnpx`, `yarn` and `bunx` are `.cmd` shims tha
 
 ## Coming later
 
-Windsurf, Gemini CLI, Continue, and Copilot in JetBrains are on the roadmap. Each app is one adapter; see [Adding an app](../contributing/adding-an-app).
+Gemini CLI, Continue, and Copilot in JetBrains are on the roadmap. Each app is one adapter; see [Adding an app](../contributing/adding-an-app).

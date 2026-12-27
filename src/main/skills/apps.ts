@@ -1,6 +1,6 @@
 // Which app reads which skills folder. Kumi puts a skill into some folders, and from those works out every app that will
-// see it, including ones the user didn't pick. PLAN-SKILLS.md §3 says where each row comes from; when an app changes,
-// the table here is the only thing to edit.
+// see it, including ones the user didn't pick. docs/reference/apps.md says where each row comes from; when an app changes,
+// change the table here and the one in the docs.
 
 import { join } from 'node:path';
 import type { SkillAvailability, SkillPlacement, SkillReach, SkillScope } from '@shared/skill';

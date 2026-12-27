@@ -7,10 +7,14 @@
 A cross-platform Electron desktop app where users can:
 
 1. **Browse** a catalog of MCP (Model Context Protocol) servers from one or more registries (search, featured, categories, details).
-2. **Choose target apps**: Claude Desktop, Claude Code, VS Code (incl. GitHub Copilot agent mode), Cursor, OpenAI Codex, GitHub Copilot CLI, OpenCode, Pi, Junie, Air in JetBrains IDEs, and Zed.
+2. **Choose target apps**: 22 of them, from Claude Code and VS Code to Zed (§2).
 3. **Fill in settings** (env vars, API keys, arguments, URLs, headers) in a form generated from the server's metadata.
 4. **Install**: Kumi writes the correct config, in the correct format and location, for each selected app.
 5. **Manage**: view what's installed where, test it, edit settings, uninstall, and restore backups.
+
+Kumi also installs **Agent Skills** the same way (§11).
+
+This file is the design and the reasons behind it. What's done and what's left is in [TASKS.md](TASKS.md).
 
 ### Non-goals (v1)
 
@@ -22,7 +26,7 @@ A cross-platform Electron desktop app where users can:
 
 ## 2. Target apps & config formats
 
-Each app gets an **adapter** that knows where its config lives, its format, and which transports it supports. This table is the core domain knowledge; every row needs fixture-based tests. Formats change between app releases, so check each against current vendor docs when touching its adapter. The user-facing copy of this table is `docs/reference/apps.md`.
+Each app gets an **adapter** that knows where its config lives, its format, and which transports it supports. This table is the core domain knowledge; every row needs fixture-based tests. Formats change between app releases, so check each against current vendor docs when touching its adapter. The full, user-facing reference is `docs/reference/apps.md`. It also covers the apps this table leaves out: Cline, Hermes Agent, Antigravity, goose, Kiro, Devin (formerly Windsurf), Factory Droid, OpenClaw, Qwen Code and Kilo Code.
 
 | App | Scope | Path (macOS / Linux / Windows) | Format | Root key | Notes |
 |---|---|---|---|---|---|
@@ -34,7 +38,7 @@ Each app gets an **adapter** that knows where its config lives, its format, and 
 | **VS Code** (**GitHub Copilot**) | user | `~/.copilot/mcp-config.json` (or `$COPILOT_HOME`) | JSON | `mcpServers` | Copilot CLI's files: chats run on its engine. VS Code's own `mcp.json` files (`servers` + `inputs`) are for the Local harness, removed in February 2027; the new one refuses `${input:…}`. |
 | | project | `<repo>/.mcp.json` | JSON | `mcpServers` | Shared with Claude Code and Copilot CLI. |
 | | (alt) | `code --add-mcp '<json>'` | CLI | | Not used yet. |
-| **Cursor** | user | `~/.cursor/mcp.json` | JSON | `mcpServers` | Remote: `url` + `headers`. |
+| **Grok Build (Cursor)** | user | `~/.cursor/mcp.json` | JSON | `mcpServers` | Remote: `url` + `headers`. |
 | | project | `<repo>/.cursor/mcp.json` | JSON | `mcpServers` | |
 | **OpenAI Codex** (CLI / IDE ext) | user | `~/.codex/config.toml` (or `$CODEX_HOME`) | **TOML** | `[mcp_servers.<name>]` | `command`, `args`, `env`, `env_vars` (pass-through), `url`, `bearer_token_env_var`, timeouts. |
 | | project | `<repo>/.codex/config.toml` | TOML | `[mcp_servers.<name>]` | Read once the project is trusted. |
@@ -53,15 +57,15 @@ Each app gets an **adapter** that knows where its config lives, its format, and 
 | **Visual Studio** (GitHub Copilot, Windows only) | user | `%USERPROFILE%\.mcp.json` | JSONC | `servers` | Kumi adds an empty `mcpServers`: without it Claude Code and Copilot CLI report the file as broken. |
 | | project | `<solution>/.mcp.json` | JSONC | `servers` | The same file as Claude Code's, but another list in it (`serverList`). Also reads `.cursor/mcp.json`. |
 | | local | `<solution>/.vs/mcp.json` | JSONC | `servers` | From Microsoft's docs, not yet tried in Visual Studio. |
-| **Copilot in JetBrains** | user | `mcp.json` under the Copilot plugin config dir | JSON | `servers` | Phase 3. |
 
-Apps to consider later: Windsurf, Cline/Roo, Gemini CLI, Continue, LM Studio, Goose, the standalone Air app. Most JSON apps are a small `createJsonAdapter` definition plus fixtures (see `docs/contributing/adding-an-app.md`).
+Apps to consider later: Gemini CLI, Continue, LM Studio, Copilot in JetBrains (`servers`, in an `mcp.json` in the plugin's config folder), the standalone Air app. Most JSON apps are a small `createJsonAdapter` definition plus fixtures (see `docs/contributing/adding-an-app.md`).
 
 ### Key takeaways
 
-- **Three formats**: JSON, JSONC (with comments), and TOML. All writes must **preserve formatting, comments, and unknown keys**.
+- **Four formats**: JSON, JSONC (with comments), TOML, and YAML (Hermes Agent, goose). All writes must **preserve formatting, comments, and unknown keys**.
 - **Different schemas for the same thing**: `mcpServers` vs `servers` vs `context_servers` vs `mcp.servers`, `type` field present or absent, `command` as a string or an array. So Kumi has a **canonical internal model** with one renderer per app.
-- **Scopes**: user (global) vs project/workspace vs local. The wizard lets the user pick a scope and, for project scope, a folder.
+- **Scopes**: user (global) vs project/workspace vs local. The wizard lets the user pick a scope and, for project and local, a folder.
+- **Some apps share files**, or read another app's. An entry then has to suit all of them, and the wizard says who else will see it.
 - **Transports differ per app.** A transport an app can't use natively but can reach through `npx mcp-remote` is bridged; anything else marks the app incompatible.
 - **Some apps ship a CLI** (`claude mcp`, `code --add-mcp`, `codex mcp`). Kumi edits files directly today; the CLIs remain an option for apps whose files prove too fragile.
 
@@ -94,7 +98,7 @@ Each entry is a `server.json` with:
 - Runtime versions: `compatibility.runtimes` (node, python) is shown in the wizard, with a warning when the `node` / `python3` on Kumi's PATH is out of range (`src/shared/semver.ts`). Only a warning: with nvm, fnm, pyenv & co. several versions coexist, and each app resolves `node` its own way (the terminal's active version for CLIs, the login shell for editors, a minimal PATH for Dock-launched apps), so Kumi's PATH proves nothing either way.
 - Later, **pin a matching runtime**: find installed versions where version managers keep them (nvm `~/.nvm/versions/node/*`, fnm `$FNM_DIR` or `~/.local/share/fnm/node-versions/*`, Volta, asdf, mise; pyenv for Python), offer "Use Node v22.11.0 from nvm" in the wizard, and write that absolute path as the command. Fixes GUI apps that find no `node` at all too. Costs: uninstalling that version breaks the server (Installed should detect it and offer to re-pin), fnm's `fnm_multishells` paths are temporary (use the install dir), one scanner per manager. Opt-in, never silent.
 - **No project scope.** The config holds an absolute path into `~/.kumi/bundles/`, which a teammate (or your other machine) doesn't have, and nothing tells their side to download it. MCPB doesn't hit this: the host app (e.g. Claude Desktop) unpacks the bundle into its own folder and fills in `${__dirname}` when it starts the server, so a resolved path is never written to a shared file; the registry's portable unit is the reference (URL + hash). So the wizard disables Project for bundles and `InstallService.plan` refuses it (`PROJECT_BUNDLE_ERROR`). Ways to support it later:
-  - **Launcher (preferred):** the config holds the reference, e.g. `npx -y kumi-run mcpb <url> --sha256 <hash>`, and the launcher downloads, checks, caches and runs the bundle on whichever machine starts it, like an npm package. Settings come from env vars or the app's `${VAR}` expansion, not from the shared file. Fits the `kumi-run` shim (Phase 3), but is a package to publish and maintain.
+  - **Launcher (preferred):** the config holds the reference, e.g. `npx -y kumi-run mcpb <url> --sha256 <hash>`, and the launcher downloads, checks, caches and runs the bundle on whichever machine starts it, like an npm package. Settings come from env vars or the app's `${VAR}` expansion, not from the shared file. Fits the planned `kumi-run` shim (§6), but is a package to publish and maintain.
   - **Allow with a warning:** "teammates need to install it with Kumi too". Cheap, but the shared config is broken for everyone else until they do.
   - **Vendor into the repo:** unpack under e.g. `<repo>/.kumi/bundles/` and use a relative path. Portable, but commits the server's code to the repo, and relative paths depend on the working directory each app starts servers in, which differs.
 - Not yet: signature verification, Claude Desktop's own bundle installer.
@@ -114,8 +118,7 @@ Each entry is a `server.json` with:
 ```
 ┌──────────────────────────── Electron ─────────────────────────────┐
 │ Renderer (React, sandboxed, context isolation)                    │
-│   Welcome · Discover · Server detail · Install wizard · Installed │
-│   · Settings · About                                              │
+│   Discover · Detail pages · Install wizards · Installed · Settings│
 │                     │  window.kumi (typed, zod-validated IPC)     │
 │ Preload  ───────────┘                                             │
 │                                                                   │
@@ -125,19 +128,20 @@ Each entry is a `server.json` with:
 │  │   ├─ FileRegistry  static JSON file (URL or path)              │
 │  │   └─ HttpCache     retries + disk cache, shared by all         │
 │  ├─ RegistryStore    registries.json, encrypted header secrets    │
+│  ├─ SkillCatalog     search and read the skills of every source   │
+│  │   ├─ SkillSourceStore   skill-sources.json                     │
+│  │   └─ SkillRepositories  download and unpack a commit           │
+│  ├─ SkillService     skills: plan → apply, list, remove           │
+│  │   ├─ SkillUpdates        newer versions of installed skills    │
+│  │   └─ SkillBackupService  copies of folders before every change │
 │  ├─ Adapters         one per app: paths, format, render, parse    │
-│  ├─ config-io        JSON/JSONC/TOML edits, atomic write, diff    │
+│  ├─ config-io        JSON/TOML/YAML edits, atomic write, diff     │
 │  ├─ InstallService   plan → preview → apply, ownership, uninstall │
 │  ├─ BackupService    copies before every write, restore           │
 │  ├─ StateStore       state.json: what Kumi installed, where       │
-│  ├─ SettingsStore    settings.json                                │
 │  ├─ SecretBox        Electron safeStorage (OS keychain)           │
-│  ├─ runtime          detect npx / uvx / docker / …                │
-│  ├─ health           MCP handshake + tools/list, OAuth sign-in    │
-│  ├─ updater          check, download, install app updates         │
-│  ├─ host             PATH and config vars from the login shell    │
-│  ├─ tls              trust the OS certificate store too           │
-│  └─ log              ~/.kumi/logs/kumi.log                        │
+│  ├─ health           MCP handshake + tools/list                   │
+│  └─ host             PATH and config vars from the login shell    │
 └───────────────────────────────────────────────────────────────────┘
 ```
 
@@ -148,11 +152,20 @@ Each entry is a `server.json` with:
 - **Config I/O**:
   - JSON / JSONC: `jsonc-parser` (`modify` + `applyEdits`).
   - TOML: `smol-toml` for parsing. Kumi only removes whole `[mcp_servers.<name>]` sections it owns and appends freshly rendered ones, so the rest of the file stays byte-identical.
+  - YAML: `js-yaml` for parsing, with text edits that leave the rest of the file byte-identical, like TOML.
 - **MCP client** for health checks: `@modelcontextprotocol/sdk`.
 - **Secrets**: Electron `safeStorage`.
 - **Packaging**: `electron-builder` (dmg + zip for x64 and arm64, NSIS, AppImage + deb). Updates through `electron-updater` on Windows/Linux and a custom macOS updater (§16).
 - **Testing**: Vitest. No E2E yet.
 - **Checks**: `tsc` typecheck. No linter or formatter configured yet.
+
+### Decisions made while building
+- Registry API is `/v0.1`, with a 25s timeout and a disk cache; featured cards load one by one.
+- JSON/JSONC edits may reformat lines next to the edit; TOML stays byte-identical outside Kumi's sections. Every write is guarded.
+- Edits are written directly to config files. Vendor CLIs are not used.
+- On launch, `PATH` and the variables that move apps' configs (`CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `COPILOT_HOME`, …) are read from the user's login shell, because GUI launches don't inherit them.
+- No signing certificates, so macOS builds are ad-hoc signed and Windows builds unsigned; app updates are designed around that (§16).
+- Node only trusts its bundled CAs, so Kumi adds the OS trust store at startup.
 
 ### Canonical model
 
@@ -179,6 +192,9 @@ interface ClientAdapter {
   transports: Transport[];            // supported natively
   bridgeable: Transport[];            // reachable through mcp-remote
   needsRestart: boolean;
+  resolveScope?(scope: ScopeRef): ScopeRef;                   // the folder the app itself would use
+  alsoReads?(env: HostEnv, projectDir?: string): string[];    // other apps' files it reads
+  sideEffects?(env: HostEnv, scope: ScopeRef): Promise<string[]>; // shown in the review
   configPath(env: HostEnv, scope: ScopeRef): string;
   detect(env: HostEnv): Promise<boolean>;
   readServers(text: string, scope: ScopeRef): Record<string, ServerSpec>;
@@ -187,11 +203,11 @@ interface ClientAdapter {
 }
 ```
 
-Adapters are pure text-in, text-out. An adapter's `alsoReads` lists other apps' files its app reads as well (e.g. a project's `.mcp.json` for Qwen Code); the UI marks those apps, but Kumi never writes there for them. `HostEnv` gives them the home folder, platform, environment and a `which`, so tests point everything at a temporary folder. `createJsonAdapter` (`clients/common.ts`) builds most of them and applies the shared rules:
+The interface is shortened; `src/main/clients/types.ts` has all of it. Editing a config is pure text-in, text-out; finding the file may look at the disk. An adapter's `alsoReads` lists other apps' files its app reads as well (e.g. a project's `.mcp.json` for Qwen Code); the UI marks those apps, but Kumi never writes there for them. `HostEnv` gives them the home folder, platform, environment and a `which`, so tests point everything at a temporary folder. `createJsonAdapter` (`clients/common.ts`) builds most of them and applies the shared rules:
 
 - **Bridging** (`adaptTransport`): a `bridgeable` transport becomes `npx -y mcp-remote <url> …`; anything else is rejected.
 - **Windows** (`windowsWrap`): `npx` and other `.cmd` shims become `cmd /c npx …`.
-- **The guard** (`assertOnlyServerChanged`): the parsed file before and after must be equal once the server entry is removed from both, or the edit is refused. Codex (TOML) has its own adapter with the same guard.
+- **The guard** (`assertOnlyServerChanged`): the parsed file before and after must be equal once the server entry is removed from both, or the edit is refused. Codex (TOML), Hermes Agent and goose (YAML) have their own adapters with the same guard.
 
 ---
 
@@ -201,16 +217,15 @@ Adapters are pure text-in, text-out. An adapter's `alsoReads` lists other apps' 
 2. **Discover**: search across registries, featured servers by category, cards with badges.
 3. **Server detail**: description, variants (packages and remotes), required settings, source repo, version.
 4. **Install wizard**:
-   1. **Pick apps**: detected apps first; undetected ones can still be chosen (Kumi creates the file). Compatibility per app, including bridging.
-   2. **Pick scope** per app: User, Project (folder picker), or Local for Claude Code.
-   3. **Pick a variant** if there are several (for example `npx` vs `docker` vs hosted remote).
-   4. **Configure**: generated form with required/optional fields, secrets masked, defaults, validation, help text. Editable server name with collision detection. Then **Test connection** runs as its own step; if it fails, the user can go back, test again or continue anyway.
-   5. **Prerequisites check**: is `npx`/`uvx`/`docker` available?
-   6. **Review**: per-file **diff preview**, secrets masked, plus "What will run".
-   7. **Apply**: back up → write atomically → re-read and validate → record ownership.
-   8. **Result**: per app, a restart hint where needed, and the test result, with Test again.
+   1. **Configure**: pick a variant if there are several (for example `npx` vs `docker` vs hosted remote), then a generated form with required/optional fields, secrets masked, defaults, validation, help text. Editable server name with collision detection. Says so when `npx`/`uvx`/`docker` is missing.
+   2. **Test connection**: if it fails, the user can go back, test again or continue anyway.
+   3. **Choose apps**: detected apps first; undetected ones can still be chosen (Kumi creates the file). Compatibility per app, including bridging, and which other apps will see the server.
+   4. **Scope** per app: Global, Project or Local (folder picker), as far as the app has them.
+   5. **Review**: per-file **diff preview**, secrets masked, plus "What will run".
+   6. **Apply**: back up → write atomically → re-read and validate → record ownership.
+   7. **Result**: per app, a restart hint where needed, and the test result, with Test again.
 5. **Installed**: every server in every app's config (global scope and known project folders), grouped by name and marked *managed*, *partly managed* or *added manually*. Actions: Test connection, Edit (reopens the wizard prefilled, can add more apps), Remove everywhere, and per entry open config / remove. Project folders can be added or untracked. Backups and restore live in Settings.
-6. **Import / discover**: hand-added servers show up in Installed right away; editing one adopts it. Still to do: explicit "adopt", "copy to other apps" as one action, enable/disable, update.
+6. **Import / discover**: hand-added servers show up in Installed right away; editing one adopts it. Still to do: explicit "adopt", "copy to other apps" as one action, enable/disable, updates.
 
 ---
 
@@ -222,7 +237,7 @@ Most apps expect secret values **inline in their config file** (plaintext). Kumi
 |---|---|---|
 | **Inline** | Write the value into the app config. | Done, all apps. |
 | **Client-native secure** | A reference that the app resolves itself. | Dropped: VS Code's `inputs` were the only one, and its Copilot harness doesn't take them. Possible: Codex `env_vars` / `bearer_token_env_var`, `.mcp.json` `${VAR}`. |
-| **Kumi secure launch** (opt-in) | Config points to `kumi-run <server-id>`, a launcher that reads secrets from the OS keychain and `exec`s the real command. | Phase 3. |
+| **Kumi secure launch** (opt-in) | Config points to `kumi-run <server-id>`, a launcher that reads secrets from the OS keychain and `exec`s the real command. | Planned. |
 
 Rules:
 - Never log secret values. Mask them in diffs, "What will run", backups metadata, and the UI.
@@ -299,107 +314,191 @@ Not covered: mirror or proxy settings, editing `.npmrc` and other tool config, a
 
 ```
 kumi/
-├─ PLAN.md · README.md · LICENSE (MIT)
+├─ PLAN.md · TASKS.md · README.md · LICENSE (MIT)
 ├─ package.json · electron.vite.config.ts · electron-builder.yml · vitest.config.mts
 ├─ build/                       # icons (icon.svg → png/icns via `npm run icon`)
-├─ scripts/
+├─ scripts/                     # release, Homebrew casks, release levels, icon
 ├─ .github/workflows/           # ci.yml, release.yml (Versu), publish.yml, docs.yml
 ├─ src/
 │  ├─ main/
 │  │  ├─ index.ts               # app lifecycle, windows
 │  │  ├─ ipc.ts                 # handlers + zod schemas
 │  │  ├─ host.ts                # login-shell PATH and config vars
-│  │  ├─ settings.ts · tls.ts · log.ts
+│  │  ├─ settings.ts · tls.ts · log.ts · download.ts
+│  │  ├─ bundles/               # MCP Bundles: download, check, unpack, clean up
 │  │  ├─ catalog/               # catalog, registry (API), file, http cache, sources
 │  │  ├─ clients/               # types, common, one file per app
-│  │  ├─ config-io/             # json, toml, fs (atomic write), diff
+│  │  ├─ config-io/             # json, toml, yaml, fs (atomic write), diff
 │  │  ├─ install/               # service: plan, apply, uninstall
 │  │  ├─ secrets/
 │  │  ├─ runtime/               # detect npx/uvx/docker
-│  │  ├─ health/                # check, oauth
+│  │  ├─ health/                # check, oauth, network and download failures
+│  │  ├─ skills/                # sources, git, scan, plan and apply, updates, backups
 │  │  ├─ state/                 # store, backups
 │  │  └─ updater/               # github feed, version, install kind, installers, service
 │  ├─ preload/
 │  ├─ renderer/src/
-│  │  ├─ pages/                 # Welcome, Discover, ServerDetail, Installed, Settings, About
-│  │  ├─ components/            # InstallWizard, FieldInput, CustomServerForm, RegistryDialog, Updates, ui
+│  │  ├─ pages/                 # Welcome, Discover, ServerDetail, SkillDetail, Installed, InstalledSkills, Settings, About
+│  │  ├─ components/            # InstallWizard, SkillWizard, CustomServerForm, RegistryDialog, Updates, ui, …
 │  │  └─ lib/
-│  └─ shared/                   # api, types, registry schema, variants, featured
+│  └─ shared/                   # api, types, registry schema, variants, featured, mcpb, skill, private networks and registries
 ├─ tests/
 │  ├─ fixtures/configs/ · fixtures/registry/
 │  └─ *.test.ts
 └─ docs/                        # VitePress site (own package): guide, reference, contributing
 ```
 
-`packages/kumi-run/` (secure-launch shim) arrives with Phase 3.
+`packages/kumi-run/` will hold the secure-launch shim (§6) once it's built.
 
 ---
 
-## 11. Roadmap
+## 11. Agent Skills
 
-> **Status (2026-11-22):** v0.2.0. Phase 0 and the Phase 1 MVP are done, most of Phase 2, and the first Phase 3 apps (Junie, Air in JetBrains IDEs, Zed). Decisions made while building:
-> - Registry API is `/v0.1`, with a 25s timeout and a disk cache; featured cards load one by one.
-> - JSON/JSONC edits may reformat lines next to the edit; TOML stays byte-identical outside Kumi's sections. Every write is guarded.
-> - Edits are written directly to config files. Vendor CLIs are not used.
-> - On launch, `PATH` and the variables that move apps' configs (`CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `COPILOT_HOME`, …) are read from the user's login shell, because GUI launches don't inherit them.
-> - No signing certificates, so macOS builds are ad-hoc signed and Windows builds unsigned; app updates are designed around that (§16).
-> - Node only trusts its bundled CAs, so Kumi adds the OS trust store at startup.
+Skills are folders with a `SKILL.md` that teach an agent how to do a task. Users browse them from sources they choose, review every file, install them for *All compatible apps* or *Only these apps*, globally or in a project, and then update, move or remove them. The code is described in `docs/contributing/architecture.md`.
 
-### Phase 0: Foundations
-- [x] Scaffold electron-vite + React + TS + Tailwind. Vitest.
-- [ ] ESLint/Prettier (or Biome).
-- [x] Electron security baseline (sandbox, CSP, typed IPC bridge).
-- [x] CI: GitHub Actions matrix (macOS, Windows, Linux) running typecheck, tests, and build.
-- [x] `config-io`: format-preserving JSON, JSONC, and TOML edit with atomic write and backup.
+**Principles**
 
-### Phase 1: MVP
-- [x] Canonical `ServerSpec` and `ClientAdapter` interface.
-- [x] Adapters: Claude Desktop, Claude Code (user + local + project), VS Code (user + workspace), Cursor (user + project), Codex (user), with fixture tests.
-- [x] Catalog: official registry client, local cache, search, and the detail page.
-- [x] Dynamic form from `environmentVariables`, `packageArguments`, and `headers`.
-- [x] Install wizard: apps → scope → variant → configure → prereqs → diff → apply.
-- [x] Installed view: grouped list, uninstall, edit, open config, project folders, restore backup.
-- [x] StateStore and ownership tracking.
-- [x] Inline secrets mode, plus VS Code `inputs` mode (dropped later, see §6).
-- [x] Unsigned builds for all three OSes (release workflow).
+- **One format.** Kumi uses the [Agent Skills](https://agentskills.io/specification) standard and installs a skill's files byte for byte. It never converts a skill per app. In a rough scan of 967 published skills, about 95% used only the standard's fields, and most apps tolerate the rest.
+- **Shared folder first.** `~/.agents/skills/` is the default place: one main copy to update, and apps added later that read it get the skill too. App folders are used only where an app doesn't read the shared one, or when the user wants specific apps.
+- **Tell the truth about reach.** Some folders are read by several apps. The wizard says who will see the skill, including apps the user didn't pick.
+- **Same safety as configs** (§7): preview, conflict check, backup, ownership, read back.
+- **Pinned to a commit**, updated only when the user says so. A skill is instructions the agent follows, so a silent change is a security problem.
 
-### Phase 2: Polish & trust
-- [x] Multiple registries: MCP Registry API and static JSON files, with headers and encrypted secrets, merged search, refresh.
-- [x] Custom servers (form).
-- [ ] Curated overlay repo (started: `src/shared/featured.ts`): icons, overrides, verified, compatibility notes, denylist.
-- [x] Health check / Test connection, including OAuth sign-in and SSE fallback.
-- [ ] Import existing servers (done: listed, editing adopts them). Still: explicit adopt and "copy to other apps".
-- [ ] Update detection (new registry version → update across apps).
-- [ ] Enable/disable an installed server.
-- [x] GitHub Copilot CLI, OpenCode and Pi adapters.
-- [ ] Use vendor CLIs (`claude mcp`, `code --add-mcp`, `codex mcp`) when present.
-- [x] Remote-server bridging for apps without a transport (`mcp-remote`).
-- [x] Release pipeline (GitHub Releases) and Homebrew cask (bumped by hand).
-- [x] Docs site (VitePress on GitHub Pages).
-- [x] Log file; OS certificate trust.
-- [x] MCP Bundles (`mcpb`, §3): download and hash check, form from the manifest, cleanup, restore.
-- [ ] Private networks (§8): failure causes, Settings patterns, registry `private` flag.
-- [ ] Private package registries (§8): registry flags in commands, badge, download failures in Test.
-- [ ] Warn when Claude Code is running; watch config files for external changes.
-- [ ] Code signing, notarization.
-- [ ] App updates: see [§16](#16-app-updates) (in-app on all platforms done; Homebrew tap bump left).
+**Not planned:** hooks, subagents, commands and `AGENTS.md`; writing or editing skills, running their scripts, or testing whether a skill works well; Claude Desktop chat (skills are uploaded in the app) and Air in JetBrains IDEs (managed in the IDE).
 
-### Agent Skills
-Designed in [PLAN-SKILLS.md](PLAN-SKILLS.md), with tasks in [TASKS-SKILLS.md](TASKS-SKILLS.md).
-- [x] Install skills from GitHub repositories for all compatible apps or only some; list and remove them. Tested on macOS and Linux, not yet on Windows.
-- [ ] Keep them up to date: updates with a diff, changing apps, restoring a backup.
-- [ ] More sources: GitLab, website indexes, private repositories, local folders.
+### 11.1 Which app reads which folder
 
-### Phase 3: Power features
-- [ ] `kumi-run` secure-launch shim with OS keychain.
-- [ ] MCP Bundle signatures.
-- [ ] Bundles: pin a Node/Python version found in nvm, fnm, Volta, asdf, mise or pyenv (§3).
-- [ ] Bundles in project scope, through a `kumi-run mcpb` launcher (§3).
-- [ ] Client-native secrets for Codex (`env_vars`, `bearer_token_env_var`) and `.mcp.json` (`${VAR}`).
-- [ ] More apps: done Junie, Air in JetBrains IDEs, Zed, Visual Studio. Next: Windsurf, Cline, Gemini CLI, JetBrains Copilot, Continue.
-- [ ] Profiles / bundles ("Web dev pack": install N servers at once) and export/import of a setup.
-- [ ] Deep links: `kumi://install?server=io.github.foo/bar`, so websites can show an "Install with Kumi" button.
-- [ ] Companion `kumi` CLI for headless and CI use.
+The core domain knowledge, like §2. It's data in `src/main/skills/apps.ts`, covers 20 apps, and every row needs a test. The full tables, global and project, are in `docs/reference/apps.md`, which also says which rows were seen working and which come from docs or source code. Check them against vendor docs when touching them. What follows from the data:
+
+- **Codex and Zed can't be targeted alone**, because they only read the shared folder. Under *Only these apps* they're shown disabled, with the reason. In a project, the same goes for Antigravity and OpenClaw.
+- **VS Code, Copilot CLI and Visual Studio share `~/.copilot/skills/`**, so picking one also reaches the others.
+- **Choosing only Claude Code also reaches** Grok Build, OpenCode, goose, Devin, Visual Studio, VS Code's Local mode and Kilo Code's CLI.
+- **Reach is computed, not written by hand:** given the folders a skill goes into, list every app that reads any of them.
+- **Antigravity reads the shared folder** although its docs don't say so. Check again if a new version stops listing skills.
+
+### 11.2 Where a skill is installed
+
+A **placement** is one folder Kumi creates (or one link), at `<skills folder>/<skill name>`. The name is the one in `SKILL.md`, not the repository's folder name: the standard says they must match, and VS Code can skip a skill when they don't.
+
+**All compatible apps**
+
+| Placement | Global | Project |
+|---|---|---|
+| Shared folder | Copy, always | Copy, always |
+| Claude Code | **Link** to the shared copy | **Copy**: links in Git break on Windows checkouts without symlink support |
+| Hermes Agent | Copy | None: it reads the shared folder |
+| Kiro | Copy: only its CLI reads the shared folder, and Kiro IDE doesn't follow links | Copy |
+
+- The app-specific placements are added only for apps Kumi detects. If one is installed later, Installed shows one line, "Some apps can't see all your skills", with one **Review** that adds them all. It never happens by itself.
+- On Windows, a global link is a directory junction, which needs no administrator rights. If linking fails, Kumi copies instead and records that.
+- If two skills folders are the same real folder (people link `~/.claude/skills` to `~/.agents/skills`), Kumi resolves the real paths first and creates one placement.
+
+**Only these apps:** one copy in each chosen app's own folder, and nothing in the shared folder. Apps that share a folder produce one placement.
+
+**Switching between them:** new placements always come before removals, so a failure never leaves the user with nothing. *All → Only* first lists the apps that will lose the skill, and asks. It works from the installed files, so it needs no source.
+
+### 11.3 Sources
+
+**Public GitHub repositories**, as `owner/repo` or a link, optionally with a branch or folder:
+
+1. **Find the commit** from the public ref list (`<repo>.git/info/refs?service=git-upload-pack`), which avoids the GitHub API and its limit for signed-out users.
+2. **Download that commit** as `.tar.gz`. Unlike a zip, a tarball keeps scripts executable and marks symlinks.
+3. **Find skills:** every folder with a `SKILL.md`, up to 10 levels deep, skipping `.git` and `node_modules`.
+4. **Cache** the unpacked commit in `~/.kumi/cache/skills/`, and keep the last good copy for offline use.
+
+**Private repositories and every other host** go through the user's own `git`, which already knows how to sign in, instead of a downloader for each host:
+
+- `git ls-remote` for step 1, then a fetch of that one commit into a temporary bare repository and `git archive` for step 2.
+- Only `https` and `ssh`, with prompts off, no hooks, and none of the user's settings while reading files, so a repository can't start a filter.
+- `owner/repo` tries GitHub's public address first, then `git` over https and ssh.
+- On a Mac without developer tools, `/usr/bin/git` only opens an install dialog, so Kumi checks for a real one first.
+
+**Local folders** are for skill authors. Kumi copies the folder and uses a hash of the copy as its version, so review and install work as for a commit. It looks for changes every time, without a refresh.
+
+**Untrusted archives:** HTTPS only, with limits on download size, unpacked size and file count. Entries that would land outside the folder are refused. **Symlinks are followed only inside the repository**: some repositories use them for whole skill folders (60 in `microsoft/skills`), so Kumi copies what they point to and lists each skill once. A link that leaves the repository makes that skill not installable, with the reason shown. The `tar` package (version 8; older ones have known problems with untrusted archives) only reads the archive: Kumi writes the files itself and never creates a link from one.
+
+**Suggested repositories** when there are no sources: `anthropics/skills`, `vercel-labs/agent-skills` and `mattpocock/skills`. The user adds them; none is on by default. Not `openai/skills`, which OpenAI has deprecated.
+
+**Ideas for later**
+
+- **Website indexes.** The [discovery draft](https://github.com/cloudflare/agent-skills-discovery-rfc) publishes `/.well-known/agent-skills/index.json`, with a URL and SHA-256 for each skill. Cloudflare, Supabase and Vercel already serve one. It suits private catalogs, and can reuse the encrypted request headers from `RegistryStore`. It's still a draft, so read it again first, and accept only the `$schema` versions Kumi knows.
+- **skills.sh search**, if its terms allow it. Its [documented API](https://skills.sh/docs/api) signs in with a token for apps hosted on Vercel, which a desktop app doesn't have.
+- **Kits:** servers and skills installed together, exported as an [Agent Plugin](https://agent-plugins.org/specification). The records are designed not to block it.
+
+### 11.4 Reading and checking a skill
+
+`src/shared/skill.ts` (pure, used by both processes) parses `SKILL.md` and returns the details plus a list of findings.
+
+| Finding | Level | Behaviour |
+|---|---|---|
+| No `SKILL.md`, unreadable frontmatter, or no `description` | Error | Can't be installed |
+| `name` missing or invalid | Warning | Use the repo's folder name if that is valid; otherwise an error |
+| Frontmatter isn't valid YAML but could still be read | Warning | "Some apps may not load this skill" |
+| Repo folder name differs from `name` | None | Install under `name`; nothing to tell the user |
+| Name reserved by Windows (`con`, `nul`) or Claude Code (`synced`) | Error | Can't be installed |
+| Fields outside the standard | Info | "Some apps ignore these" |
+| Claude Code-only syntax (`$ARGUMENTS`, `!` commands) | Warning | May not work elsewhere |
+| Scripts or executable files | Notice | Listed first in the review |
+| Commands that run by themselves in Claude Code (`!` commands, `hooks`) | Warning | Shown with the exact command |
+| `allowed-tools` that pre-approve a shell | Warning | Shown with the exact value |
+| Invisible or text-direction characters | Warning | Can hide instructions from a reviewer |
+| Mentions MCP servers | Info | Shown as a hint only; useful for kits later |
+
+YAML parsing is lenient, as the standard's client guide recommends: try again with quotes when an unquoted value contains a colon.
+
+These findings help a reviewer. They're not a malware scan, and the UI must not suggest otherwise.
+
+### 11.5 Install, update, remove
+
+`SkillService` follows `InstallService`: plan, preview, apply. It's a separate class because it writes folders, not entries in a config file. Updating, changing apps and restoring a backup are plans too.
+
+**Plan.** Resolve the source to a commit, read the skill, compute placements and reach, then look at each destination:
+
+| What's there | Result |
+|---|---|
+| Nothing | Create |
+| Kumi's own, unchanged | Replace |
+| Kumi's own, edited since | Show the differences; ask before replacing |
+| Not Kumi's | Refuse unless the user confirms |
+| Already this version, in Kumi's own copy | Write nothing |
+| A link that leads to the shared copy | Use it as it is, whoever made it |
+| Any other link | Refuse. Never write through it |
+
+A plan is valid for 30 minutes and keeps a **fingerprint** of each destination: a SHA-256 over its sorted relative paths, file contents and executable bits, ignoring `.DS_Store`.
+
+**Apply.** The user confirms folder by folder, and nothing is written until every edited or foreign folder is confirmed. Then, for each placement, shared copy first:
+
+1. Check the fingerprint still matches the plan. If not, stop and ask for a new review.
+2. Write the new folder under a temporary name **next to** the skills folder, not inside it, so no app picks up a half-written skill.
+3. Copy the old folder to a backup, move it aside, then rename the new one into place. If that rename fails, put the old one back.
+4. Read it back, compare fingerprints, and record the placement.
+
+Results are reported per placement. If the shared copy fails, Kumi stops there, since links would lead nowhere. If another one fails, the others stay. Only what succeeded is recorded.
+
+**Update.** Compares the source's latest commit with the installed one, then fingerprints, so a commit that didn't touch this skill isn't reported. The user sees a file-by-file diff, with new scripts and findings highlighted, and every placement is updated together. For edited files Kumi offers **Keep mine** (remembered for that version) or **Replace with the new version**; it doesn't merge. If the skill is gone from the source, say so and leave the installed copy alone. In a project, Kumi's record catches up by itself after a teammate's update is pulled.
+
+**Remove.** Removes every placement Kumi made, or single per-app copies, and says which apps lose the skill. A link is removed only if it still points to Kumi's shared copy. Edited copies need a second confirmation, and a backup is kept either way. A skills folder is removed only if Kumi created it and it's empty.
+
+**Backups** are whole folders in `~/.kumi/backups/skills/` with their own index, the last 5 per destination. A backup holds Kumi's record of the skill, so restoring brings it back for the apps that had it.
+
+### 11.6 Data
+
+Types are in `src/shared/skill.ts`. `~/.kumi/state.json` has a `skills` list next to the servers, `~/.kumi/skill-sources.json` the sources the user added.
+
+**Other tools use these folders too.** Vercel's `skills` CLI installs to the same shared folder and keeps its own list in `~/.agents/.skill-lock.json` or `$XDG_STATE_HOME/skills/.skill-lock.json`, and `skills-lock.json` in a project. Kumi reads that file to show "added by the skills CLI" ("added manually" for others), never writes it, and never replaces or removes a skill it didn't install without the user confirming.
+
+### 11.7 Interface
+
+- **Discover** and **Installed** have a **MCP servers | Skills** switch. The sidebar's Installed count covers both.
+- **Install:** Review → Where → Confirm → Done. The app list is always there: under *All compatible apps* it's ticked and locked, under *Only these apps* the same rows can be picked. Nothing opens or moves. Apps that aren't detected are shown with a badge.
+- **Project scope** notes that the files are likely to be committed, so teammates get the skill too.
+- The window sends app ids, a scope and a project folder, never a path to write to.
+
+### 11.8 Security
+
+- A skill can tell the agent to run commands with the user's permissions. The wizard says so, and shows every file before install. Files are shown as plain text, never as HTML.
+- Kumi never runs anything from a skill.
+- Showing a skill's repository isn't an endorsement. No "verified" badge until something backs it.
 
 ---
 
@@ -410,15 +509,19 @@ Current suites (`tests/`, Vitest, run in Node without Electron):
 | Suite | Covers |
 |---|---|
 | `adapters.test.ts` | Every adapter: round-trips, bridging, Windows wrapping, golden tests against fixture configs (compared byte for byte; `.gitattributes` keeps them LF). |
-| `config-io.test.ts` | Format-preserving JSON/JSONC/TOML edits, atomic writes. |
+| `config-io.test.ts` | Format-preserving JSON/JSONC/TOML/YAML edits, atomic writes. |
 | `install-service.test.ts` | Plan, apply, uninstall and backups on a temp home, including a file changing between plan and apply. |
 | `catalog.test.ts` | Registry clients against recorded responses, merged search, registry storage and headers. |
 | `variants.test.ts` | `server.json` → form fields → `ServerSpec`. |
 | `health-oauth.test.ts` | OAuth detection and sign-in flow. |
+| `mcpb.test.ts`, `bundles.test.ts` | MCP Bundles: manifest → form → `ServerSpec`, download and hash check, cleanup, restore. |
+| `private-network.test.ts`, `package-registry.test.ts` | Host patterns and the registry flag; launch commands and sign-in advice for private registries. |
+| `skill*.test.ts`, `state-skills.test.ts` | Skills: parsing and findings, placements and reach for every app, links and junctions, sources and Git, untrusted archives, plan and apply, updates, backups, and that removing leaves the folders as they were. |
 | `updater.test.ts` | Version comparison, channels, install kind, downloads, macOS blockers, password install, service state machine. |
-| `tls.test.ts`, `log.test.ts` | Certificate loading, log rotation. |
+| `release-levels.test.ts`, `homebrew-cask.test.ts` | Important and required releases; the casks. |
+| `runtime.test.ts`, `semver.test.ts`, `download.test.ts`, `tls.test.ts`, `log.test.ts` | `PATH` and runtimes, version ranges, downloads, certificate loading, log rotation. |
 
-Still to do:
+Planned:
 - **Round-trip property tests**: `readServers(upsert(spec)) == spec` for generated specs on every adapter.
 - **E2E (Playwright + Electron)**: browse → install into a fake home → assert files written → uninstall → assert byte-identical.
 - **Manual smoke matrix** per release: open each real app and confirm the server shows up and works.
@@ -437,13 +540,17 @@ Still to do:
 | Incomplete registry metadata (missing env vars) | Custom servers today; overlay overrides later. |
 | Windows path and quoting quirks (`npx` → `npx.cmd`, `cmd /c`) | `windowsWrap` in adapters, Windows CI. |
 | Corporate networks (TLS interception, internal CAs) | OS trust store added at startup. |
+| Apps change which skills folders they read | One table with tests (§11.1), checked against vendor docs. |
+| A malicious skill | Review, findings, pinned commits, diffs on update. Kumi can't judge intent, and says so. |
+| Losing a user's edits to a skill | Fingerprints, backups, and asking before replacing. Hermes edits its own skills, so they show as *Edited*. |
+| Very large skill repositories | Size limits with a clear message; one download per commit. |
 | No signing certificates | Ad-hoc / unsigned builds, custom macOS updater, quarantine instructions in docs. |
 
 ---
 
 ## 14. Open questions
 
-Settled: distribution is GitHub Releases plus a Homebrew cask; the license is MIT; the default secrets mode is inline; the name is Kumi.
+Settled: distribution is GitHub Releases plus Homebrew casks; the license is MIT; secrets go inline into the config files (§6); the name is Kumi.
 
 1. **More distribution**: winget, Snap/Flatpak?
 2. **Catalog scope**: also index other sources (Smithery, Glama, mcp.so) where their terms allow, or leave that to user-added registries?
@@ -478,11 +585,11 @@ Releases go to GitHub with electron-builder's `latest.yml`, `latest-mac.yml`, `l
 
 **Never restart on its own.** Kumi edits config files, so it must not quit in the middle of the install wizard. Updates install on quit or when the user clicks "Restart to update".
 
-### Phases
-- [x] **1. Check and notify, everywhere.** `src/main/updater/` checks GitHub Releases on startup and every 6 hours (packaged builds only). Settings: `autoCheckUpdates` (on) and `updateChannel` (`stable` / `prerelease`, since `-rc` tags become prereleases). About has "Check for updates". A dismissible banner offers release notes plus Download (opens the release page) or the brew command.
-- [x] **2. In-app on Windows and AppImage.** `ElectronInstaller` (`NsisUpdater` / `AppImageUpdater`) behind the `Installer` interface. The service downloads in the background once a check finds a newer release, then shows "Restart to update". `autoInstallOnAppQuit` installs on quit. Not yet run on a real Windows or Linux machine.
-- [x] **3. Custom macOS updater** (`MacInstaller`, described above), for non-Homebrew installs. Tested end to end with packaged builds: 0.1.5 → 0.1.6, both through "Restart to update" and by quitting.
-- [x] **4. Important and required updates.** `Kumi-Update` trailers on the tag (`important` / `required`, optional reason and platforms; `npm run release:required`). Every release's notes start with hidden lines for the requirements still in force (`<!-- kumi:required 2.0.0 platforms=mac reason -->`), which the workflow carries forward from the previous release and prunes (`scripts/release-levels.mjs`, used by the workflow and the release script; Kumi reads the lines with its own parser in `src/main/updater/levels.ts`, and a contract test keeps the two in step). So the newest release alone forces someone several releases behind; Kumi updates to the latest. Markers are remembered in `state.json`, never withdrawn, and acted on even with `autoCheckUpdates` off, which now only silences ordinary releases. The first check runs at startup. `important`: a banner that can't be dismissed. `required`: a full-window screen (update, release notes, log, About, Quit), and IPC refuses everything else (`ALLOWED_WHILE_UPDATE_REQUIRED`). Dev builds ignore markers unless `KUMI_UPDATE_FEED` is set.
-- [ ] Release workflow bumps the Homebrew tap (version and both hashes), so brew users get updates as soon as releases ship.
+### How it works
+- **Check and notify, everywhere.** `src/main/updater/` checks GitHub Releases on startup and every 6 hours (packaged builds only). Settings: `autoCheckUpdates` (on) and `updateChannel` (`stable` / `prerelease`, since `-rc` tags become prereleases). About has "Check for updates". A dismissible banner offers release notes plus Download (opens the release page) or the brew command.
+- **In-app on Windows and AppImage.** `ElectronInstaller` (`NsisUpdater` / `AppImageUpdater`) behind the `Installer` interface. The service downloads in the background once a check finds a newer release, then shows "Restart to update". `autoInstallOnAppQuit` installs on quit.
+- **Custom macOS updater** (`MacInstaller`, described above), for non-Homebrew installs. Tested end to end with packaged builds: 0.1.5 → 0.1.6, both through "Restart to update" and by quitting.
+- **Important and required updates.** `Kumi-Update` trailers on the tag (`important` / `required`, optional reason and platforms; `npm run release:required`). Every release's notes start with hidden lines for the requirements still in force (`<!-- kumi:required 2.0.0 platforms=mac reason -->`), which the workflow carries forward from the previous release and prunes (`scripts/release-levels.mjs`, used by the workflow and the release script; Kumi reads the lines with its own parser in `src/main/updater/levels.ts`, and a contract test keeps the two in step). So the newest release alone forces someone several releases behind; Kumi updates to the latest. Markers are remembered in `state.json`, never withdrawn, and acted on even with `autoCheckUpdates` off, which now only silences ordinary releases. The first check runs at startup. `important`: a banner that can't be dismissed. `required`: a full-window screen (update, release notes, log, About, Quit), and IPC refuses everything else (`ALLOWED_WHILE_UPDATE_REQUIRED`). Dev builds ignore markers unless `KUMI_UPDATE_FEED` is set.
+- **Homebrew.** The publish workflow updates the casks in `tvcsantos/homebrew-kumi` (version and both hashes): `kumi@rc` for a release candidate, both casks for a stable release.
 
 **Testing.** Unit tests cover version comparison, channel selection, install-kind detection, the yml/zip choice, download verification, the macOS blockers, the password install (the real script, run without root) and the service's state machine. For a run end to end, set `KUMI_UPDATE_FEED` to a local server. It answers `/releases` like GitHub's API and serves `/download/v<version>/<file>`: `latest-mac.yml` and the zip for macOS, `latest.yml` / `latest-linux.yml` and the installer elsewhere (electron-updater uses a generic feed there). Build the old and new apps with `electron-builder --mac dir -c.extraMetadata.version=<new>`.

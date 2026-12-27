@@ -200,7 +200,7 @@ src/renderer/    React UI
 tests/           Vitest suites with real-world config and registry fixtures
 ```
 
-See [PLAN.md](PLAN.md) for the design and roadmap, and [PLAN-SKILLS.md](PLAN-SKILLS.md) for skills.
+See [PLAN.md](PLAN.md) for the design and [TASKS.md](TASKS.md) for what's done and what's next.
 
 ## License
 
