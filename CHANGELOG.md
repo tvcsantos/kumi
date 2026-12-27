@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- Next Version Placeholder -->
 
+## [0.14.0-rc.2](https://github.com/tvcsantos/kumi/compare/v0.14.0-rc.1...v0.14.0-rc.2) - 2026-12-27
+
+### 🐛 Bug Fixes
+
+* Leave kumi@rc installs to Homebrew ([708836b](https://github.com/tvcsantos/kumi/commit/708836b2329c9ab4d560f65c3804e2fe98f1e109))
+
+### 🔁 CI
+
+* Update the kumi@rc Homebrew cask too ([4dcd16a](https://github.com/tvcsantos/kumi/commit/4dcd16a48a8c4f2a163e7bf73fb75cecc4e9c9a1))
+
 ## [0.14.0-rc.1](https://github.com/tvcsantos/kumi/compare/v0.14.0-rc.0...v0.14.0-rc.1) - 2026-12-27
 
 ### 🐛 Bug Fixes
