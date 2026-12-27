@@ -34,12 +34,12 @@ The default secrets mode for new installs. You can still change it per install. 
 
 ## Updates
 
-Kumi asks GitHub for new releases when it starts and every few hours. Where it can update itself (macOS from the DMG, Windows, AppImage), it downloads the update in the background and installs it when you quit or click **Restart to update**. Homebrew installs show the `brew upgrade --cask kumi` command, and `.deb` installs link to the new package.
+Kumi asks GitHub for new releases when it starts and every few hours. Where it can update itself (macOS from the DMG, Windows, AppImage), it downloads the update in the background and installs it when you quit or click **Restart to update**. Homebrew installs show the `brew upgrade` command for their cask, and `.deb` installs link to the new package.
 
 If macOS asked for a password when you dragged Kumi to Applications, your account can't replace the app by itself. Kumi still downloads the update, but installs it only when you click **Install update** and enter an administrator's name and password in the macOS prompt. Cancel, and you stay on the version you have. To update without a password, keep Kumi in the **Applications** folder inside your home folder instead.
 
 - **Check for updates automatically**: on by default. When it's off, Kumi still checks, but only tells you about important and required updates. **Check for updates** on the About page always looks.
-- **Channel**: stable releases only, or release candidates too.
+- **Channel**: stable releases only, or release candidates too. With Homebrew, the [cask you installed](./installation#homebrew) decides this: `kumi` has stable releases, and `kumi@rc` has release candidates too.
 
 Some releases are marked:
 

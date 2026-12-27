@@ -29,6 +29,13 @@ This installs Kumi into `/Applications` and picks the right build for your Mac. 
 brew upgrade --cask kumi
 ```
 
+To try release candidates, use the `kumi@rc` cask. It moves on to the stable release once that's out. The two casks can't be installed together, so uninstall one first. Your settings are kept:
+
+```bash
+brew uninstall --cask kumi
+brew install --cask tvcsantos/kumi/kumi@rc
+```
+
 ### Disk image
 
 Open the `.dmg` and drag **Kumi** to **Applications**.

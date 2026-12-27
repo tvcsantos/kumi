@@ -10,7 +10,7 @@ import { ClientMark, scopeLabel } from '../components/bits';
 import { RegistryDialog } from '../components/RegistryDialog';
 import { AddSkillSource } from '../components/AddSkillSource';
 import { SkillChangeDialog } from '../components/SkillChangeDialog';
-import { useCheckForUpdates } from '../components/Updates';
+import { useCheckForUpdates, useUpdateStatus } from '../components/Updates';
 import { Badge, Button, Input, PageHeader, Segmented, Select, Spinner } from '../components/ui';
 import { api, errorMessage } from '../lib/api';
 import { useAppNames, useRecheckRuntimes, useRecheckRuntimesOnFocus, useRefreshSkills, useRegistries, useRuntimes, useSkillSearch, useSkillSources } from '../lib/hooks';
@@ -369,6 +369,7 @@ export function Settings() {
     onError: () => void queryClient.invalidateQueries({ queryKey: ['settings'] }),
   });
   const checkUpdates = useCheckForUpdates();
+  const fixedChannel = useUpdateStatus().data?.fixedChannel;
   const restore = useMutation({
     mutationFn: api.backupsRestore,
     onSuccess: () => {
@@ -415,7 +416,8 @@ export function Settings() {
         </label>
         <p className="mt-1 ml-6 text-xs text-muted">When this is off, Kumi still checks, but only tells you about important and required updates.</p>
         <Select
-          value={settings.data?.updateChannel ?? 'stable'}
+          value={fixedChannel ?? settings.data?.updateChannel ?? 'stable'}
+          disabled={!!fixedChannel}
           // Look again right away, so the banner and About match the new channel.
           onChange={(e) => save.mutate({ updateChannel: e.target.value as UpdateChannel }, { onSuccess: () => checkUpdates.mutate() })}
           className="mt-3 max-w-md"
@@ -424,6 +426,21 @@ export function Settings() {
           <option value="stable">Stable releases</option>
           <option value="prerelease">Stable releases and release candidates</option>
         </Select>
+        {fixedChannel && (
+          <p className="mt-1.5 text-xs text-muted">
+            {fixedChannel === 'stable' ? (
+              <>
+                Installed with Homebrew's <code className="font-mono">kumi</code> cask, which only has stable releases. For release candidates, use{' '}
+                <code className="font-mono">kumi@rc</code> instead.
+              </>
+            ) : (
+              <>
+                Installed with Homebrew's <code className="font-mono">kumi@rc</code> cask, which has both. For stable releases only, use{' '}
+                <code className="font-mono">kumi</code> instead.
+              </>
+            )}
+          </p>
+        )}
       </Section>
 
       <Section title="Apps" description="Where each app keeps its MCP configuration and its skills on this machine.">

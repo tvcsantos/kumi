@@ -91,7 +91,7 @@ export function Select({ size = 'md', className, children, ...rest }: Omit<Selec
     <div className={cx('relative', size === 'md' && 'w-full', className)}>
       <select
         className={cx(
-          'w-full appearance-none rounded-lg border border-line bg-panel pl-2.5 text-ink focus:border-accent focus:ring-3 focus:ring-accent/12 focus:outline-none',
+          'w-full appearance-none rounded-lg border border-line bg-panel pl-2.5 text-ink focus:border-accent focus:ring-3 focus:ring-accent/12 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50',
           size === 'sm' ? 'h-8 pr-8 text-xs' : 'h-9 pr-9 text-sm',
         )}
         {...rest}

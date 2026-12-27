@@ -22,7 +22,7 @@ import { StateStore } from './state/store';
 import { trustSystemCertificates } from './tls';
 import { createInstaller } from './updater/create';
 import { releaseFeed } from './updater/github';
-import { detectInstallKind } from './updater/install-kind';
+import { detectInstall } from './updater/install-kind';
 import { releasePlatform } from './updater/levels';
 import { bundlePath } from './updater/mac-installer';
 import { UpdateService } from './updater/service';
@@ -115,7 +115,7 @@ async function startServices(): Promise<Services> {
     .list()
     .then((list) => repositories.cleanup(list.map((source) => source.id)))
     .catch((e: Error) => log('warn', 'skills', `Clean-up failed: ${e.message}`));
-  const installKind = detectInstallKind({
+  const { kind: installKind, cask } = detectInstall({
     platform: process.platform,
     isPackaged: app.isPackaged,
     env: process.env,
@@ -127,6 +127,7 @@ async function startServices(): Promise<Services> {
   const updates = new UpdateService({
     currentVersion: app.getVersion(),
     installKind,
+    cask,
     installer: createInstaller(installKind, feed),
     platform: releasePlatform(process.platform),
     markers: { load: () => state.updateMarkers(), save: (m) => state.setUpdateMarkers(m) },

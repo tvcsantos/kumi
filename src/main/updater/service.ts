@@ -12,7 +12,7 @@ import { log } from '../log';
 import { InstallCancelled } from './admin-install';
 import { checkReleases, RELEASES_URL } from './github';
 import type { Installer } from './installer';
-import { updateCommand } from './install-kind';
+import { brewUpgrade, CASKS, type Cask } from './install-kind';
 import { mergeMarkers, urgencyOf, type ReleasePlatform, type UpdateMarker } from './levels';
 import { isNewer } from './version';
 
@@ -27,6 +27,8 @@ export interface MarkerStore {
 export interface UpdateServiceOptions {
   currentVersion: string;
   installKind: InstallKind;
+  /** The Homebrew cask Kumi came from. It decides the channel, as `brew upgrade` only installs what the cask has. */
+  cask?: Cask;
   settings: () => Promise<Pick<Settings, 'autoCheckUpdates' | 'updateChannel'>>;
   /** Installs updates in place; null leaves them to the user or a package manager. */
   installer?: Installer | null;
@@ -67,7 +69,8 @@ export class UpdateService {
       installKind: opts.installKind,
       inApp: !!opts.installer,
       manualReason: MANUAL_REASONS[opts.installKind],
-      command: updateCommand(opts.installKind),
+      command: opts.cask && brewUpgrade(opts.cask),
+      fixedChannel: opts.cask && CASKS[opts.cask],
       dismissed: false,
     };
   }
@@ -80,7 +83,7 @@ export class UpdateService {
   /** Reads remembered markers, so a required update applies before the first check. Call once, before the window asks. */
   async load(): Promise<void> {
     try {
-      this.channel = (await this.opts.settings()).updateChannel;
+      this.channel = this.status.fixedChannel ?? (await this.opts.settings()).updateChannel;
       if (!this.opts.ignoreMarkers) this.markers = mergeMarkers((await this.opts.markers?.load()) ?? [], [], this.opts.currentVersion);
     } catch {
       // Nothing remembered; the first check finds the markers again.
@@ -196,7 +199,7 @@ export class UpdateService {
     const now = this.opts.now ?? Date.now;
     await this.checkBlocker();
     const { autoCheckUpdates, updateChannel } = await this.opts.settings();
-    this.channel = updateChannel;
+    this.channel = this.status.fixedChannel ?? updateChannel;
     // Automatic checks are off: look for marked releases without the user seeing a check happen.
     const quiet = background && !autoCheckUpdates && !this.urgency();
     // A download in progress or waiting to install stays what the user sees; the check runs behind it.
@@ -206,7 +209,7 @@ export class UpdateService {
     try {
       const { latest, markers } = await checkReleases(
         this.opts.fetch ?? fetch,
-        updateChannel,
+        this.channel,
         this.opts.platform,
         `Kumi/${this.opts.currentVersion}`,
         this.opts.releasesUrl ?? RELEASES_URL,

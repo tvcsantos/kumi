@@ -14,7 +14,7 @@ import { markersIn, mergeMarkers, releasePlatform, urgencyOf, type UpdateMarker 
 import { ADMIN_SCRIPT, adminCommand, adminError, InstallCancelled, type RunAsAdmin } from '../src/main/updater/admin-install';
 import type { Installer } from '../src/main/updater/installer';
 import { bundlePath, downloadVerified, MacInstaller, pickZip } from '../src/main/updater/mac-installer';
-import { BREW_UPGRADE, CASKROOMS, detectInstallKind } from '../src/main/updater/install-kind';
+import { CASKROOMS, detectInstall, type Cask } from '../src/main/updater/install-kind';
 import { CHECK_INTERVAL_MS, UpdateService, type MarkerStore } from '../src/main/updater/service';
 import { compareVersions, isNewer, parseVersion } from '../src/main/updater/version';
 
@@ -58,24 +58,26 @@ describe('versions', () => {
 });
 
 describe('install kind', () => {
-  const facts = (over: Partial<Parameters<typeof detectInstallKind>[0]>) =>
-    detectInstallKind({ platform: 'darwin', isPackaged: true, env: {}, exists: () => false, ...over });
+  const facts = (over: Partial<Parameters<typeof detectInstall>[0]>) =>
+    detectInstall({ platform: 'darwin', isPackaged: true, env: {}, exists: () => false, ...over });
 
   it('tells Homebrew installs apart from DMG ones', () => {
-    expect(facts({})).toBe('mac');
-    for (const room of CASKROOMS) expect(facts({ exists: (p) => p === room })).toBe('homebrew');
-    const brewed = { exists: (p: string) => p === CASKROOMS[0], home: '/Users/me' };
-    expect(facts({ ...brewed, appPath: '/Applications/Kumi.app' })).toBe('homebrew');
-    expect(facts({ ...brewed, appPath: '/Users/me/Applications/Kumi.app' })).toBe('homebrew');
-    // A second copy elsewhere (say, a DMG download in Downloads) updates itself.
-    expect(facts({ ...brewed, appPath: '/Users/me/Downloads/Kumi.app' })).toBe('mac');
+    expect(facts({})).toEqual({ kind: 'mac' });
+    for (const cask of ['kumi', 'kumi@rc']) {
+      for (const room of CASKROOMS) expect(facts({ exists: (p) => p === `${room}/${cask}` })).toEqual({ kind: 'homebrew', cask });
+      const brewed = { exists: (p: string) => p === `${CASKROOMS[0]}/${cask}`, home: '/Users/me' };
+      expect(facts({ ...brewed, appPath: '/Applications/Kumi.app' })).toEqual({ kind: 'homebrew', cask });
+      expect(facts({ ...brewed, appPath: '/Users/me/Applications/Kumi.app' })).toEqual({ kind: 'homebrew', cask });
+      // A second copy elsewhere (say, a DMG download in Downloads) updates itself.
+      expect(facts({ ...brewed, appPath: '/Users/me/Downloads/Kumi.app' })).toEqual({ kind: 'mac' });
+    }
   });
 
   it('knows the other platforms and dev builds', () => {
-    expect(facts({ isPackaged: false, exists: () => true })).toBe('dev');
-    expect(facts({ platform: 'win32' })).toBe('windows');
-    expect(facts({ platform: 'linux', env: { APPIMAGE: '/home/me/Kumi.AppImage' } })).toBe('appimage');
-    expect(facts({ platform: 'linux' })).toBe('linux-package');
+    expect(facts({ isPackaged: false, exists: () => true })).toEqual({ kind: 'dev' });
+    expect(facts({ platform: 'win32' })).toEqual({ kind: 'windows' });
+    expect(facts({ platform: 'linux', env: { APPIMAGE: '/home/me/Kumi.AppImage' } })).toEqual({ kind: 'appimage' });
+    expect(facts({ platform: 'linux' })).toEqual({ kind: 'linux-package' });
   });
 });
 
@@ -172,10 +174,11 @@ describe('update levels', () => {
 describe('UpdateService', () => {
   afterEach(() => vi.useRealTimers());
 
-  const service = (fetch: Fetch, over: { channel?: UpdateChannel; auto?: boolean; kind?: 'mac' | 'homebrew' | 'dev'; version?: string } = {}) =>
+  const service = (fetch: Fetch, over: { channel?: UpdateChannel; auto?: boolean; kind?: 'mac' | 'dev'; cask?: Cask; version?: string } = {}) =>
     new UpdateService({
       currentVersion: over.version ?? '0.1.3',
-      installKind: over.kind ?? 'mac',
+      installKind: over.cask ? 'homebrew' : (over.kind ?? 'mac'),
+      cask: over.cask,
       platform: 'mac',
       settings: async () => ({ autoCheckUpdates: over.auto ?? true, updateChannel: over.channel ?? 'stable' }),
       fetch,
@@ -183,9 +186,25 @@ describe('UpdateService', () => {
     });
 
   it('reports an available update, and the brew command for Homebrew installs', async () => {
-    const s = service(fakeFetch([rel('v0.1.4')]), { kind: 'homebrew' });
-    expect(s.get()).toMatchObject({ state: 'idle', installKind: 'homebrew', command: BREW_UPGRADE });
+    const s = service(fakeFetch([rel('v0.1.4')]), { cask: 'kumi' });
+    expect(s.get()).toMatchObject({ state: 'idle', installKind: 'homebrew', command: 'brew upgrade --cask kumi' });
     expect(await s.check()).toMatchObject({ state: 'available', latest: { version: '0.1.4' }, checkedAt: 1000, dismissed: false });
+  });
+
+  it('follows the Homebrew cask, whatever the channel setting says', async () => {
+    const releases = fakeFetch([rel('v0.2.0-rc.1', { prerelease: true }), rel('v0.1.4')]);
+    for (const channel of ['stable', 'prerelease'] as const) {
+      const stable = service(releases, { cask: 'kumi', channel });
+      expect(await stable.check()).toMatchObject({ latest: { version: '0.1.4' }, fixedChannel: 'stable', command: 'brew upgrade --cask kumi' });
+      const rc = service(releases, { cask: 'kumi@rc', channel });
+      expect(await rc.check()).toMatchObject({ latest: { version: '0.2.0-rc.1' }, fixedChannel: 'prerelease', command: 'brew upgrade --cask kumi@rc' });
+    }
+    expect(service(releases).get().fixedChannel).toBeUndefined();
+  });
+
+  it('moves kumi@rc on to the stable release', async () => {
+    const releases = fakeFetch([rel('v0.2.0'), rel('v0.2.0-rc.1', { prerelease: true })]);
+    expect(await service(releases, { cask: 'kumi@rc', version: '0.2.0-rc.1' }).check()).toMatchObject({ state: 'available', latest: { version: '0.2.0' } });
   });
 
   it('says up to date when the newest release is this one, or older', async () => {

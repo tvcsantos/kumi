@@ -49,7 +49,7 @@ export interface Settings {
    * checks on startup and every few hours, but only acts on important and required updates.
    */
   autoCheckUpdates: boolean;
-  /** `prerelease` also offers release candidates. */
+  /** `prerelease` also offers release candidates. Homebrew installs follow their cask instead: see `UpdateStatus.fixedChannel`. */
   updateChannel: UpdateChannel;
   /** Hosts the user says are on a private network (VPN, office). */
   privateNetworks: PrivateNetworkPattern[];
@@ -103,6 +103,8 @@ export interface UpdateStatus {
   manualReason?: string;
   /** A shell command that updates this install, when a package manager owns it. */
   command?: string;
+  /** The channel, when the way Kumi was installed decides it instead of the setting. */
+  fixedChannel?: UpdateChannel;
   /** The newest release on the chosen channel, once a check has succeeded. */
   latest?: ReleaseInfo;
   /** Download progress, 0–1, while `downloading`. */
