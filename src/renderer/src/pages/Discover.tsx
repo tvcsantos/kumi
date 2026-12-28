@@ -101,6 +101,8 @@ function ServerList({ onOpen, sides }: { onOpen: (item: CatalogItem) => void; si
   const pages = results.data?.pages ?? [];
   const items = [...new Map(pages.flatMap((p) => p.items).map((i) => [`${i.registryId}\n${i.server.name}`, i])).values()];
   const failures = [...new Map(pages.flatMap((p) => p.failures ?? []).map((f) => [f.registryId, f])).values()];
+  const tooShort = pages[0]?.tooShort ?? [];
+  const tooShortNote = tooShort.map((t) => `${nameOf(t.registryId)} needs at least ${t.minLength} characters`).join(' · ');
   const categoryOf = (item: CatalogItem) => (item.registryId === OFFICIAL_REGISTRY_ID ? FEATURED.find((f) => f.name === item.server.name)?.category : undefined);
   const subtitle =
     enabled.length === 1 && officialOn
@@ -148,7 +150,10 @@ function ServerList({ onOpen, sides }: { onOpen: (item: CatalogItem) => void; si
       )}
 
       <section>
-        <h2 className="mb-3 text-sm font-semibold">{q ? `Results for “${q}”` : 'All servers'}</h2>
+        <h2 className="mb-3 text-sm font-semibold">
+          {q ? `Results for “${q}”` : 'All servers'}
+          {items.length > 0 && tooShort.length > 0 && <span className="ml-2 font-normal text-muted">{tooShortNote}</span>}
+        </h2>
         {failures.length > 0 && !results.error && (
           <div className="mb-3">
             <Callout tone="warn" icon={<TriangleAlert className="size-4" />}>
@@ -171,6 +176,10 @@ function ServerList({ onOpen, sides }: { onOpen: (item: CatalogItem) => void; si
               </Button>
             </div>
           </Callout>
+        ) : items.length === 0 && tooShort.length > 0 ? (
+          <Empty icon={<Search className="size-8" />} title="Keep typing">
+            {tooShortNote}.
+          </Empty>
         ) : items.length === 0 ? (
           <Empty icon={<Search className="size-8" />} title="No servers found">
             Try a different search, or add a custom MCP server from the Installed page.

@@ -141,6 +141,8 @@ export interface CatalogPage {
   nextCursor?: string;
   /** Registries that couldn't be searched; their servers are missing from this page. */
   failures?: { registryId: string; error: string }[];
+  /** Registries that only search from `minLength` characters, so the query was too short for them. */
+  tooShort?: { registryId: string; minLength: number }[];
 }
 
 /** One form field generated from registry metadata. */

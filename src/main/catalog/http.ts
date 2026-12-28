@@ -155,7 +155,8 @@ export class HttpCache {
           if (res.status === 401 || res.status === 403) {
             throw new HttpError(`Access denied. ${said}. Check the registry's headers.`, res.status, true);
           }
-          throw new HttpError(said, res.status);
+          // 422 rejects the request itself, so asking again won't help.
+          throw new HttpError(said, res.status, res.status === 422);
         }
         const text = await res.text();
         let data: T;

@@ -377,6 +377,36 @@ describe('Catalog', () => {
     await expect(catalog.search('')).rejects.toThrow(/^Access denied/);
   });
 
+  const tooShort = () =>
+    new Response(JSON.stringify({ title: 'Unprocessable Entity', detail: 'search must contain at least 3 characters after trimming surrounding whitespace' }), { status: 422 });
+
+  it('reports a query too short for a registry instead of failing, and still searches the others', async () => {
+    const calls: Call[] = [];
+    const store = new RegistryStore(root, fakeBox);
+    const catalog = new Catalog(store, new HttpCache(join(root, 'cache-dir'), fakeFetch({ [`${OFFICIAL_SEARCH}&search=db`]: tooShort }, calls)));
+    const min = [{ registryId: OFFICIAL_REGISTRY_ID, minLength: 3 }];
+    expect(await catalog.search(' db ')).toEqual({ items: [], nextCursor: undefined, tooShort: min });
+    // Asking again wouldn't change the answer.
+    expect(calls).toHaveLength(1);
+
+    const path = join(root, 'servers.json');
+    await fs.writeFile(path, JSON.stringify([server('acme/db')]));
+    await catalog.add({ name: 'File', kind: 'file', location: path });
+    const page = await catalog.search('db');
+    expect(page.items.map((i) => i.server.name)).toEqual(['acme/db']);
+    expect(page.tooShort).toEqual(min);
+    expect(page.failures).toBeUndefined();
+  });
+
+  it('keeps any other rejected search an error', async () => {
+    const { catalog } = await setup({
+      [`${OFFICIAL_SEARCH}&search=database`]: tooShort,
+      [`${OFFICIAL_SEARCH}&search=x`]: () => new Response(JSON.stringify({ detail: 'validation failed' }), { status: 422 }),
+    });
+    await expect(catalog.search('database')).rejects.toThrow(/HTTP 422/);
+    await expect(catalog.search('x')).rejects.toThrow(/validation failed/);
+  });
+
   it('skips disabled registries in search but can still get servers from them', async () => {
     const { catalog, ids } = await setup({}, [[server('acme/db')]]);
     await catalog.update(OFFICIAL_REGISTRY_ID, { enabled: false });

@@ -60,6 +60,7 @@ export class Catalog {
     const items: CatalogItem[] = [];
     const next: MergedCursor = {};
     const failures: { registryId: string; error: string }[] = [];
+    const tooShort: { registryId: string; minLength: number }[] = [];
     results.forEach((res, i) => {
       const id = targets[i].id;
       if (res.status === 'rejected') {
@@ -68,13 +69,14 @@ export class Catalog {
       }
       for (const server of res.value.servers) items.push({ registryId: id, server });
       if (res.value.nextCursor) next[id] = res.value.nextCursor;
+      if (res.value.minQueryLength) tooShort.push({ registryId: id, minLength: res.value.minQueryLength });
     });
 
     if (targets.length > 0 && failures.length === targets.length) {
       if (failures.length === 1) throw new Error(failures[0].error);
       throw new Error(failures.map((f) => `${targets.find((t) => t.id === f.registryId)!.name}: ${f.error}`).join('; '));
     }
-    return { items, nextCursor: encodeCursor(next), ...(failures.length ? { failures } : {}) };
+    return { items, nextCursor: encodeCursor(next), ...(failures.length ? { failures } : {}), ...(tooShort.length ? { tooShort } : {}) };
   }
 
   /** Works for disabled registries too, so servers installed from one can still be edited. */

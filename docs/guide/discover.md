@@ -15,6 +15,8 @@ Start typing. What a search matches depends on the registry:
 - **A JSON file registry:** names, titles and descriptions.
 - **Another registry API:** whatever that server matches.
 
+While your search is too short for a registry, Kumi tells you so, and you still get matches from the others.
+
 Servers from registries you added come first, since they're usually the ones you're after. With more than one registry on, each card says where it's from, and a **Registry** filter narrows the search to one.
 
 A registry that's down doesn't spoil the search: you still get results from the others, and Kumi tells you which one failed.

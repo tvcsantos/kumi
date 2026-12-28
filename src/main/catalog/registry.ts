@@ -8,6 +8,8 @@ export const DEFAULT_REGISTRY_URL = 'https://registry.modelcontextprotocol.io/v0
 export interface SourcePage {
   servers: RegistryServer[];
   nextCursor?: string;
+  /** Set when the source didn't search because the query is shorter than this many characters. */
+  minQueryLength?: number;
 }
 
 /** One source of servers: an API registry or a static file. */
@@ -26,6 +28,16 @@ export function isActive(r: RegistryServerResponse): boolean {
 /** The server, with the registry's own `_meta` for it kept in `registryMeta`. */
 export function withRegistryMeta(r: RegistryServerResponse): RegistryServer {
   return r._meta && Object.keys(r._meta).length ? { ...r.server, registryMeta: r._meta } : r.server;
+}
+
+/**
+ * The minimum length, when the registry turned a search down for being too short. The API has no way to ask for it, and
+ * not every registry has one, so it's read from the answer: "search must contain at least 3 characters…".
+ */
+function minQueryLength(e: unknown, query: string): number | undefined {
+  if (!(e instanceof HttpError) || e.status !== 422) return undefined;
+  const min = Number(/search must contain at least (\d+) characters/i.exec(e.message)?.[1]);
+  return [...query].length < min ? min : undefined;
 }
 
 type ListResponse ={ servers: RegistryServerResponse[]; metadata?: { nextCursor?: string } };
@@ -47,9 +59,17 @@ export class ApiRegistry implements RegistrySource {
 
   async search(query: string, cursor?: string, limit = 30): Promise<SourcePage> {
     const params = new URLSearchParams({ limit: String(limit), version: 'latest' });
-    if (query.trim()) params.set('search', query.trim());
+    const q = query.trim();
+    if (q) params.set('search', q);
     if (cursor) params.set('cursor', cursor);
-    const page = await this.getJson<ListResponse>(`/servers?${params}`);
+    let page: ListResponse;
+    try {
+      page = await this.getJson<ListResponse>(`/servers?${params}`);
+    } catch (e) {
+      const min = minQueryLength(e, q);
+      if (min) return { servers: [], minQueryLength: min };
+      throw e;
+    }
     return {
       servers: page.servers.filter(isActive).map(withRegistryMeta),
       nextCursor: page.metadata?.nextCursor || undefined,
