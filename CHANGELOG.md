@@ -7,6 +7,43 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- Next Version Placeholder -->
 
+## [0.14.0-rc.5](https://github.com/tvcsantos/kumi/compare/v0.14.0-rc.4...v0.14.0-rc.5) - 2026-12-28
+
+### ✨ Features
+
+* Add npm run dev:temp, and polish the Development page ([1cb3bc5](https://github.com/tvcsantos/kumi/commit/1cb3bc5cd284e5659d56950af1528b3b1efc2575))
+
+### 🐛 Bug Fixes
+
+* Ask for more characters when a registry rejects a short search ([7721c53](https://github.com/tvcsantos/kumi/commit/7721c53d80c947e69657431c088bf879d180c562))
+* Name the two backup sections after what they hold ([cb74fe3](https://github.com/tvcsantos/kumi/commit/cb74fe30282cb787f2e75a83410f6601fad4dd42))
+* Read XDG_STATE_HOME from the login shell ([2a2eef4](https://github.com/tvcsantos/kumi/commit/2a2eef4c1fcd8d52c70d5d0784e143c1b711a4d5))
+
+### 📝 Documentation
+
+* Polish the Adding an app page and add the missing variable step ([5244704](https://github.com/tvcsantos/kumi/commit/524470434f45a294173fe3c14cd6741a56a34aca))
+* Polish the Architecture page and draw it with Mermaid ([6ec42cc](https://github.com/tvcsantos/kumi/commit/6ec42cc332ea98807c5437db041f5a6f9c2927d3))
+* Polish the Custom servers page ([25210bc](https://github.com/tvcsantos/kumi/commit/25210bca68dab22b472035b48f93bf6e1ea7836b))
+* Polish the Data directory page and correct what it lists ([42d205e](https://github.com/tvcsantos/kumi/commit/42d205e2c9f426a773f1dce9632bd2199e45cd38))
+* Polish the Discover servers page ([7ce7e29](https://github.com/tvcsantos/kumi/commit/7ce7e29e7042cfa78e1e939502cf4e1c969cd7e1))
+* Polish the Environment variables page and fix the throwaway home command ([daf555a](https://github.com/tvcsantos/kumi/commit/daf555a9e7e0b5d9d798a20159d4511ff7296b68))
+* Polish the First run page ([687974b](https://github.com/tvcsantos/kumi/commit/687974b835f361b9f78fb858b1a32ae672e8b737))
+* Polish the How Kumi edits configs page ([2581954](https://github.com/tvcsantos/kumi/commit/2581954707c11f8cb324d545d110b0567c35076f))
+* Polish the Install a server page ([71683f6](https://github.com/tvcsantos/kumi/commit/71683f69975b2f020aa79534079c2f38f2ac04c1))
+* Polish the install page and offer release candidate downloads ([f3c7707](https://github.com/tvcsantos/kumi/commit/f3c77079d332d90c0a2987344378cf890e15d0ba))
+* Polish the Manage installed servers page ([b1efb09](https://github.com/tvcsantos/kumi/commit/b1efb09dc131993d917c10dc76cd5f3e83cc27bc))
+* Polish the MCP registries page ([221c530](https://github.com/tvcsantos/kumi/commit/221c53083d0bb556fadd00513ba62b94d0a204db))
+* Polish the Registry file format page ([8f70a7d](https://github.com/tvcsantos/kumi/commit/8f70a7d99571fa8052891df8dcc188bab3e115ad))
+* Polish the Releasing page and name the token it needs ([e279de1](https://github.com/tvcsantos/kumi/commit/e279de16649baf834e599a8fec71557d5b4c8ee0))
+* Polish the Secrets page ([9435a8f](https://github.com/tvcsantos/kumi/commit/9435a8feee1dd12fad554ecec4138c44de51c717))
+* Polish the Security page and link the private report form ([aa6ab9b](https://github.com/tvcsantos/kumi/commit/aa6ab9b90b93455e1fd8fb38380aaa266d79ba23))
+* Polish the Skills page ([9bf6955](https://github.com/tvcsantos/kumi/commit/9bf6955f8da779be30f32f0bbd8b052bbfe57c60))
+* Polish the Supported apps reference ([41abb51](https://github.com/tvcsantos/kumi/commit/41abb51761208399f840198216f2e8fb74102e41))
+* Polish the Test a connection page ([31e7635](https://github.com/tvcsantos/kumi/commit/31e76358fd0a041242aaa7e017527d6b3a362c66))
+* Polish the Troubleshooting page ([8455e59](https://github.com/tvcsantos/kumi/commit/8455e59ea77c3ee18a278046a26643192a58609a))
+* Polish What is Kumi and list all the apps ([cba0763](https://github.com/tvcsantos/kumi/commit/cba076342d8f291556ec48b6d365d9aaed45d154))
+* Tighten the home page ([a5b36c4](https://github.com/tvcsantos/kumi/commit/a5b36c4766a4ea7598165f93c2a9c5244bb0df74))
+
 ## [0.14.0-rc.4](https://github.com/tvcsantos/kumi/compare/v0.14.0-rc.3...v0.14.0-rc.4) - 2026-12-27
 
 ### ✨ Features
