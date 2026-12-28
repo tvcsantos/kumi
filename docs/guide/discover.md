@@ -1,27 +1,31 @@
 # Discover servers
 
-**Discover** is where you find MCP servers and [skills](./skills). Switch between them at the top right. This page is about servers.
+**Discover** is where you go looking for new tricks to teach your AI tools: MCP servers and [skills](./skills). Switch between them at the top right. This page is about servers.
 
-Kumi searches every registry that's turned on, all at once.
+One search covers every registry you've turned on.
 
 ![Discover: featured servers, with filters for each registry](../screenshots/discover.png){.shot .light-only}
 ![Discover: featured servers, with filters for each registry](../screenshots/discover-dark.png){.shot .dark-only}
 
 ## Search
 
-Type in the search box to search by name, title and description. Results come from every enabled registry; servers from registries you added are listed first, because they are usually the ones you are looking for.
+Start typing. What a search matches depends on the registry:
 
-With more than one registry turned on, a **Registry** filter lets you search just one of them. Each card shows which registry the server came from.
+- **Official MCP Registry:** server names only, and it needs at least three characters.
+- **A JSON file registry:** names, titles and descriptions.
+- **Another registry API:** whatever that server matches.
 
-If one registry can't be reached, Kumi still shows results from the others and tells you which one failed.
+Servers from registries you added come first, since they're usually the ones you're after. With more than one registry on, each card says where it's from, and a **Registry** filter narrows the search to one.
+
+A registry that's down doesn't spoil the search: you still get results from the others, and Kumi tells you which one failed.
 
 ## Featured servers
 
-With an empty search, Discover shows a short list of featured servers from the official registry, grouped by category: developer tools, browser automation, productivity, design, payments and databases.
+Not sure what to look for? Before you type anything, Discover shows a few featured servers from the official registry: developer tools, browser automation, productivity, design, payments and databases.
 
 ## Server cards
 
-Each card shows the server's name, description and badges:
+A card tells you the essentials at a glance: name, description, version, and the icons of the apps that already have it. Its badges tell you more:
 
 - **local**: the server has packages you run on your machine (npm, PyPI, Docker, NuGet).
 - **hosted**: the server has a remote endpoint you connect to over HTTP.
@@ -31,14 +35,14 @@ Each card shows the server's name, description and badges:
 
 ## Server detail
 
-Click a card to open its detail page: description, version, links to its website and source repository, and the apps it's already installed in.
+Click a card for the full story: description, version, links to the website and source code, and where it's already installed.
 
 ![Server detail with the ways to run it](../screenshots/server-detail.png){.shot .light-only}
 ![Server detail with the ways to run it](../screenshots/server-detail-dark.png){.shot .dark-only}
 
 ### Ways to run it
 
-Many servers can run in more than one way. Kumi lists each one as a **variant**:
+Many servers can run in more than one way, so pick the one that suits you. Kumi lists each as a **variant**:
 
 | Variant | What runs | Needs |
 |---|---|---|
@@ -49,14 +53,18 @@ Many servers can run in more than one way. Kumi lists each one as a **variant**:
 | `mcpb · <file>@<version>` | the command in the bundle's manifest, e.g. `node <bundle>/server/index.js` | what the bundle runs on: Node.js, Python or uv, or nothing for a bundled program |
 | `Hosted · <host>` | nothing local; your app connects to the URL | — |
 
-Kumi pins the version the registry lists, so a server doesn't change under you. If a package names its own runtime (`runtimeHint`), Kumi uses that instead.
+Kumi pins the version the registry lists, so your apps don't quietly pick up a newer release. If a package names its own runtime (`runtimeHint`), Kumi uses that instead.
 
 Each variant lists the settings it needs. A variant marked **not supported** can't be installed by Kumi yet, for example a package that runs as a local HTTP server.
 
-An `mcpb` variant is an [MCP Bundle](https://github.com/modelcontextprotocol/mcpb): a zip with the server's code and a manifest that says how to run it and which settings it takes. Its settings aren't known until the bundle is downloaded, so the detail page doesn't list them; the install wizard downloads the bundle when you pick it, checks it against the hash in the registry, and builds the form from its manifest. See [Bundles](../reference/registry-format#bundles-mcpb).
+An `mcpb` variant is an [MCP Bundle](https://github.com/modelcontextprotocol/mcpb): a zip with the server's code, plus a manifest that says how to run it and which settings it takes.
+
+Because the manifest is inside the zip, the detail page can't list those settings yet. Pick the bundle in the install wizard and Kumi downloads it, checks it against the hash in the registry, and builds the form for you. See [Bundles](../reference/registry-format#bundles-mcpb).
 
 Click **Install** to start the [install wizard](./install).
 
 ## Offline
 
-Registry responses are cached on disk for ten minutes. To fetch one again sooner, use **Refresh** in **Settings → MCP registries** ([more](./registries#refreshing-a-registry)). If a registry can't be reached, Kumi falls back to the last copy it has, so you can keep browsing offline.
+Kumi keeps a copy of what the registries answer. It's fresh for ten minutes, and if a registry can't be reached, Kumi falls back to the last copy it has, so you can keep browsing what you've already seen.
+
+Want the latest right now? Use **Refresh** in **Settings → MCP registries** ([more](./registries#refreshing-a-registry)).
