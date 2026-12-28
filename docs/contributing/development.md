@@ -6,8 +6,23 @@ Kumi is an [Electron](https://www.electronjs.org) app written in TypeScript, bui
 
 You need Node.js 24 and npm.
 
-```bash
+Clone with SSH if you have a [key set up on GitHub](https://docs.github.com/en/authentication/connecting-to-github-with-ssh), or with HTTPS if you don't:
+
+::: code-group
+
+```bash [SSH]
+git clone git@github.com:tvcsantos/kumi.git
+```
+
+```bash [HTTPS]
 git clone https://github.com/tvcsantos/kumi.git
+```
+
+:::
+
+Then install the dependencies:
+
+```bash
 cd kumi
 npm install
 ```

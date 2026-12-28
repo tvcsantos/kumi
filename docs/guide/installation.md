@@ -1,12 +1,14 @@
 # Installation
 
-Kumi runs on macOS, Windows and Linux.
+Kumi runs on macOS, Windows and Linux. Grab an installer, open it, and you're a few minutes from your first server.
 
 ## Download
 
 <DownloadCards repo="tvcsantos/kumi" />
 
-All installers are also on the [releases page](https://github.com/tvcsantos/kumi/releases/latest). Releases with a suffix such as `-rc.1` are pre-releases.
+**Stable** is the safe pick. **Release candidate** gets you what's coming next, before it's final. Looking for an older version or a specific file? It's all on the [releases page](https://github.com/tvcsantos/kumi/releases).
+
+Not sure which file is yours when you get there? Match it to your computer:
 
 | Platform | File |
 |---|---|
@@ -23,13 +25,17 @@ All installers are also on the [releases page](https://github.com/tvcsantos/kumi
 brew install --cask tvcsantos/kumi/kumi
 ```
 
-This installs Kumi into `/Applications` and picks the right build for your Mac. The cask clears the Gatekeeper quarantine flag after installing, so the app opens without the warning below. Upgrade with:
+The easiest way on a Mac. Homebrew picks the right build, puts Kumi in `/Applications` and clears the Gatekeeper quarantine flag, so you skip the warning described under [Disk image](#disk-image). Upgrade with:
 
 ```bash
 brew upgrade --cask kumi
 ```
 
-To try release candidates, use the `kumi@rc` cask. It moves on to the stable release once that's out. The two casks can't be installed together, so uninstall one first. Your settings are kept:
+Want new features early? The `kumi@rc` cask has the release candidates, and moves on to the stable release once that's out.
+
+::: warning One cask at a time
+`kumi` and `kumi@rc` can't be installed side by side. To switch from stable to release candidates, uninstall `kumi` first. Your settings stay.
+:::
 
 ```bash
 brew uninstall --cask kumi
@@ -38,25 +44,29 @@ brew install --cask tvcsantos/kumi/kumi@rc
 
 ### Disk image
 
-Open the `.dmg` and drag **Kumi** to **Applications**.
+Open the `.dmg` and drag **Kumi** to **Applications**. That's the install done.
 
-If macOS asks for a password to do that, it asks again for each [update](./settings#updates). To avoid it, drag Kumi to the **Applications** folder inside your home folder (create it if it isn't there).
+::: tip Does macOS ask for a password here?
+Then it will ask again at every [update](./settings#updates). Drag Kumi to the **Applications** folder inside your home folder instead, creating it if it isn't there.
+:::
 
-The first time you open Kumi, macOS warns that it can't verify the app, because a build without an Apple Developer ID certificate is ad-hoc signed. Nothing is wrong with your download — you only have to allow the app once:
+### First launch
 
-1. Click **Done** on that warning.
+Open Kumi and macOS will stop you: it can't verify the app. Don't worry, your download is fine. The build just isn't signed with an Apple Developer ID certificate. Let it through once and you're set:
+
+1. **Dismiss the warning.** Click **Done**.
 
    ![The warning that Apple could not verify Kumi is free of malware, with a Done button](../screenshots/macos-cannot-verify.png){.shot width=386}
 
-2. Open **System Settings**, pick **Privacy & Security** in the list on the left, and scroll down to **Security**. Under *"Kumi" was blocked to protect your Mac*, click **Open Anyway**.
+2. **Find the block.** Go to **System Settings → Privacy & Security** and scroll down to **Security**. Next to *"Kumi" was blocked to protect your Mac*, click **Open Anyway**.
 
    ![Privacy & Security in System Settings, with the Open Anyway button in the Security section](../screenshots/macos-privacy-security.png){.shot}
 
-3. Click **Open Anyway** again, then **Done**. Kumi opens, and from then on it opens like any other app.
+3. **Confirm.** Click **Open Anyway** again, then **Done**. Kumi opens, and from now on it behaves like any other app.
 
    ![The confirmation asking whether to open Kumi, with an Open Anyway button](../screenshots/macos-open-anyway.png){.shot width=410}
 
-**Open Anyway** is listed only while macOS is still blocking the app. If the **Security** section says nothing about Kumi, open the app again to bring the warning back, then go back to **Privacy & Security**.
+**No mention of Kumi under Security?** The button only shows while macOS is still blocking the app. Open Kumi again to bring the warning back, then return to **Privacy & Security**.
 
 ::: warning The app "is damaged and can't be opened"
 Some macOS versions word the block that way and offer no way through from System Settings. Clear the quarantine flag once from the **Terminal** app instead (Homebrew does this for you):
@@ -68,50 +78,81 @@ xattr -dr com.apple.quarantine /Applications/Kumi.app
 
 ## Windows
 
-Run `Kumi-Setup-<version>.exe`. The installer lets you choose the install folder.
+Run `Kumi-Setup-<version>.exe`, choose where to install it, and you're done.
 
-If the installer is unsigned, SmartScreen may warn about an unrecognized app. Choose **More info**, then **Run anyway**.
+::: tip Did Windows stop the installer?
+SmartScreen may warn about an unrecognized app, which happens with unsigned installers. Choose **More info**, then **Run anyway**.
+:::
 
 ## Linux
 
-**AppImage**: make it executable and run it.
+Two ways in, both for 64-bit x86. Pick the AppImage if you want Kumi to [update itself](./settings#updates), or the `.deb` if you'd rather install it like any other package.
+
+### AppImage
+
+Nothing to install: make it executable and run it.
 
 ```bash
 chmod +x Kumi-*.AppImage
 ./Kumi-*.AppImage
 ```
 
-**Debian / Ubuntu**: install the `.deb` package.
+### Debian and Ubuntu
+
+Install the `.deb` package:
 
 ```bash
 sudo apt install ./kumi_*_amd64.deb
 ```
 
+When there's a new version, Kumi links you to the new package.
+
 ## What Kumi needs on your machine
 
-Kumi itself has no requirements. The servers you install run inside your AI apps, and most of them need a runtime to start:
+Nothing: Kumi runs on its own. Your servers are another story. Your AI apps are the ones that start them, and a server that runs on your computer usually needs a tool to launch it:
 
-| Runtime | Used for | Install |
+| If a server comes as | You need | Get it from |
 |---|---|---|
-| `npx` | npm packages, and the `mcp-remote` bridge | [Node.js](https://nodejs.org) |
-| `uvx` | PyPI packages | [uv](https://docs.astral.sh/uv/getting-started/installation/) |
-| `docker` | OCI images | [Docker Desktop](https://docs.docker.com/get-docker/) |
-| `dnx` | NuGet packages | [.NET 10 SDK](https://dotnet.microsoft.com/download) |
+| An npm package | `npx` | [Node.js](https://nodejs.org) |
+| A PyPI package | `uvx` | [uv](https://docs.astral.sh/uv/getting-started/installation/) |
+| A container (OCI) image | `docker` | [Docker Desktop](https://docs.docker.com/get-docker/) |
+| A NuGet package | `dnx` | [.NET 10 SDK](https://dotnet.microsoft.com/download) |
 
-**Settings → Runtimes** shows which ones Kumi found. On macOS and Linux, Kumi reads your `PATH` from your login shell, so tools installed through nvm, Homebrew, asdf and similar are found even when Kumi is opened from the Dock or a launcher.
+No need to install them all, only what your servers use. You'll also want Node.js if Kumi has to [bridge a remote server](../reference/apps#transports) for one of your apps, and [Git](https://git-scm.com) for skills from a private repository or one that isn't on GitHub.
+
+::: tip Already installed?
+**Settings → Runtimes** shows what Kumi found. On macOS and Linux it reads your login shell's `PATH`, so tools from nvm, Homebrew, asdf and the like show up even when you open Kumi from the Dock or a launcher.
+:::
 
 ## Build from source
 
-You need Node.js 24 and npm.
+Rather build it yourself? With [Git](https://git-scm.com), Node.js 24 and npm, it takes four commands. First, clone the repository. Use SSH if you have a [key set up on GitHub](https://docs.github.com/en/authentication/connecting-to-github-with-ssh):
+
+::: code-group
+
+```bash [SSH]
+git clone git@github.com:tvcsantos/kumi.git
+```
+
+```bash [HTTPS]
+git clone https://github.com/tvcsantos/kumi.git
+```
+
+:::
+
+No key? HTTPS works without one, or a GitHub account. Then install and build:
 
 ```bash
-git clone https://github.com/tvcsantos/kumi.git
 cd kumi
 npm install
 npm run dist
 ```
 
-The installers for your platform land in `dist/`. See [Development](../contributing/development) for running the app with hot reload.
+You'll find the installers for your platform in `dist/`.
+
+::: tip Want to hack on Kumi?
+[Development](../contributing/development) shows how to run it with hot reload, so you see your changes as you make them.
+:::
 
 ## Next
 

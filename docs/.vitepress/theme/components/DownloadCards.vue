@@ -31,7 +31,7 @@ interface PlatformDownload extends PlatformConfig {
 const props = defineProps<{
   /** GitHub repository as "owner/name" */
   repo: string
-  /** Release tag to read; omitted means the repo's latest release */
+  /** Release tag to read; omitted means the latest release, with a switch to the release candidate */
   tag?: string
   /** Platform cards + asset matching rules; omitted means mac/win/linux defaults */
   platforms?: PlatformConfig[]
@@ -73,22 +73,43 @@ const defaultPlatforms: PlatformConfig[] = [
   }
 ]
 
-const releaseApiUrl = computed(() =>
-  props.tag
-    ? `https://api.github.com/repos/${props.repo}/releases/tags/${encodeURIComponent(props.tag)}`
-    : `https://api.github.com/repos/${props.repo}/releases/latest`
-)
-const releasePageUrl = computed(() =>
-  props.tag
-    ? `https://github.com/${props.repo}/releases/tag/${props.tag}`
-    : `https://github.com/${props.repo}/releases/latest`
-)
+type Channel = 'stable' | 'rc'
+
+interface Release {
+  tag_name: string
+  html_url: string
+  prerelease: boolean
+  draft: boolean
+  assets?: Asset[]
+}
+
+const api = `https://api.github.com/repos/${props.repo}/releases`
+
 const allReleasesUrl = computed(() => `https://github.com/${props.repo}/releases`)
 
-const platforms = ref<PlatformDownload[]>([])
-const version = ref<string | null>(null)
+const channel = ref<Channel>('stable')
+const stable = ref<Release | null>(null)
+const candidate = ref<Release | null>(null)
 const loading = ref(true)
 const error = ref(false)
+
+const release = computed(() => (channel.value === 'rc' ? candidate.value : stable.value))
+const version = computed(() =>
+  release.value ? extractVersion(release.value.tag_name ?? null, release.value.assets ?? []) : null
+)
+const releasePageUrl = computed(
+  () =>
+    release.value?.html_url ??
+    `https://github.com/${props.repo}/releases/${props.tag ? `tag/${props.tag}` : 'latest'}`
+)
+const platforms = computed<PlatformDownload[]>(() => {
+  const assets = release.value?.assets ?? []
+  return (props.platforms ?? defaultPlatforms).map((p) => ({
+    ...p,
+    asset: matchAsset(assets, p.match),
+    altAsset: p.alt ? matchAsset(assets, p.alt) : null
+  }))
+})
 
 function formatSize(bytes: number): string {
   if (bytes === 0) return ''
@@ -123,20 +144,39 @@ function extractVersion(tagName: string | null, assets: Asset[]): string | null 
   return tagName
 }
 
+/** Orders "v1.2.3" and "v1.2.3-rc.4" tags; a release comes after its candidates. */
+function compareTags(a: string, b: string): number {
+  const parts = (tag: string) => {
+    const m = tag.match(/(\d+)\.(\d+)\.(\d+)(?:-rc\.(\d+))?/)
+    return m ? [+m[1], +m[2], +m[3], m[4] === undefined ? Infinity : +m[4]] : [0, 0, 0, 0]
+  }
+  const x = parts(a)
+  const y = parts(b)
+  const i = x.findIndex((n, j) => n !== y[j])
+  return i < 0 ? 0 : x[i] - y[i]
+}
+
+async function getJson<T>(url: string): Promise<T> {
+  const res = await fetch(url)
+  if (!res.ok) throw new Error(`HTTP ${res.status}`)
+  return res.json()
+}
+
 onMounted(async () => {
+  const latest = getJson<Release>(
+    props.tag ? `${api}/tags/${encodeURIComponent(props.tag)}` : `${api}/latest`
+  )
+  const recent = props.tag
+    ? Promise.resolve([])
+    : getJson<Release[]>(`${api}?per_page=30`).catch((): Release[] => [])
   try {
-    const res = await fetch(releaseApiUrl.value)
-    if (!res.ok) throw new Error(`HTTP ${res.status}`)
-
-    const data = await res.json()
-    const assets: Asset[] = data.assets ?? []
-    version.value = extractVersion(data.tag_name ?? null, assets)
-
-    platforms.value = (props.platforms ?? defaultPlatforms).map((p) => ({
-      ...p,
-      asset: matchAsset(assets, p.match),
-      altAsset: p.alt ? matchAsset(assets, p.alt) : null
-    }))
+    const [found, all] = await Promise.all([latest, recent])
+    stable.value = found
+    // Only a candidate newer than the stable release is worth offering.
+    candidate.value =
+      all
+        .filter((r) => r.prerelease && !r.draft && compareTags(r.tag_name, found.tag_name) > 0)
+        .sort((a, b) => compareTags(b.tag_name, a.tag_name))[0] ?? null
   } catch {
     error.value = true
   } finally {
@@ -146,6 +186,28 @@ onMounted(async () => {
 </script>
 
 <template>
+  <!-- Always in place, so nothing moves when the releases arrive -->
+  <div v-if="!tag" class="dl-channels" role="group" aria-label="Release channel">
+    <button
+      type="button"
+      class="dl-channel"
+      :aria-pressed="channel === 'stable'"
+      @click="channel = 'stable'"
+    >
+      Stable
+    </button>
+    <button
+      type="button"
+      class="dl-channel"
+      :aria-pressed="channel === 'rc'"
+      :disabled="!candidate"
+      :title="!loading && !candidate ? 'No release candidate newer than the stable release' : undefined"
+      @click="channel = 'rc'"
+    >
+      Release candidate
+    </button>
+  </div>
+
   <!-- Loading -->
   <div v-if="loading" class="dl-loading">Loading latest release...</div>
 
@@ -199,12 +261,42 @@ onMounted(async () => {
   </div>
 
   <p v-if="!loading && !error && version" class="dl-version">
-    Latest: <strong>{{ version }}</strong> &mdash;
+    {{ channel === 'rc' ? 'Release candidate' : 'Latest' }}: <strong>{{ version }}</strong> &mdash;
     <a :href="allReleasesUrl" target="_blank" rel="noopener"> View all releases </a>
   </p>
 </template>
 
 <style scoped>
+.dl-channels {
+  display: flex;
+  width: max-content;
+  margin: 0 auto 16px;
+  padding: 4px;
+  gap: 4px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 10px;
+  background: var(--vp-c-bg-soft);
+}
+
+.dl-channel {
+  padding: 4px 16px;
+  border-radius: 7px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--vp-c-text-2);
+  transition: background-color 0.25s, color 0.25s;
+}
+
+.dl-channel[aria-pressed='true'] {
+  background: var(--vp-button-brand-bg);
+  color: var(--vp-button-brand-text);
+}
+
+.dl-channel:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 .dl-loading {
   text-align: center;
   padding: 24px;
