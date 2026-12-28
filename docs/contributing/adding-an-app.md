@@ -1,10 +1,12 @@
 # Adding an app
 
-Each app Kumi supports is one adapter. For an app whose config is a JSON or JSONC object with a map of servers, an adapter is a few lines.
+Want Kumi to support your favourite app? It's one of the friendliest ways to contribute. Each app is one adapter, and if its config is a JSON or JSONC object with a map of servers, that adapter is only a few lines.
+
+See [Architecture](./architecture#adapters) for where adapters fit.
 
 ## 1. Find out how the app reads MCP servers
 
-From the app's documentation, and ideally a real config file:
+Check the app's documentation, and ideally a real config file, for:
 
 - Where the file lives on macOS, Windows and Linux, and any environment variable that moves it.
 - Whether there's a project-level file.
@@ -27,11 +29,11 @@ Create `src/main/clients/acme-cli.ts`:
 
 ```ts
 import { join } from 'node:path';
-import { anyExists, commonEntry, createJsonAdapter, requireProjectDir } from './common';
+import { anyExists, commonEntry, createJsonAdapter, pathVar, requireProjectDir } from './common';
 import type { HostEnv } from './types';
 
 function userDir(env: HostEnv): string {
-  return env.vars.ACME_HOME ?? join(env.home, '.acme');
+  return pathVar(env, 'ACME_HOME', env.home) ?? join(env.home, '.acme');
 }
 
 export const acmeCli = createJsonAdapter({
@@ -59,15 +61,23 @@ If the app's entry shape differs from the common one, pass your own `render` and
 
 If the app only exists on some systems, set `platforms`, and Kumi hides it on the others. If it uses the same file as another app but another key in it, set `serverList`, so Kumi keeps the two lists apart (see `visual-studio.ts` for both). If it uses another app's files as they are, reuse that adapter (see `vscode.ts`).
 
-Register it in `src/main/clients/index.ts`:
+Then register it in `src/main/clients/index.ts`:
 
 ```ts
 export const ADAPTERS: ClientAdapter[] = [/* … */, acmeCli];
 ```
 
+### If a variable moves the config
+
+Kumi opened from the Dock doesn't see your shell profile, so it has to ask for the variable by name:
+
+- Add it to `SHELL_VARS` in `src/main/host.ts`.
+- Add it to `CLEARED_VARS` in `scripts/dev-temp.mjs`, so `npm run dev:temp` stays away from your real files. A test fails if you forget.
+- List it in [Environment variables](../reference/environment).
+
 ## 4. Give it a mark
 
-Add a short label and color for the app's badge in `src/renderer/src/components/bits.tsx`. If it has a project-level file, add it to the table under **Project folders** in `docs/guide/installed.md`.
+Add a short label and color for the app's badge in `src/renderer/src/components/bits.tsx`. The typecheck fails until you do. If it has a project-level file, add it to the table under **Project folders** in `docs/guide/installed.md`.
 
 ## 5. Add its skills folders
 
@@ -94,7 +104,7 @@ Add the row's folders to `tests/skill-apps.test.ts`, and try it with a real skil
 
 ## 6. Test it
 
-The shared suite in `tests/adapters.test.ts` runs every adapter in `ADAPTERS` through round-trips, bridging and Windows wrapping, so your adapter is covered as soon as it's registered.
+You get some tests for free. The shared suite in `tests/adapters.test.ts` runs every adapter in `ADAPTERS` through round-trips, bridging and Windows wrapping as soon as it's registered.
 
 Then add golden tests with a real-world config in `tests/fixtures/configs/`:
 
@@ -103,9 +113,22 @@ Then add golden tests with a real-world config in `tests/fixtures/configs/`:
 - The exact output for a stdio and a remote server.
 
 ```bash
+npm run typecheck
 npm test
 ```
 
+Then try it for real.
+
+::: danger Don't try a new adapter on your real configs
+A mistake in it can damage a file you care about. Use [`npm run dev:temp`](./development#don-t-touch-your-real-configs), which gives Kumi a temporary home folder.
+:::
+
 ## 7. Document it
 
-Add the app to the README table and to [Supported apps](../reference/apps), with an example of what Kumi writes. Add a row to the table in [What is Kumi?](../guide/what-is-kumi#supported-apps), and update the app count there and on the home page. If it reads skills, add it to the [skills folders](../reference/apps#skills-folders) too.
+Last step, so people know it's there:
+
+- Add it to the README table.
+- Add it to [Supported apps](../reference/apps), with an example of what Kumi writes.
+- Add a row to the table in [What is Kumi?](../guide/what-is-kumi#supported-apps).
+- Update the app count on those two pages and on the home page.
+- If it reads skills, add it to the [skills folders](../reference/apps#skills-folders), and update the count there.
