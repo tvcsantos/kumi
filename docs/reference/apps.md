@@ -1,8 +1,12 @@
 # Supported apps
 
-Kumi writes MCP servers into twenty-two apps. This page lists, for each one, where its config lives, its format, and an example of what Kumi writes.
+Kumi writes MCP servers into twenty-two apps, and each has its own habits. Look up yours here to see where its config lives, what format it uses and exactly what Kumi writes into it.
 
 The examples install [Context7](https://context7.com) two ways: as a local npm package with an API key, and as a hosted server with an `Authorization` header.
+
+::: danger Your secrets are saved in plain text
+Every app on this page gets API keys and tokens **unencrypted** in its config file, as in the examples below. Be careful with project files, which are usually shared through Git. See [Secrets](../guide/secrets).
+:::
 
 ## Overview
 
@@ -89,7 +93,7 @@ Kumi installs [skills](../guide/skills) into twenty of these apps: all but Claud
 | Qwen Code | ✅ | `~/.qwen/skills` | |
 | Kilo Code | ✅ | `~/.kilo/skills` | `~/.claude/skills` (CLI) |
 
-The shared folder is `~/.agents/skills`. *All compatible apps* also gives Claude Code a link to it, and Hermes Agent and Kiro a copy, if Kumi detects them. Kiro gets a copy because Kiro IDE [doesn't follow links](https://github.com/kirodotdev/Kiro/issues/6401) in its skills folder. On Windows, the link is a directory junction, which doesn't need administrator rights; if Kumi can't make a link, it makes a copy. *Default folder only*: with a named profile or a moved folder, OpenClaw doesn't read the shared folder; pick it under *Only these apps* instead. Some own folders follow an [environment variable](./environment#app-config-locations).
+The shared folder is `~/.agents/skills`. *All compatible apps* also gives Claude Code a link to it, and Hermes Agent and Kiro a copy, if Kumi detects them. Kiro gets a copy because Kiro IDE [doesn't follow links](https://github.com/kirodotdev/Kiro/issues/6401) in its skills folder. On Windows, the link is a directory junction, which doesn't need administrator rights. If Kumi can't make a link, it makes a copy. *Default folder only* means that with a named profile or a moved folder, OpenClaw doesn't read the shared folder, so pick it under *Only these apps* instead. Some own folders follow an [environment variable](./environment#app-config-locations).
 
 ### Project
 
@@ -221,7 +225,7 @@ SSE servers are written with `"type": "sse"`.
 
 VS Code runs Copilot chats on the same engine as [Copilot CLI](#github-copilot-cli), so the two use the same files and entries. A server you install for one is also there for the other, and Kumi marks it **will see it too**. What that section says about `.github/mcp.json` goes for VS Code as well.
 
-VS Code used to keep servers in its own `mcp.json`, in your profile or in `.vscode`. Those files belong to the Local harness, which Microsoft [removes in February 2027](https://code.visualstudio.com/docs/agent-customization/migrate-customizations). Kumi doesn't show the servers in them. To move them, run **Chat: Open Customizations** in VS Code and open **MCP Servers**. VS Code can't move servers that ask for a password; install those again with Kumi.
+VS Code used to keep servers in its own `mcp.json`, in your profile or in `.vscode`. Those files belong to the Local harness, which Microsoft [removes in February 2027](https://code.visualstudio.com/docs/agent-customization/migrate-customizations). Kumi doesn't show the servers in them. To move them, run **Chat: Open Customizations** in VS Code and open **MCP Servers**. VS Code can't move servers that ask for a password, so install those again with Kumi.
 
 ## Visual Studio (Copilot)
 
@@ -232,7 +236,7 @@ VS Code used to keep servers in its own `mcp.json`, in your profile or in `.vsco
 | **Local** | `<solution folder>\.vs\mcp.json`. This solution, only for you. |
 | **Detected by** | `devenv` on `PATH`, or Visual Studio 2022 or 2026 in its default folder under `%ProgramFiles%` |
 
-For GitHub Copilot's agent mode in Visual Studio. Kumi only shows this app on Windows. You need Visual Studio 2022 version 17.14 or 2026, and skills need 2026 version 18.5. For the project and local scopes, pick the folder that has the solution in it: Visual Studio doesn't look anywhere else.
+For GitHub Copilot's agent mode in Visual Studio. Kumi only shows this app on Windows. You need Visual Studio 2022 version 17.14 or 2026, and skills need 2026 version 18.5. For the project and local scopes, pick the folder that has the solution in it, because Visual Studio doesn't look anywhere else.
 
 [Claude Code](#claude-code), [Copilot CLI](#github-copilot-cli) and [VS Code](#vs-code-copilot) use a project's `.mcp.json` too, but they read `mcpServers` in it and Visual Studio reads `servers`. Kumi keeps the two apart: a server you install for Claude Code isn't there in Visual Studio unless you pick both, and removing it from one leaves the other's. Kumi also adds an empty `mcpServers`, globally as well, because Claude Code and Copilot CLI report the file as broken without it.
 
@@ -330,7 +334,7 @@ The `grok` CLI, but not the app, also reads Claude Code's `~/.claude.json` and a
 | **Project** | `<project>/.codex/config.toml`. Codex reads it only after you trust the project. |
 | **Detected by** | `codex` on `PATH`, or the Codex home folder |
 
-Kumi owns the whole `[mcp_servers.<name>]` table, including sub-tables, and leaves the rest of the file byte for byte. Codex connects to Streamable HTTP servers directly; SSE servers go through `mcp-remote`.
+Kumi owns the whole `[mcp_servers.<name>]` table, including sub-tables, and leaves the rest of the file byte for byte. Codex connects to Streamable HTTP servers directly, and SSE servers go through `mcp-remote`.
 
 ::: code-group
 
@@ -560,9 +564,9 @@ After installing, open **Settings | AI | Air | MCP Servers** in the IDE and relo
 | **Project** | `<project>/.zed/settings.json` |
 | **Detected by** | `zed` on `PATH`, or the config folder, or `Zed.app` (macOS) |
 
-Zed keeps MCP servers under `context_servers` in its main settings file, alongside every other setting; Kumi edits only its own entry and keeps your comments. An entry with a `command` runs locally and one with a `url` connects over Streamable HTTP, so Kumi writes no `type`. SSE servers go through `mcp-remote`.
+Zed keeps MCP servers under `context_servers` in its main settings file, alongside every other setting. Kumi edits only its own entry and keeps your comments. An entry with a `command` runs locally and one with a `url` connects over Streamable HTTP, so Kumi writes no `type`. SSE servers go through `mcp-remote`.
 
-Zed picks up the change without a restart; check **Settings | AI | MCP Servers** for a green dot. Servers in a project's `.zed/settings.json` only start once you trust that project.
+Zed picks up the change without a restart. Look for a green dot under **Settings | AI | MCP Servers**. Servers in a project's `.zed/settings.json` only start once you trust that project.
 
 ::: code-group
 
@@ -598,9 +602,9 @@ Zed picks up the change without a restart; check **Settings | AI | MCP Servers**
 | **Global** | `~/.cline/data/settings/cline_mcp_settings.json` (`%USERPROFILE%\.cline\data\settings\cline_mcp_settings.json` on Windows). Moved by `$CLINE_MCP_SETTINGS_PATH` (the file itself), `$CLINE_DATA_DIR` (replaces `~/.cline/data`) or `$CLINE_DIR` (replaces `~/.cline`). |
 | **Detected by** | `cline` on `PATH`, or `~/.cline` |
 
-The Cline CLI and the Cline extension for VS Code share this file, so one install covers both. Older versions of the extension kept the file in VS Code's extension storage; current ones move those servers here. Cline has no project-level MCP file.
+The Cline CLI and the Cline extension for VS Code share this file, so one install covers both. Older versions of the extension kept the file in VS Code's extension storage, and current ones move those servers here. Cline has no project-level MCP file.
 
-Kumi always writes `type`, because Cline reads a `url` without one as the legacy SSE transport: `stdio`, `streamableHttp` or `sse`. Cline watches the file and reconnects without a restart; check the **MCP Servers** view in the extension, or `cline mcp` in the CLI.
+Kumi always writes `type`, because Cline reads a `url` without one as the legacy SSE transport: `stdio`, `streamableHttp` or `sse`. Cline watches the file and reconnects without a restart. To check, open the **MCP Servers** view in the extension, or run `cline mcp` in the CLI.
 
 ::: code-group
 
@@ -640,7 +644,7 @@ Kumi always writes `type`, because Cline reads a `url` without one as the legacy
 
 Nous Research's Hermes Agent keeps its MCP servers under `mcp_servers` in its YAML config, next to all its other settings. Kumi edits only the lines of the server's own entry and leaves the rest of the file byte for byte. It refuses to edit a file where `mcp_servers` is written as an inline `{ … }` mapping. Hermes has no project-level MCP file. Kumi writes the default profile's config. For a named profile, point `HERMES_HOME` at that profile's folder.
 
-An entry with a `command` runs locally and one with a `url` connects over Streamable HTTP. SSE servers get `transport: sse`. Kumi doesn't wrap `npx` on Windows, because Hermes finds `npx.cmd` itself. The gateway picks up changes on its own; in a running `hermes` session, use `/reload-mcp`. Hermes-only fields such as `tools`, `enabled` or `auth: oauth` aren't managed by Kumi, and reinstalling a server from Kumi replaces its whole entry.
+An entry with a `command` runs locally and one with a `url` connects over Streamable HTTP. SSE servers get `transport: sse`. Kumi doesn't wrap `npx` on Windows, because Hermes finds `npx.cmd` itself. The gateway picks up changes on its own. In a running `hermes` session, use `/reload-mcp`. Hermes-only fields such as `tools`, `enabled` or `auth: oauth` aren't managed by Kumi, and reinstalling a server from Kumi replaces its whole entry.
 
 ::: code-group
 
@@ -671,9 +675,9 @@ mcp_servers:
 | **Project** | `.agents/mcp_config.json` |
 | **Detected by** | `agy`, `antigravity`, `antigravity-ide` or `agy-ide` on `PATH`, or Antigravity's folders: `~/.gemini/config`, `~/.gemini/antigravity*`, `~/.antigravity`, `~/.antigravity-ide` |
 
-Google's Antigravity app, Antigravity IDE and the `agy` CLI share one language server and one global MCP file, so one install covers all three. Antigravity 1.x kept the file in `~/.gemini/antigravity/`; current versions move it to `~/.gemini/config/`. Antigravity also uses `~/.gemini`, like Gemini CLI, but in a separate file. Servers packaged in Antigravity plugins aren't managed by Kumi.
+Google's Antigravity app, Antigravity IDE and the `agy` CLI share one language server and one global MCP file, so one install covers all three. Antigravity 1.x kept the file in `~/.gemini/antigravity/`, and current versions move it to `~/.gemini/config/`. Antigravity also uses `~/.gemini`, like Gemini CLI, but in a separate file. Servers packaged in Antigravity plugins aren't managed by Kumi.
 
-An entry with a `command` runs locally and one with a `serverUrl` connects over Streamable HTTP. Antigravity flags a `type` field, so Kumi doesn't write one. Kumi writes `serverUrl` because every Antigravity version reads it; current versions also accept `url`, and Kumi reads both. Antigravity doesn't support the legacy SSE transport, so SSE servers go through `mcp-remote`. Antigravity-only fields such as `cwd`, `disabled` or `disabledTools` aren't managed by Kumi, and reinstalling a server from Kumi replaces its whole entry.
+An entry with a `command` runs locally and one with a `serverUrl` connects over Streamable HTTP. Antigravity flags a `type` field, so Kumi doesn't write one. Kumi writes `serverUrl` because every Antigravity version reads it. Current versions also accept `url`, and Kumi reads both. Antigravity doesn't support the legacy SSE transport, so SSE servers go through `mcp-remote`. Antigravity-only fields such as `cwd`, `disabled` or `disabledTools` aren't managed by Kumi, and reinstalling a server from Kumi replaces its whole entry.
 
 Use **Refresh** in Antigravity's MCP Servers settings to load the change, or `/mcp` in the CLI.
 
@@ -800,11 +804,11 @@ A custom agent in Kiro only sees the skills listed in its `resources`.
 | **Local** | `<project>/.devin/mcp_config.local.json` |
 | **Detected by** | `devin` or `devin-desktop` on `PATH`, or the config folder, or `Devin.app` (macOS), or `%LOCALAPPDATA%\Programs\Devin` (Windows) |
 
-[Devin Desktop](https://devin.ai), formerly Windsurf, and the `devin` CLI share these files, so one install covers both. When a server is in more than one, local wins over project, and project over global. Start a new session to use a server you just installed.
+[Devin Desktop](https://devin.ai), formerly Windsurf, and the `devin` CLI share these files, so one install covers both. When a server is in more than one, local wins over project, and project wins over global. Start a new session to use a server you just installed.
 
 **Local** is for servers only you use in a project. The file is inside the project, and Kumi doesn't add it to `.gitignore`, so check that Git ignores it before you put secrets there. Kumi reminds you when you review the install.
 
-Devin needs version 3000.3 or later to read these files. Older versions kept servers in `config.json`; Devin moves them when it updates. Windsurf's own files in `~/.codeium`, which the Windsurf plugin for JetBrains IDEs uses, aren't managed by Kumi.
+Devin needs version 3000.3 or later to read these files. Older versions kept servers in `config.json`, and Devin moves them when it updates. Windsurf's own files in `~/.codeium`, which the Windsurf plugin for JetBrains IDEs uses, aren't managed by Kumi.
 
 Devin also imports servers from Claude Code, OpenCode and Zed, and project servers from Grok Build (Cursor), so a server you installed there may already work in Devin. Kumi marks Devin **will see it too**, even if you turned this off in Devin. It doesn't for Claude Code's local scope, or if you moved an app's config to another folder. To stop the import, turn the app off under `read_config_from` in Devin's `config.json`. The same setting covers the skills it reads from other apps' folders.
 
@@ -846,9 +850,13 @@ Kumi writes `"transport": "http"` or `"sse"` for hosted servers and nothing for 
 | **Project** | `<project>/.factory/mcp.json` |
 | **Detected by** | `droid` or `factory-desktop` on `PATH`, or `~/.factory` |
 
-[Droid](https://factory.ai) reloads these files when they change, so there's nothing to restart. It also reads `.factory/mcp.json` in the folders above a project; Kumi only shows the ones in folders you add.
+[Droid](https://factory.ai) reloads these files when they change, so there's nothing to restart. It also reads `.factory/mcp.json` in the folders above a project, but Kumi only shows the ones in folders you add.
 
-The project file is meant to be committed, so don't install a server with secrets there. Use **Global** for those. Droid's `/mcp` screen can't remove a project server, but Kumi can.
+::: danger Keep secrets out of the project file
+Droid's project file is meant to be committed. Install a server with secrets as **Global** instead.
+:::
+
+Droid's `/mcp` screen can't remove a project server, but Kumi can.
 
 If you turn a project server off in Droid, it saves a copy to your global file, and the project file stays as it was. After you remove that server from the project, remove the copy too.
 
@@ -994,7 +1002,7 @@ Kilo can have several config files and merges them. Like Kilo, Kumi uses the fir
 
 Kumi only shows the servers in that one file. Kilo also reads a project's `opencode.json` and `opencode.jsonc`, so a server you installed there for OpenCode also works in Kilo Code. Kumi marks Kilo Code **will see it too**.
 
-Entries look like OpenCode's, but sit directly under `mcp`. Kilo also accepts servers under `mcp.servers`; Kumi doesn't show those. For a remote server, Kilo tries Streamable HTTP first and then SSE, so Kumi writes both the same way. Fields such as `enabled`, `timeout` or `oauth` aren't managed by Kumi, and reinstalling a server from Kumi replaces its whole entry.
+Entries look like OpenCode's, but sit directly under `mcp`. Kilo also accepts servers under `mcp.servers`, which Kumi doesn't show. For a remote server, Kilo tries Streamable HTTP first and then SSE, so Kumi writes both the same way. Fields such as `enabled`, `timeout` or `oauth` aren't managed by Kumi, and reinstalling a server from Kumi replaces its whole entry.
 
 If a session is already open, run `/reload` in it to load the change.
 
@@ -1039,6 +1047,6 @@ On Windows, `npx`, `npm`, `pnpm`, `pnpx`, `yarn` and `bunx` are `.cmd` shims tha
 }
 ```
 
-## Coming later
+## Missing your app?
 
-Gemini CLI, Continue, and Copilot in JetBrains are on the roadmap. Each app is one adapter; see [Adding an app](../contributing/adding-an-app).
+[Open an issue](https://github.com/tvcsantos/kumi/issues) to ask for it. Each app is one adapter, so you can also add it yourself. [Adding an app](../contributing/adding-an-app) shows how.
