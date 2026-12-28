@@ -1,6 +1,10 @@
 # Registry file format
 
-A [static JSON file registry](../guide/registries#static-json-file) is one JSON file that lists servers. Each server is described by a `server.json` object, the same format the [official MCP Registry](https://registry.modelcontextprotocol.io) uses.
+A [static JSON file registry](../guide/registries#static-json-file) is one JSON file that lists servers. It's the quickest way to share a private catalog, with nothing to run. Each server is described by a `server.json` object, the same format the [official MCP Registry](https://registry.modelcontextprotocol.io) uses, and this page shows what Kumi reads from it.
+
+::: danger A registry decides what runs on your machine
+Its entries say which packages to download and which commands to start. Only add registries you trust, and limit who can change the ones you publish.
+:::
 
 ## File shape
 
@@ -28,7 +32,7 @@ Kumi accepts either of these:
 
 The second shape is what the registry API's `GET /servers` returns, so you can save a response from any registry and serve it as a file.
 
-Every entry needs a `name` and a `version`; entries without them are skipped. If a file has several entries with the same name, Kumi uses the one flagged `isLatest` in `_meta["io.modelcontextprotocol.registry/official"]`, or else the last one in the file. Entries whose `status` there is set to anything other than `active` are hidden.
+Every entry needs a `name` and a `version`, and Kumi skips the ones without them. If a file has several entries with the same name, Kumi uses the one flagged `isLatest` in `_meta["io.modelcontextprotocol.registry/official"]`, or else the last one in the file. Entries whose `status` there is set to anything other than `active` are hidden.
 
 ## server.json
 
@@ -87,12 +91,12 @@ Environment variables, arguments, headers and URL variables are all *inputs*, an
 | `isRequired` | The form won't continue without it. |
 | `isSecret` | Masked, hidden in previews, and encrypted where Kumi [keeps it](../guide/secrets). |
 | `format` | `string`, `number`, `boolean` or `filepath`. Numbers are validated. |
-| `default` | Prefilled; used when the field is left empty. |
+| `default` | Prefilled, and used when the field is left empty. |
 | `placeholder` | Shown in an empty field. |
-| `choices` | A dropdown; the value must be one of them. |
+| `choices` | A dropdown. The value must be one of them. |
 | `value` | A fixed value. `{placeholders}` in it become their own fields, described by `variables`. |
 
-An input with a `value` and no placeholders needs no field at all; it's written as is.
+An input with a `value` and no placeholders needs no field at all, because it's written as is.
 
 ### Arguments
 
@@ -114,9 +118,9 @@ Arguments also have:
 | `oci` | `docker` | `run -i --rm -e <VAR>… <identifier>:<version> <packageArguments>` |
 | `nuget` | `dnx` | `<identifier>@<version> <packageArguments> --yes` |
 
-`runtimeHint` replaces the command. When `runtimeArguments` are given, they replace the defaults (`-y` for npx; `run -i --rm` for Docker if they don't start with `run`). Environment variables are set on the server's process; for Docker they're also passed into the container with `-e`.
+`runtimeHint` replaces the command. When `runtimeArguments` are given, they replace the defaults (`-y` for npx, and `run -i --rm` for Docker if they don't start with `run`). Environment variables are set on the server's process. For Docker, they're also passed into the container with `-e`.
 
-Packages with another `registryType`, or whose `transport` isn't `stdio`, are listed but can't be installed yet. `mcpb` bundles work differently; see below.
+Packages with another `registryType`, or whose `transport` isn't `stdio`, are listed but can't be installed yet. `mcpb` bundles work differently, as described below.
 
 ## Bundles (`mcpb`)
 
@@ -143,8 +147,8 @@ The manifest decides the command and the settings, so `runtimeHint`, `runtimeArg
 ### What Kumi does with a bundle
 
 1. Downloads it when you pick the variant in the install wizard, checks the SHA-256, and unpacks it into `~/.kumi/bundles/<sha256>/` (see [Data directory](./data-directory#bundles)). A bundle already there isn't downloaded again.
-2. Builds the form from `user_config`: `string` (masked when `sensitive`), `number` (with `min` / `max`), `boolean`, `file` and `directory` (with a picker; one per line when `multiple`). Defaults can use `${HOME}`, `${DESKTOP}`, `${DOCUMENTS}` and `${DOWNLOADS}`.
-3. Writes the manifest's `mcp_config` into each app's config, with the `platform_overrides` for your OS applied (an override's `command` and `args` replace the base ones, its `env` is added). Variables are filled in:
+2. Builds the form from `user_config`: `string` (masked when `sensitive`), `number` (with `min` / `max`), `boolean`, `file` and `directory` (with a picker, and one per line when `multiple`). Defaults can use `${HOME}`, `${DESKTOP}`, `${DOCUMENTS}` and `${DOWNLOADS}`.
+3. Writes the manifest's `mcp_config` into each app's config, with the `platform_overrides` for your OS applied (an override's `command` and `args` replace the base ones, and its `env` is added). Variables are filled in:
 
 | Variable | Becomes |
 |---|---|
@@ -153,7 +157,7 @@ The manifest decides the command and the settings, so `runtimeHint`, `runtimeArg
 | `${pathSeparator}`, `${/}` | `/`, or `\` on Windows |
 | `${user_config.<key>}` | The value you entered |
 
-An argument that is exactly a `multiple` setting becomes one argument per value. Inside a longer string or an env var, the values are joined with `:` (`;` on Windows). An argument or env var whose optional setting is empty is left out.
+An argument that is exactly a `multiple` setting becomes one argument per value. Inside a longer string or an env var, the values are joined with `:`, or with `;` on Windows. An argument or env var whose optional setting is empty is left out.
 
 A `uv` bundle without `mcp_config` runs with `uv run --directory <bundle> <entry_point>`. On Windows, `.exe` is added to a bundled program's path. A bundle whose `compatibility.platforms` leaves out your OS can't be installed. Manifests from before MCPB (with `dxt_version`) are read too.
 
@@ -167,15 +171,15 @@ Not covered: bundle signatures.
 
 `registryBaseUrl` says where the package is downloaded from. Leave it out, or set it to the public registry (`https://registry.npmjs.org`, `https://pypi.org`, `https://api.nuget.org/v3/index.json`), and Kumi writes nothing extra: each tool uses its own settings, including any company mirror.
 
-Set it to a company registry, and Kumi writes it into the command, so every app (and every teammate sharing a project config) downloads from there:
+Set it to a company registry, and Kumi writes it into the command, so every app, and every teammate sharing a project config, downloads from there:
 
 | `registryType` | `registryBaseUrl` is | Added before the package |
 |---|---|---|
-| `npm`, scoped (`@acme/tickets`) | the registry URL | `--@acme:registry=<url>`: only `@acme` packages come from it. |
-| `npm`, unscoped (`tickets`) | the registry URL | `--registry=<url>`: the package **and all its dependencies** come from it, so it must also mirror npmjs.org. Publish under a scope to avoid that. |
-| `pypi` | the index URL uv uses, usually ending in `/simple` | `--index <url>`: the package comes from it, and PyPI stays available for dependencies. |
+| `npm`, scoped (`@acme/tickets`) | the registry URL | `--@acme:registry=<url>`. Only `@acme` packages come from it. |
+| `npm`, unscoped (`tickets`) | the registry URL | `--registry=<url>`. The package **and all its dependencies** come from it, so it must also mirror npmjs.org. Publish under a scope to avoid that. |
+| `pypi` | the index URL uv uses, usually ending in `/simple` | `--index <url>`. The package comes from it, and PyPI stays available for dependencies. |
 | `nuget` | the NuGet service index (`…/v3/index.json`) | `--add-source <url>` |
-| `oci` | the registry, e.g. `https://registry.acme.com` | Nothing: put the host in `identifier` (`registry.acme.com/team/tickets`). A bare `team/tickets` gets the host from `registryBaseUrl`. |
+| `oci` | the registry, e.g. `https://registry.acme.com` | Nothing. Put the host in `identifier` (`registry.acme.com/team/tickets`). A bare `team/tickets` gets the host from `registryBaseUrl`. |
 
 ```json
 {
@@ -188,7 +192,7 @@ Set it to a company registry, and Kumi writes it into the command, so every app 
 
 becomes `npx -y --@acme:registry=https://npm.acme.com/ @acme/tickets@1.2.0`.
 
-- **Sign-in stays with each tool**: `npm login`, `~/.netrc` for uv, `docker login`, your `NuGet.Config`. Don't put credentials in `registryBaseUrl`: Kumi leaves them out of the config and warns.
+- **Sign-in stays with each tool.** Use `npm login`, `~/.netrc` for uv, `docker login` or your `NuGet.Config`. Don't put credentials in `registryBaseUrl`. Kumi leaves them out of the config and warns you.
 - With a `runtimeHint` other than the default (for example `bunx`), Kumi can't pass the registry, and says so in the install wizard.
 - Images on Docker Hub, `ghcr.io`, `quay.io`, `mcr.microsoft.com`, `public.ecr.aws`, `gcr.io` and `registry.gitlab.com` count as public.
 - The official registry only accepts public package registries, so these entries go in [your own registry](../guide/registries), like a static file.
@@ -207,8 +211,8 @@ The flag lives under Kumi's key, `pt.com.santos.tiago/kumi`:
 
 | Field | Effect |
 |---|---|
-| `private` | `true`: the server only works on a private network, whether it runs locally or is hosted. Anything else is ignored. |
-| `vpn` | Optional. What to connect to, as people know it. Used in messages ("connect to Acme GlobalProtect"); without it, Kumi says "your VPN". |
+| `private` | Set to `true` when the server only works on a private network, whether it runs locally or is hosted. Anything else is ignored. |
+| `vpn` | Optional. What to connect to, as people know it. Used in messages ("connect to Acme GlobalProtect"). Without it, Kumi says "your VPN". |
 
 It covers the whole server: the hosted URLs, and the packages, which usually call an internal service too. If one way to run a server is public and another private, list them as two servers.
 
@@ -232,7 +236,7 @@ There are two places, depending on who writes it.
 }
 ```
 
-This works in every kind of registry. It's the only place that works in one running the official registry software (the public registry, or a copy you host): it keeps only `publisher-provided` in a server's `_meta`, and refuses to publish a server with any other key there.
+This works in every kind of registry. It's the only place that works in one running the official registry software (the public registry, or a copy you host). That software keeps only `publisher-provided` in a server's `_meta`, and refuses to publish a server with any other key there.
 
 **Next to `server`**, written by whoever runs the registry, in the [list response shape](#file-shape):
 
