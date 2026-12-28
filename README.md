@@ -166,7 +166,7 @@ npm run dev:temp
 
 ## Releasing
 
-Releases are cut by [`.github/workflows/release.yml`](.github/workflows/release.yml) with [Versu](https://versuhq.github.io), which picks the next version from the Conventional Commits since the last tag, updates `package.json`, `package-lock.json` and `CHANGELOG.md`, checks the bumped tree, then pushes the release commit and the `vX.Y.Z` tag and creates the GitHub release as a draft:
+The [`.github/workflows/release.yml`](.github/workflows/release.yml) workflow makes releases with [Versu](https://versuhq.github.io). It picks the next version from the Conventional Commits since the last tag, updates `package.json`, `package-lock.json` and `CHANGELOG.md`, checks the bumped tree, then pushes the release commit and the `vX.Y.Z` tag and creates the GitHub release as a draft:
 
 ```bash
 gh workflow run release.yml -f dry-run=true   # preview the next version
