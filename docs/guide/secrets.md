@@ -1,28 +1,37 @@
 # Secrets
 
-Many servers need an API key or a token. Kumi marks those settings as secret (from `isSecret` in the server's `server.json`, or by name for [custom servers](./custom-servers#secrets)) and handles them carefully.
+Many servers need an API key or a token. This page shows where yours ends up after you type it into Kumi.
+
+Kumi knows a setting is secret when the server says so (`isSecret` in its `server.json`). For [custom servers](./custom-servers#secrets), it goes by the name of the environment variable or header.
 
 ## Where secrets end up
 
-Kumi writes secrets into each app's config file, in plain text. That is what you'd get setting a server up by hand, and most AI apps can't read them from anywhere else.
+::: danger Your secrets are saved in plain text
+Kumi writes API keys and tokens into each app's config file **unencrypted**, just as if you'd typed them there yourself. Most apps can't read them from anywhere else. Anyone who can read the file can read your key.
+:::
 
-A **project** config is usually shared through Git, secrets included. Kumi warns you in the review step when it's about to write a secret into a file inside the project. Use the global scope for those servers, or check that Git ignores the file.
+The same goes for Kumi's [backups](./installed#backups). They're copies of your config files, so they hold the same keys.
+
+Take extra care with **project** configs, which are usually shared through Git. Kumi warns you in the review step before it writes a secret into a file inside the project. Use the **Global** scope for those servers, or make sure Git ignores the file.
 
 ## What Kumi keeps
 
-So you can [edit an install](./install#editing-an-install) later without retyping everything, Kumi keeps the values you entered in its own state file:
+Kumi remembers what you entered, so you don't have to type it all again when you [edit an install](./install#editing-an-install). It stores this in its own state file:
 
-- Plain values are stored as they are.
-- Secret values are encrypted with the OS keychain through Electron's `safeStorage`.
+| Value | How it's stored |
+|---|---|
+| Plain | As it is |
+| Secret | Encrypted with your OS keychain, through Electron's `safeStorage` |
 
-If the keychain isn't available or can't encrypt, Kumi doesn't store the secret values at all. The install still works; editing it later just asks for them again.
+If the keychain isn't available or can't encrypt, Kumi doesn't store the secret at all. The install still works, and Kumi asks for the value again when you edit it.
 
 ## Where secrets are hidden
 
-- In the install preview and diff, secret values are replaced with `••••••••`.
-- In **What will run**, the command or URL is shown with secrets masked.
-- Saved registry header secrets are never sent back to the window, only their names.
+- **Install preview and diff:** secret values show as `••••••••`.
+- **What will run:** the command or URL is shown with secrets masked.
+- **Test logs:** Kumi leaves out the values of environment variables and headers. Whatever the server itself prints is logged as it is.
+- **Registry headers:** a saved secret is never shown again, only its name.
 
 ## Registry credentials
 
-Headers you add to a [registry](./registries#headers) work the same way: secret ones are encrypted with the OS keychain, and Kumi refuses to save them if the keychain isn't available.
+Headers you add to a [registry](./registries#headers) are protected the same way. Secret ones are encrypted with the OS keychain, and if the keychain isn't available, Kumi refuses to save them.
