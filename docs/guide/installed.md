@@ -71,7 +71,7 @@ Removing a folder from the list only stops Kumi from reading it. Nothing in the 
 
 ## Backups
 
-Made a change you regret? Kumi copies a config file before every write. Find the copies in **Settings → Backups**, newest first, and click **Restore** to put a file back the way it was. Restoring backs up the current file too, so you can undo the undo.
+Made a change you regret? Kumi copies a config file before every write. Find the copies in **Settings → MCP config backups**, newest first, and click **Restore** to put a file back the way it was. Restoring backs up the current file too, so you can undo the undo.
 
 Good to know:
 

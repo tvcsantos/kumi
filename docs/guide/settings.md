@@ -1,38 +1,42 @@
 # Settings
 
+Most people never need to change a thing here. When you do, this page explains each section, in the order it appears on screen.
+
 ![Settings: theme, registries and skill sources](../screenshots/settings.png){.shot .light-only}
 ![Settings: theme, registries and skill sources](../screenshots/settings-dark.png){.shot .dark-only}
 
 ## Appearance
 
-**Theme**: System, Light or Dark. System follows your computer's light or dark mode.
+Pick a **Theme**: System, Light or Dark. System follows your computer's light or dark mode.
 
 ## MCP registries
 
-Where Kumi looks for MCP servers. Discover searches every registry that's turned on. Add, edit, remove and turn registries on and off. See [MCP registries](./registries).
+This is where Kumi looks for MCP servers. You can add, edit and remove registries, or switch them on and off. Discover searches every one that's on. See [MCP registries](./registries).
 
 ## Skill sources
 
-Git repositories, and folders on your computer, where Kumi looks for skills. Add one, refresh it to look for a newer version now, or remove it; installed skills stay. See [Skills](./skills#add-a-source).
+These are the Git repositories and folders where Kumi looks for skills. Add one, refresh it to check for a newer version now, or remove it. Removing a source leaves your installed skills alone. See [Skills](./skills#add-a-source).
 
 ## Private networks
 
-Hosts that are only reachable on a VPN or office network. A server whose host matches gets a **private network** badge, a note in the install wizard, and a specific hint when a test can't reach it. A [private package registry](./test-connection#packages-from-a-private-registry) whose host matches gets the VPN's name in its badge and messages. See [Servers on a private network](./test-connection#servers-on-a-private-network).
+Tell Kumi which hosts are only reachable on a VPN or office network, and it can explain why a test failed instead of leaving you guessing. A server whose host matches gets a **private network** badge, a note in the install wizard, and a specific hint when a test can't reach it. A [private package registry](./test-connection#packages-from-a-private-registry) whose host matches gets the VPN's name in its badge and messages. See [Servers on a private network](./test-connection#servers-on-a-private-network).
 
-- **Include common private addresses**: on by default. Names without a dot (`http://mcp:8080`, but not `localhost`), `*.internal`, `*.local`, `*.home.arpa`, and the private IP ranges `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `100.64.0.0/10` and `fc00::/7`.
-- **Your patterns**: a host (`mcp.acme.com`), every host under a domain (`*.acme.com`, which doesn't match `acme.com` itself), or an IP address or range (`10.42.0.0/16`, `fd12::/16`). Each can have a **VPN name**, used in messages: "connect to Acme GlobalProtect". Your patterns are checked before the built-in ones.
-- **Check a URL**: type a URL or host to see which pattern matches it.
+- **Include common private addresses** (on by default) covers names without a dot (`http://mcp:8080`, but not `localhost`), `*.internal`, `*.local`, `*.home.arpa`, and the private IP ranges `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `100.64.0.0/10` and `fc00::/7`.
+- **Your patterns** can be a host (`mcp.acme.com`), every host under a domain (`*.acme.com`, which doesn't match `acme.com` itself), or an IP address or range (`10.42.0.0/16`, `fd12::/16`). Give one a **VPN name** and Kumi uses it in messages, such as "connect to Acme GlobalProtect". Your patterns are checked before the built-in ones.
+- **Check a URL** shows which pattern matches a URL or host you type.
 
 An IP range matches when the URL has an IP in it. For a name, Kumi only looks up its address after a test times out, to see whether it points into one of the ranges.
 
 ## Updates
 
-Kumi asks GitHub for new releases when it starts and every few hours. Where it can update itself (macOS from the DMG, Windows, AppImage), it downloads the update in the background and installs it when you quit or click **Restart to update**. Homebrew installs show the `brew upgrade` command for their cask, and `.deb` installs link to the new package.
+Kumi looks after itself. It asks GitHub for new releases when it starts and every few hours. Where it can update itself (macOS from the DMG, Windows, AppImage), it downloads the update in the background and installs it when you quit or click **Restart to update**. Homebrew installs show the `brew upgrade` command for their cask, and `.deb` installs link to the new package.
 
-If macOS asked for a password when you dragged Kumi to Applications, your account can't replace the app by itself. Kumi still downloads the update, but installs it only when you click **Install update** and enter an administrator's name and password in the macOS prompt. Cancel, and you stay on the version you have. To update without a password, keep Kumi in the **Applications** folder inside your home folder instead.
+::: tip macOS asked for a password when you installed Kumi?
+Then your account can't replace the app by itself. Kumi still downloads each update, but installs it only when you click **Install update** and enter an administrator's name and password. Cancel, and you stay on the version you have. To update without a password, keep Kumi in the **Applications** folder inside your home folder.
+:::
 
-- **Check for updates automatically**: on by default. When it's off, Kumi still checks, but only tells you about important and required updates. **Check for updates** on the About page always looks.
-- **Channel**: stable releases only, or release candidates too. With Homebrew, the [cask you installed](./installation#homebrew) decides this: `kumi` has stable releases, and `kumi@rc` has release candidates too.
+- **Check for updates automatically** is on by default. When it's off, Kumi still checks, but only tells you about important and required updates. **Check for updates** on the About page always looks.
+- **Channel** is stable releases only, or release candidates too. With Homebrew, the [cask you installed](./installation#homebrew) decides this: `kumi` has stable releases, and `kumi@rc` has release candidates too.
 
 Some releases are marked:
 
@@ -41,19 +45,19 @@ Some releases are marked:
 
 ## Apps
 
-Every app Kumi supports, whether it was detected on this machine, and where it keeps its global MCP config and its skills. **Open** opens the file in your default editor; the folder button shows it in Finder or Explorer. See [Supported apps](../reference/apps).
+Curious where an app keeps its files? This lists every app Kumi supports, whether it was found on your machine, and where its global MCP config and skills live. **Open** opens the config in your default editor, and **Reveal** shows it in Finder or Explorer. See [Supported apps](../reference/apps).
 
 ## Runtimes
 
-The programs local MCP servers need (`npx`, `uvx`, `docker`, `dnx`), where Kumi found each one, and how to install the missing ones. After installing one, switch back to Kumi or click the refresh button, and Kumi looks again without needing a restart.
+Local MCP servers need a program to launch them: `npx`, `uvx`, `docker` or `dnx`. This shows where Kumi found each one, and how to get the ones you're missing. Installed one just now? Switch back to Kumi or click the refresh button. No restart needed.
 
-## Backups
+## MCP config backups
 
-Every config file Kumi has changed, with a copy from right before each change. Restore puts the file back; the current file is backed up first. See [Backups](./installed#backups).
+Before Kumi changes one of the config files that list your MCP servers, it saves a copy. Find them here and click **Restore** to put a file back. The current file is backed up first, so you can change your mind. See [Backups](./installed#backups).
 
-## Skill backups
+## Skill folder backups
 
-Every skill folder Kumi has replaced or removed. Restore shows what changes first, and brings the skill back for the apps that had it. See [Backups](./skills#backups).
+The same safety net for skills: a copy of each skill folder Kumi has replaced or removed. **Restore** shows what will change first, then brings the skill back for the apps that had it. See [Backups](./skills#backups).
 
 ## About
 

@@ -167,7 +167,7 @@ function RemovalResult({ name, results }: { name: string; results: SkillApplyRes
           Backup: {path}
         </div>
       ))}
-      {backups.length > 0 && <div className="text-xs opacity-80">You can restore it in Settings, under Skill backups.</div>}
+      {backups.length > 0 && <div className="text-xs opacity-80">You can restore it in Settings, under Skill folder backups.</div>}
     </>
   );
 }

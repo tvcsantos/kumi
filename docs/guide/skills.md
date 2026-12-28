@@ -199,7 +199,7 @@ Kumi's records stay on your computer. A teammate who gets the skill from the rep
 
 ## Backups
 
-Kumi copies a skill's folder before it replaces or removes it. **Settings → Skill backups** lists the copies, newest first. **edited** marks a copy with changes made after Kumi installed it.
+Kumi copies a skill's folder before it replaces or removes it. **Settings → Skill folder backups** lists the copies, newest first. **edited** marks a copy with changes made after Kumi installed it.
 
 Click **Restore** to review what changes, then confirm. The skill comes back as it was, for the apps that had it then. What's there now is backed up first, so you can undo a restore too. A skill Kumi didn't install only goes back to the folder it was in, and removed links to it don't come back.
 

@@ -317,7 +317,7 @@ function SkillBackups() {
   const wasFor = ({ record, originalPath }: SkillBackupInfo) =>
     !record ? originalPath : record.availability.kind === 'all' ? 'All compatible apps' : `Only ${fewApps(record.availability.apps.map(nameOf))}`;
   return (
-    <Section title="Skill backups" description="Kumi copies a skill's folder right before replacing or removing it. You see what changes before you restore one.">
+    <Section title="Skill folder backups" description="Copies of skill folders, taken right before Kumi replaces or removes one. You see what changes before you restore it.">
       {backups.isLoading ? (
         <Spinner />
       ) : backups.data?.length ? (
@@ -486,7 +486,7 @@ export function Settings() {
         </ul>
       </Section>
 
-      <Section title="Backups" description="Kumi copies each config file right before changing it. Restoring also backs up the current file first.">
+      <Section title="MCP config backups" description="Copies of the app config files that list your MCP servers, taken right before Kumi changes one.">
         {backups.isLoading ? (
           <Spinner />
         ) : backups.data?.length ? (

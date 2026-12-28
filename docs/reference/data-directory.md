@@ -95,11 +95,11 @@ Kumi deletes folders no config points at any more: when it starts, and after an 
 
 ## backups/
 
-A copy of each config file from right before every write, grouped by app. Kumi keeps the last 20 per file and deletes older ones. Restore them from **Settings → Backups**, or copy one back by hand.
+A copy of each config file from right before every write, grouped by app. Kumi keeps the last 20 per file and deletes older ones. Restore them from **Settings → MCP config backups**, or copy one back by hand.
 
 ### backups/skills/ {#backups-skills}
 
-A copy of each skill's folder from right before Kumi replaced or removed it. Kumi keeps the last five for each folder. Restore them from **Settings → Skill backups**. `index.json` says where each one was (`originalPath`) and which apps had the skill.
+A copy of each skill's folder from right before Kumi replaced or removed it. Kumi keeps the last five for each folder. Restore them from **Settings → Skill folder backups**. `index.json` says where each one was (`originalPath`) and which apps had the skill.
 
 ## Resetting Kumi
 

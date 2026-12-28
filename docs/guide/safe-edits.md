@@ -30,7 +30,7 @@ After writing, Kumi reads the file back and checks the server is there.
 
 ## Backups
 
-Every write is preceded by a backup of the file, including a note when the file didn't exist yet. You can restore any backup from **Settings → Backups**; restoring backs up the current file first. Kumi keeps the last 20 backups of each file. See [Backups](./installed#backups).
+Every write is preceded by a backup of the file, including a note when the file didn't exist yet. You can restore any backup from **Settings → MCP config backups**; restoring backs up the current file first. Kumi keeps the last 20 backups of each file. See [Backups](./installed#backups).
 
 ## Ownership
 

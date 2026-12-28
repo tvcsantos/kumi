@@ -34,7 +34,7 @@ A safety check stopped an edit that would have changed something other than the 
 
 ## A config file shows an error in Installed
 
-Kumi couldn't parse the file, usually because of a syntax error from a manual edit. Fix the file in an editor, or restore a backup from **Settings → Backups**. Kumi won't write to a file it can't parse.
+Kumi couldn't parse the file, usually because of a syntax error from a manual edit. Fix the file in an editor, or restore a backup from **Settings → MCP config backups**. Kumi won't write to a file it can't parse.
 
 ## An app isn't detected
 
