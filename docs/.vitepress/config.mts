@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitepress';
+import { withMermaid } from 'vitepress-mermaid-viewer';
 
 const repo = 'https://github.com/tvcsantos/kumi';
 
@@ -7,13 +8,16 @@ const repo = 'https://github.com/tvcsantos/kumi';
 // (public/oauth/client-metadata.json), so its URL must not change.
 const base = process.env.DOCS_BASE ?? '/kumi/';
 
-export default defineConfig({
+export default withMermaid(defineConfig({
   title: 'Kumi',
   description: 'A desktop marketplace for MCP servers and Agent Skills: browse them and install them into Claude, VS Code, Grok Build (Cursor), Codex, Copilot, OpenCode and Pi.',
   lang: 'en-US',
   base,
   cleanUrls: true,
   lastUpdated: true,
+
+  // ```mermaid blocks become diagrams that open fullscreen on click (vitepress-mermaid-viewer).
+  mermaid: { theme: 'neutral', look: 'classic', securityLevel: 'strict' },
 
   head: [
     ['link', { rel: 'icon', type: 'image/svg+xml', href: `${base}logo.svg` }],
@@ -111,4 +115,4 @@ export default defineConfig({
       copyright: 'Copyright © Tiago Santos',
     },
   },
-});
+}));
