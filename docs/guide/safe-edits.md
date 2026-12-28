@@ -1,46 +1,52 @@
 # How Kumi edits configs
 
-Your config files hold settings you tuned by hand, and some of them, like `~/.claude.json`, hold a lot of unrelated app state. Kumi is built so that installing a server never costs you anything else.
+Letting an app write to your config files takes some trust. Those files hold settings you tuned by hand, and some, like `~/.claude.json`, hold a lot of other app state too. Here's how Kumi makes sure that adding a server doesn't cost you any of it.
 
 ## Only the server entry changes
 
-Kumi never regenerates a file. It parses it, changes the one server entry, and writes the result:
+Kumi never regenerates a file. It reads it, changes the one server entry and writes the result. How it does that depends on the format:
 
-- **JSON and JSONC** (Claude, VS Code, Visual Studio, Grok Build (Cursor), Copilot CLI, OpenCode, Pi, Antigravity, Kiro, Devin, Factory Droid, OpenClaw, Qwen Code, Kilo Code) are edited in place with [`jsonc-parser`](https://github.com/microsoft/node-jsonc-parser). Comments, key order and unrelated settings are kept. Lines right next to the edit may be reformatted.
-- **TOML** (Codex) is edited by section. Kumi owns the whole `[mcp_servers.<name>]` table and leaves the rest of the file byte for byte.
-- **YAML** (Hermes Agent, goose) is edited by lines. Kumi owns the lines of the server's entry, `mcp_servers.<name>` or `extensions.<name>`, and leaves the rest of the file byte for byte. It refuses files where `mcp_servers` or `extensions` is an inline `{ … }` mapping rather than rewrite them.
+| Format | Apps | What's kept |
+|---|---|---|
+| **JSON and JSONC** | Most apps | Comments, key order and unrelated settings. Lines right next to the edit may be reformatted. |
+| **TOML** | Codex | Everything outside the server's `[mcp_servers.<name>]` table, byte for byte. |
+| **YAML** | Hermes Agent, goose | Everything outside the lines of the server's entry, byte for byte. |
 
-After computing an edit, Kumi parses the file before and after and compares everything except the server entry. If anything else would change, it refuses to write:
+JSON files are edited in place with [`jsonc-parser`](https://github.com/microsoft/node-jsonc-parser). In YAML, Kumi refuses to touch a file where `mcp_servers` or `extensions` is written inline as `{ … }`, rather than rewrite it. The one addition outside the entry is for Visual Studio, where Kumi may add an [empty `mcpServers`](../reference/apps#visual-studio-copilot) so other apps don't report the file as broken.
+
+Then it checks its own work. Kumi parses the file before and after the edit and compares everything except the server entry. If anything else would change, it refuses to write:
 
 > Refusing to write: the edit would change content outside this server entry.
 
 ## Preview, then write exactly that
 
-The review step shows the diff Kumi computed. When you click **Install**, Kumi writes exactly that text, and only if the file is still the one it previewed. It records a hash of each file at preview time and checks it again right before writing:
+What you see is what gets written. The review step shows the diff, and when you confirm, Kumi writes exactly that text. It only does so if the file hasn't changed since the preview, which it checks against a hash right before writing:
 
 > The config file changed since the preview. Review the changes again.
 
 ## Atomic writes
 
-Each file is written to a temporary file in the same folder, flushed to disk, then renamed over the original. A crash or power cut leaves either the old file or the new one, never half of each. The file's permissions are kept.
+A crash or power cut won't leave you with half a file. Kumi writes to a temporary file in the same folder, flushes it to disk and renames it over the original, so you end up with either the old version or the new one. The file's permissions are kept.
 
-If the config is a symlink, for example into a dotfiles repository, Kumi writes the file the link points to and leaves the link in place.
+Keep your configs in a dotfiles repository? If a config is a symlink, Kumi writes the file it points to and leaves the link alone.
 
 After writing, Kumi reads the file back and checks the server is there.
 
 ## Backups
 
-Every write is preceded by a backup of the file, including a note when the file didn't exist yet. You can restore any backup from **Settings → MCP config backups**; restoring backs up the current file first. Kumi keeps the last 20 backups of each file. See [Backups](./installed#backups).
+Kumi saves a copy of a file before every write, and notes when the file didn't exist yet. Restore any copy from **Settings → MCP config backups**. Restoring backs up the current file first, so you can change your mind. Kumi keeps the last 20 copies of each file. See [Backups](./installed#backups).
 
 ## Ownership
 
-Kumi records each entry it creates: app, scope, config file and name. With that record:
+Kumi remembers which entries are its own, by app, scope, config file and name. That decides what it may do:
 
-- It updates and removes its own entries freely.
-- It lists entries you added by hand, but asks before replacing or removing them.
-- An entry with the same name that Kumi didn't create blocks the install until you rename yours or confirm the replacement.
+| Entry | What Kumi does |
+|---|---|
+| One Kumi created | Updates and removes it freely |
+| One you added by hand | Lists it, and asks before replacing or removing it |
+| One you added by hand, with the name you're installing | Blocks the install until you pick another name or confirm the replacement |
 
 ## Platform details
 
-- **Windows**: `npx`, `npm`, `pnpm`, `pnpx`, `yarn` and `bunx` are `.cmd` shims that most apps can't start directly, so Kumi writes them as `cmd /c npx …`.
-- **macOS and Linux**: apps opened from the Dock or a launcher don't see your shell's `PATH` or variables like `CLAUDE_CONFIG_DIR`. Kumi reads them from your login shell at startup, so it finds the same files and commands a terminal would.
+- **Windows:** most apps can't start `npx`, `npm`, `pnpm`, `pnpx`, `yarn` or `bunx` directly, because they're `.cmd` files. Kumi writes them as `cmd /c npx …`.
+- **macOS and Linux:** an app opened from the Dock or a launcher doesn't see your shell's `PATH` or variables like `CLAUDE_CONFIG_DIR`. Kumi reads them from your login shell at startup, so it finds the same files and commands your terminal does.
