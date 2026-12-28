@@ -41,6 +41,10 @@ Set it in your shell profile and restart Kumi.
 
 The OpenClaw paths, `COPILOT_HOME`, `PI_CODING_AGENT_DIR` and `QWEN_HOME` must be absolute or start with `~`. Kumi ignores relative ones.
 
+## The `skills` command
+
+Kumi reads the [`skills` command's](../guide/skills#manage-installed-skills) list of installed skills, so it can mark those skills *added by the skills CLI*. For global skills, `XDG_STATE_HOME` moves where Kumi looks: `$XDG_STATE_HOME/skills/.skill-lock.json` instead of `~/.agents/.skill-lock.json`. In a project, Kumi always reads `skills-lock.json` in the project folder.
+
 ## Your login shell
 
 Apps opened from the Dock, Finder or a desktop launcher on macOS and Linux start with a bare environment. They miss what nvm, Homebrew or asdf add to your `PATH`, and every variable you export in your shell profile.
@@ -49,6 +53,7 @@ So at startup Kumi asks your login shell (`$SHELL -ilc`, falling back to `/bin/z
 
 - `PATH`, merged with the one Kumi started with, to find `npx`, `uvx`, `docker`, `dnx` and the app commands it uses for detection.
 - `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `COPILOT_HOME`, `PI_CODING_AGENT_DIR`, `HERMES_HOME`, `GOOSE_PATH_ROOT`, `KIRO_HOME`, `OPENCLAW_HOME`, `OPENCLAW_STATE_DIR`, `OPENCLAW_CONFIG_PATH`, `OPENCLAW_PROFILE`, `QWEN_HOME`, `CLINE_DIR`, `CLINE_DATA_DIR`, `CLINE_MCP_SETTINGS_PATH` and `XDG_CONFIG_HOME`, if Kumi didn't already have them.
+- `XDG_STATE_HOME`, to find the [`skills` command's list](#the-skills-command), if Kumi didn't already have it.
 - the [certificate variables](#certificates) below, if Kumi didn't already have them.
 - `SSH_AUTH_SOCK` and `GIT_SSH_COMMAND`, so Git can sign in to [private skill repositories](../guide/skills#private-repositories-and-other-hosts) the way it does in your terminal.
 
@@ -77,8 +82,20 @@ It also trusts the PEM bundles named by these variables:
 Want to experiment safely? On macOS or Linux, point Kumi at a throwaway home and data directory. This is mostly useful for development:
 
 ```bash
-env -u CLAUDE_CONFIG_DIR -u CODEX_HOME -u COPILOT_HOME -u XDG_CONFIG_HOME -u PI_CODING_AGENT_DIR -u HERMES_HOME \
-  -u CLINE_DIR -u CLINE_DATA_DIR -u CLINE_MCP_SETTINGS_PATH -u GOOSE_PATH_ROOT -u KIRO_HOME \
-  -u OPENCLAW_HOME -u OPENCLAW_STATE_DIR -u OPENCLAW_CONFIG_PATH -u OPENCLAW_PROFILE -u QWEN_HOME -u XDG_STATE_HOME \
-  HOME=/tmp/kumi-home KUMI_DATA_DIR=/tmp/kumi-home/.kumi npm run dev
+env \
+  -u CLAUDE_CONFIG_DIR \
+  -u CODEX_HOME \
+  -u COPILOT_HOME \
+  -u PI_CODING_AGENT_DIR \
+  -u HERMES_HOME \
+  -u CLINE_DIR -u CLINE_DATA_DIR -u CLINE_MCP_SETTINGS_PATH \
+  -u GOOSE_PATH_ROOT \
+  -u KIRO_HOME \
+  -u OPENCLAW_HOME -u OPENCLAW_STATE_DIR \
+  -u OPENCLAW_CONFIG_PATH -u OPENCLAW_PROFILE \
+  -u QWEN_HOME \
+  -u XDG_CONFIG_HOME -u XDG_STATE_HOME \
+  HOME=/tmp/kumi-home \
+  KUMI_DATA_DIR=/tmp/kumi-home/.kumi \
+  npm run dev
 ```

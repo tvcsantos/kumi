@@ -5,9 +5,9 @@ import { delimiter, join } from 'node:path';
 import type { HostEnv } from './clients/types';
 
 /**
- * Set in shell profiles, so GUI launches don't see them: variables that move client config files, and the CA bundles
- * that servers started for "Test connection" (Node, Python, curl) need behind a corporate proxy or internal CA, and how
- * Git signs in to private repositories.
+ * Set in shell profiles, so GUI launches don't see them: variables that move client config files or the `skills`
+ * command's list, the CA bundles that servers started for "Test connection" (Node, Python, curl) need behind a
+ * corporate proxy or internal CA, and how Git signs in to private repositories.
  */
 const SHELL_VARS = [
   'CLAUDE_CONFIG_DIR',
@@ -26,6 +26,7 @@ const SHELL_VARS = [
   'CLINE_DATA_DIR',
   'CLINE_MCP_SETTINGS_PATH',
   'XDG_CONFIG_HOME',
+  'XDG_STATE_HOME',
   'NODE_EXTRA_CA_CERTS',
   'SSL_CERT_FILE',
   'SSL_CERT_DIR',
