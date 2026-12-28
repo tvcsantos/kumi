@@ -9,7 +9,7 @@ import type { HostEnv } from './clients/types';
  * command's list, the CA bundles that servers started for "Test connection" (Node, Python, curl) need behind a
  * corporate proxy or internal CA, and how Git signs in to private repositories.
  */
-const SHELL_VARS = [
+export const SHELL_VARS = [
   'CLAUDE_CONFIG_DIR',
   'CODEX_HOME',
   'COPILOT_HOME',

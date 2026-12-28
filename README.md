@@ -158,10 +158,10 @@ npm run docs:dev   # or: cd docs && npm run dev
 
 Kumi stores its state, backups and cache in `~/.kumi` (override with `KUMI_DATA_DIR`).
 
-To try the app without touching your real configs, point it at a throwaway home:
+To try the app without touching your real configs, start it with a temporary home folder. It isn't a full sandbox, so see [Development](https://tvcsantos.github.io/kumi/contributing/development) for what it doesn't cover.
 
 ```bash
-env -u CLAUDE_CONFIG_DIR -u CODEX_HOME -u COPILOT_HOME -u XDG_CONFIG_HOME -u PI_CODING_AGENT_DIR HOME=/tmp/kumi-home KUMI_DATA_DIR=/tmp/kumi-home/.kumi npm run dev
+npm run dev:temp
 ```
 
 ## Releasing

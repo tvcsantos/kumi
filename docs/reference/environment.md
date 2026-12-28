@@ -79,23 +79,10 @@ It also trusts the PEM bundles named by these variables:
 
 ## Trying Kumi without touching your configs
 
-Want to experiment safely? On macOS or Linux, point Kumi at a throwaway home and data directory. This is mostly useful for development:
+Want to experiment safely? If you run Kumi from source, this starts it with a temporary home folder and data directory, and clears the app config variables above:
 
 ```bash
-env \
-  -u CLAUDE_CONFIG_DIR \
-  -u CODEX_HOME \
-  -u COPILOT_HOME \
-  -u PI_CODING_AGENT_DIR \
-  -u HERMES_HOME \
-  -u CLINE_DIR -u CLINE_DATA_DIR -u CLINE_MCP_SETTINGS_PATH \
-  -u GOOSE_PATH_ROOT \
-  -u KIRO_HOME \
-  -u OPENCLAW_HOME -u OPENCLAW_STATE_DIR \
-  -u OPENCLAW_CONFIG_PATH -u OPENCLAW_PROFILE \
-  -u QWEN_HOME \
-  -u XDG_CONFIG_HOME -u XDG_STATE_HOME \
-  HOME=/tmp/kumi-home \
-  KUMI_DATA_DIR=/tmp/kumi-home/.kumi \
-  npm run dev
+npm run dev:temp
 ```
+
+It isn't a full sandbox. See [Development](../contributing/development#don-t-touch-your-real-configs) for what it doesn't cover.
