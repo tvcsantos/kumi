@@ -108,4 +108,4 @@ npm test
 
 ## 7. Document it
 
-Add the app to the README table and to [Supported apps](../reference/apps), with an example of what Kumi writes. If it reads skills, add it to the [skills folders](../reference/apps#skills-folders) too.
+Add the app to the README table and to [Supported apps](../reference/apps), with an example of what Kumi writes. Add a row to the table in [What is Kumi?](../guide/what-is-kumi#supported-apps), and update the app count there and on the home page. If it reads skills, add it to the [skills folders](../reference/apps#skills-folders) too.

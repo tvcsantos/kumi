@@ -24,8 +24,9 @@ features:
     title: One catalog, many registries
     details: Search the official MCP Registry and your own registries at once. Private registries can send a token; secret values are encrypted with the OS keychain.
   - icon: 🧩
-    title: Eight apps, one install
-    details: Claude Desktop, Claude Code, VS Code (Copilot), Grok Build (Cursor), OpenAI Codex, GitHub Copilot CLI, OpenCode and Pi. Pick several at once, each in the scope you want.
+    title: Twenty-two apps, one install
+    details: Claude, VS Code, Visual Studio, Grok Build (Cursor), Codex, Zed, Junie, goose and more. Pick several at once, each in the scope you want.
+    link: /reference/apps
   - icon: 📚
     title: Skills for every agent
     details: Install Agent Skills from GitHub for all your apps at once, or only some. Read every file first, and see exactly which apps will pick a skill up.
