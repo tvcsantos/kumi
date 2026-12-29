@@ -34,6 +34,7 @@ export default withMermaid(defineConfig({
       { text: 'Guide', link: '/guide/what-is-kumi', activeMatch: '/guide/' },
       { text: 'Reference', link: '/reference/apps', activeMatch: '/reference/' },
       { text: 'Contributing', link: '/contributing/development', activeMatch: '/contributing/' },
+      { text: 'Changelog', link: '/changelog' },
       { text: 'Download', link: '/guide/installation#download' },
     ],
 

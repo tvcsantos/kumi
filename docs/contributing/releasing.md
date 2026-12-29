@@ -140,4 +140,4 @@ xattr -dr com.apple.quarantine /Applications/Kumi.app
 
 ## Documentation
 
-The docs site is deployed separately, by [`.github/workflows/docs.yml`](https://github.com/tvcsantos/kumi/blob/main/.github/workflows/docs.yml), on every push to `main` that changes `docs/`. It needs GitHub Pages enabled with **Source: GitHub Actions** in the repository settings.
+The docs site is deployed separately, by [`.github/workflows/docs.yml`](https://github.com/tvcsantos/kumi/blob/main/.github/workflows/docs.yml), on every push to `main` that changes `docs/` or `CHANGELOG.md`. The [Changelog](../changelog) page is built from `CHANGELOG.md`, so each release updates it. The workflow needs GitHub Pages enabled with **Source: GitHub Actions** in the repository settings.
