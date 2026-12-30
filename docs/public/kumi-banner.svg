@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="280" viewBox="0 0 1200 280" role="img" aria-labelledby="title">
+  <title id="title">Kumi — MCP servers and Agent Skills</title>
+  <rect width="1200" height="280" rx="24" fill="#1A2240"/>
+  <g transform="translate(36 17) scale(.24)">
+    <g stroke-width="112" stroke-linecap="round">
+    <line x1="318" y1="256" x2="318" y2="768" stroke="#F4EEE3"/>
+    <line x1="549.4" y1="415.1" x2="706" y2="256" stroke="#F2B33D"/>
+    <line x1="549.4" y1="608.9" x2="706" y2="768" stroke="#4FBFBF"/>
+  </g>
+  <circle cx="454" cy="512" r="56" fill="#E9553F"/>
+  </g>
+  <g fill="#F4EEE3" font-family="Helvetica Neue, Arial, sans-serif">
+    <text x="260" y="157" font-size="128" font-weight="700" letter-spacing="-6">Kumi</text>
+    <text x="266" y="210" font-size="29">MCP servers and Agent Skills</text>
+  </g>
+  <g fill="none" stroke-width="24" stroke-linecap="round">
+    <path stroke="#F2B33D" d="M780 -20 940 140Q978 178 1016 140L1190 -34"/>
+    <path stroke="#4FBFBF" d="M780 300 940 140Q978 102 1016 140L1190 314"/>
+    <path stroke="#1A2240" stroke-width="44" d="M916 116 940 140Q978 178 1016 140L1040 116"/>
+    <path stroke="#F2B33D" d="M916 116 940 140Q978 178 1016 140L1040 116"/>
+    <path stroke="#F4EEE3" d="M854 -20 978 104 1102 -20M854 300 978 176 1102 300"/>
+  </g>
+  <circle cx="850" cy="140" r="15" fill="#E9553F"/>
+  <circle cx="1106" cy="140" r="15" fill="#E9553F"/>
+</svg>
