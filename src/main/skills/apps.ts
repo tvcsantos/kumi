@@ -8,6 +8,7 @@ import type { ClientId } from '@shared/types';
 import { adaptersFor, getAdapter } from '../clients';
 import { geminiDir } from '../clients/antigravity';
 import { clineDir } from '../clients/cline';
+import { codexHome } from '../clients/codex';
 import { copilotDir } from '../clients/copilot-cli';
 import { devinDir } from '../clients/devin';
 import { factoryDir } from '../clients/droid';
@@ -53,6 +54,8 @@ const claudeDefault: Folder = (env) => join(env.home, '.claude', 'skills');
 const copilotUser: Folder = (env) => join(copilotDir(env), 'skills');
 /** Where Visual Studio and Devin look. Their docs name this folder and don't mention `COPILOT_HOME`. */
 const copilotDefault: Folder = (env) => join(env.home, '.copilot', 'skills');
+/** Where Grok Build and Devin look. Devin's docs say it doesn't use `CODEX_HOME`, and Grok Build's don't mention it. */
+const codexDefault: Folder = (env) => join(env.home, '.codex', 'skills');
 const inProject =
   (dir: string): Folder =>
   (_env, project) =>
@@ -60,6 +63,7 @@ const inProject =
 const openclawSkills: Folder = (env) => join(openclawDir(env), 'skills');
 const claudeProject = inProject('.claude');
 const githubProject = inProject('.github');
+const codexProject = inProject('.codex');
 
 /** An app that reads these folders, its own one first. */
 function app(own: Folder | undefined, others: (Folder | FolderRead)[], extra: Pick<AppFolders, 'withShared'> & { only?: string } = {}): AppFolders {
@@ -87,10 +91,15 @@ const SKILL_APPS: Partial<Record<ClientId, SkillApp>> = {
     project: app(githubProject, [sharedProject, claudeProject], VS_2026),
   },
   cursor: {
-    user: app((env) => join(env.home, '.cursor', 'skills'), [sharedUser, claudeDefault]),
-    project: app(inProject('.cursor'), [sharedProject, claudeProject]),
+    user: app((env) => join(env.home, '.cursor', 'skills'), [sharedUser, claudeDefault, codexDefault]),
+    project: app(inProject('.cursor'), [sharedProject, claudeProject, codexProject]),
   },
-  codex: { user: app(undefined, [sharedUser]), project: app(undefined, [sharedProject]) },
+  // Its docs only name the shared folder. Its own ones are in its source, which calls the global one deprecated but still
+  // loads it. Codex 0.180 was seen reading both, the project's even before the user trusts the project.
+  codex: {
+    user: app((env) => join(codexHome(env), 'skills'), [sharedUser]),
+    project: app(codexProject, [sharedProject]),
+  },
   'copilot-cli': {
     user: app(copilotUser, [sharedUser]),
     project: app(githubProject, [sharedProject, claudeProject]),
@@ -135,9 +144,9 @@ const SKILL_APPS: Partial<Record<ClientId, SkillApp>> = {
   },
   devin: {
     // It imports other apps' skills too, unless `read_config_from` turns that off. Only the folders Kumi writes to are
-    // here; it also reads Codex's old `.codex/skills` and Windsurf's. Its docs name `~/.kiro` and don't mention `KIRO_HOME`.
-    user: app((env) => join(devinDir(env), 'skills'), [sharedUser, claudeDefault, copilotDefault, (env) => join(env.home, '.kiro', 'skills')]),
-    project: app(inProject('.devin'), [sharedProject, claudeProject, githubProject, inProject('.kiro')]),
+    // here; it also reads Windsurf's. Its docs name `~/.kiro` and don't mention `KIRO_HOME`.
+    user: app((env) => join(devinDir(env), 'skills'), [sharedUser, claudeDefault, copilotDefault, codexDefault, (env) => join(env.home, '.kiro', 'skills')]),
+    project: app(inProject('.devin'), [sharedProject, claudeProject, githubProject, codexProject, inProject('.kiro')]),
   },
   droid: {
     user: app((env) => join(factoryDir(env), 'skills'), [sharedUser, (env) => join(env.home, '.agent', 'skills')]),

@@ -370,8 +370,9 @@ Skills are folders with a `SKILL.md` that teach an agent how to do a task. Users
 
 The core domain knowledge, like §2. It's data in `src/main/skills/apps.ts`, covers 20 apps, and every row needs a test. The full tables, global and project, are in `docs/reference/apps.md`, which also says which rows were seen working and which come from docs or source code. Check them against vendor docs when touching them. What follows from the data:
 
-- **Codex and Zed can't be targeted alone**, because they only read the shared folder. Under *Only these apps* they're shown disabled, with the reason. In a project, the same goes for Antigravity and OpenClaw.
+- **Zed can't be targeted alone**, because it only reads the shared folder. Under *Only these apps* it's shown disabled, with the reason. In a project, the same goes for Antigravity and OpenClaw.
 - **VS Code, Copilot CLI and Visual Studio share `~/.copilot/skills/`**, so picking one also reaches the others.
+- **Codex still reads `.codex/skills`**, although its docs only name the shared folder and its source calls the global one deprecated. Grok Build and Devin read it too. Check again if a new version stops listing skills.
 - **Choosing only Claude Code also reaches** Grok Build, OpenCode, goose, Devin, Visual Studio, VS Code's Local mode and Kilo Code's CLI.
 - **Reach is computed, not written by hand:** given the folders a skill goes into, list every app that reads any of them.
 - **Antigravity reads the shared folder** although its docs don't say so. Check again if a new version stops listing skills.

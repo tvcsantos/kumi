@@ -75,8 +75,8 @@ Kumi installs [skills](../guide/skills) into twenty of these apps: all but Claud
 | Claude Code | – | `~/.claude/skills` | |
 | VS Code (Copilot) | ✅ | `~/.copilot/skills` | `~/.claude/skills` (Local mode) |
 | Visual Studio (Copilot) | Version 2026 | `~/.copilot/skills` | `~/.claude/skills` |
-| Grok Build (Cursor) | ✅ | `~/.cursor/skills` | `~/.claude/skills` |
-| OpenAI Codex | ✅ | – | |
+| Grok Build (Cursor) | ✅ | `~/.cursor/skills` | `~/.claude/skills`, `~/.codex/skills` |
+| OpenAI Codex | ✅ | `~/.codex/skills` | |
 | GitHub Copilot CLI | ✅ | `~/.copilot/skills` | |
 | OpenCode | ✅ | `~/.config/opencode/skills` | `~/.claude/skills` |
 | Pi | ✅ | `~/.pi/agent/skills` | |
@@ -87,13 +87,13 @@ Kumi installs [skills](../guide/skills) into twenty of these apps: all but Claud
 | Antigravity | ✅ | `~/.gemini/config/skills` | |
 | goose | ✅ | `~/.config/goose/skills` | `~/.claude/skills`, `~/.config/agents/skills` |
 | Kiro | CLI only | `~/.kiro/skills` | |
-| Devin | ✅ | `~/.config/devin/skills` | `~/.claude/skills`, `~/.copilot/skills`, `~/.kiro/skills` |
+| Devin | ✅ | `~/.config/devin/skills` | `~/.claude/skills`, `~/.copilot/skills`, `~/.codex/skills`, `~/.kiro/skills` |
 | Factory Droid | ✅ | `~/.factory/skills` | `~/.agent/skills` |
 | OpenClaw | Default folder only | `~/.openclaw/skills` | |
 | Qwen Code | ✅ | `~/.qwen/skills` | |
 | Kilo Code | ✅ | `~/.kilo/skills` | `~/.claude/skills` (CLI) |
 
-The shared folder is `~/.agents/skills`. *All compatible apps* also gives Claude Code a link to it, and Hermes Agent and Kiro a copy, if Kumi detects them. Kiro gets a copy because Kiro IDE [doesn't follow links](https://github.com/kirodotdev/Kiro/issues/6401) in its skills folder. On Windows, the link is a directory junction, which doesn't need administrator rights. If Kumi can't make a link, it makes a copy. *Default folder only* means that with a named profile or a moved folder, OpenClaw doesn't read the shared folder, so pick it under *Only these apps* instead. Some own folders follow an [environment variable](./environment#app-config-locations).
+The shared folder is `~/.agents/skills`. *All compatible apps* also gives Claude Code a link to it, and Hermes Agent and Kiro a copy, if Kumi detects them. Kiro gets a copy because Kiro IDE [doesn't follow links](https://github.com/kirodotdev/Kiro/issues/6401) in its skills folder. On Windows, the link is a directory junction, which doesn't need administrator rights. If Kumi can't make a link, it makes a copy. *Default folder only* means that with a named profile or a moved folder, OpenClaw doesn't read the shared folder, so pick it under *Only these apps* instead. Codex's documentation only names the shared folder. Codex still reads `~/.codex/skills`, but its source code calls that folder deprecated, so a future version may stop reading it. Some own folders follow an [environment variable](./environment#app-config-locations).
 
 ### Project
 
@@ -102,8 +102,9 @@ The shared folder is `~/.agents/skills`. *All compatible apps* also gives Claude
 | Claude Code | – | `.claude/skills` | |
 | VS Code (Copilot), GitHub Copilot CLI | ✅ | `.github/skills` | `.claude/skills` |
 | Visual Studio (Copilot) | Version 2026 | `.github/skills` | `.claude/skills` |
-| Grok Build (Cursor) | ✅ | `.cursor/skills` | `.claude/skills` |
-| OpenAI Codex, Zed, Antigravity | ✅ | – | |
+| Grok Build (Cursor) | ✅ | `.cursor/skills` | `.claude/skills`, `.codex/skills` |
+| OpenAI Codex | ✅ | `.codex/skills` | |
+| Zed, Antigravity | ✅ | – | |
 | OpenCode | ✅ | `.opencode/skills` | `.claude/skills` |
 | Pi | Once trusted | `.pi/skills` | |
 | Junie | Once trusted | `.junie/skills` | |
@@ -111,7 +112,7 @@ The shared folder is `~/.agents/skills`. *All compatible apps* also gives Claude
 | Hermes Agent | Once trusted | `.hermes/skills` | |
 | goose | ✅ | `.goose/skills` | `.claude/skills` |
 | Kiro | CLI only | `.kiro/skills` | |
-| Devin | ✅ | `.devin/skills` | `.claude/skills`, `.github/skills`, `.kiro/skills` |
+| Devin | ✅ | `.devin/skills` | `.claude/skills`, `.github/skills`, `.codex/skills`, `.kiro/skills` |
 | Factory Droid | ✅ | `.factory/skills` | `.agent/skills` |
 | OpenClaw | Workspaces only | – | |
 | Qwen Code | ✅ | `.qwen/skills` | |

@@ -7,7 +7,7 @@ import type { ClientAdapter, HostEnv } from './types';
 
 const ROOT = 'mcp_servers';
 
-function codexHome(env: HostEnv): string {
+export function codexHome(env: HostEnv): string {
   return env.vars.CODEX_HOME ?? join(env.home, '.codex');
 }
 

@@ -36,7 +36,7 @@ const OWN: Partial<Record<ClientId, { user?: string[]; project?: string[] }>> = 
   vscode: { user: ['.copilot'], project: ['.github'] },
   'visual-studio': { user: ['.copilot'], project: ['.github'] },
   cursor: { user: ['.cursor'], project: ['.cursor'] },
-  codex: {},
+  codex: { user: ['.codex'], project: ['.codex'] },
   'copilot-cli': { user: ['.copilot'], project: ['.github'] },
   opencode: { user: ['.config', 'opencode'], project: ['.opencode'] },
   pi: { user: ['.pi', 'agent'], project: ['.pi'] },
@@ -103,6 +103,11 @@ describe('only these apps', () => {
   it('says VS Code and Copilot CLI come together, and Devin reads their folder too', () => {
     expect(reachIds([join(home, '.copilot', 'skills')], user)).toEqual(['vscode', 'copilot-cli', 'devin']);
   });
+
+  it("says Grok Build and Devin read Codex's folder too", () => {
+    expect(reachOf(env, [join(home, '.codex', 'skills')], user)).toEqual([{ clientId: 'cursor' }, { clientId: 'codex' }, { clientId: 'devin' }]);
+    expect(reachOf(env, [join(projectDir, '.codex', 'skills')], project)).toEqual([{ clientId: 'cursor' }, { clientId: 'codex' }, { clientId: 'devin' }]);
+  });
 });
 
 describe('Visual Studio', () => {
@@ -160,7 +165,7 @@ describe('folders', () => {
     const at = (name: string) => join('/', 'moved', name);
     const moved = makeEnv({
       xdgConfig: at('xdg'),
-      vars: { CLAUDE_CONFIG_DIR: at('claude'), HERMES_HOME: at('hermes'), PI_CODING_AGENT_DIR: at('pi'), CLINE_DIR: at('cline'), KIRO_HOME: at('kiro'), QWEN_HOME: at('qwen'), COPILOT_HOME: at('copilot') },
+      vars: { CLAUDE_CONFIG_DIR: at('claude'), HERMES_HOME: at('hermes'), PI_CODING_AGENT_DIR: at('pi'), CLINE_DIR: at('cline'), KIRO_HOME: at('kiro'), QWEN_HOME: at('qwen'), COPILOT_HOME: at('copilot'), CODEX_HOME: at('codex') },
     });
     const folderOf = (id: ClientId) => placementsFor(moved, only(id), user, [])[0].folder;
     expect(folderOf('claude-code')).toBe(join(at('claude'), 'skills'));
@@ -171,6 +176,9 @@ describe('folders', () => {
     expect(folderOf('qwen')).toBe(join(at('qwen'), 'skills'));
     expect(folderOf('copilot-cli')).toBe(join(at('copilot'), 'skills'));
     expect(folderOf('vscode')).toBe(join(at('copilot'), 'skills'));
+    expect(folderOf('codex')).toBe(join(at('codex'), 'skills'));
+    // Grok Build and Devin only look in the usual folder.
+    expect(reachOf(moved, [join(at('codex'), 'skills')], user)).toEqual([{ clientId: 'codex' }]);
     // Visual Studio's and Devin's docs only name the usual folder.
     expect(reachOf(moved, [join(at('copilot'), 'skills')], user).map((r) => r.clientId)).toEqual(['vscode', 'copilot-cli']);
     expect(folderOf('opencode')).toBe(join(at('xdg'), 'opencode', 'skills'));

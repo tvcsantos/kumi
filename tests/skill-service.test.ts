@@ -124,8 +124,8 @@ describe('which apps can be picked', () => {
 
   it('gives a reason for apps that only read the shared folder', async () => {
     const targets = await service.targets('user');
-    expect(app(targets, 'codex').notAlone).toBeTruthy();
     expect(app(targets, 'zed').notAlone).toBeTruthy();
+    expect(app(targets, 'codex').notAlone).toBeUndefined();
     expect(app(targets, 'claude-code').notAlone).toBeUndefined();
   });
 });
@@ -366,7 +366,7 @@ describe('when something goes wrong', () => {
     await expect(service.plan(request({ path: '../..' }))).rejects.toThrow();
     await expect(service.plan(request({ commit: '3'.repeat(40) }))).rejects.toThrow('no longer on this computer');
     await expect(service.plan(request({ sourceId: 'gone' }))).rejects.toThrow('no longer in your list');
-    await expect(service.plan(request({ availability: { kind: 'only', apps: ['codex'] } }))).rejects.toThrow('only reads the shared folder');
+    await expect(service.plan(request({ availability: { kind: 'only', apps: ['zed'] } }))).rejects.toThrow('only reads the shared folder');
   });
 
   it('refuses downloaded files that changed after the review', async () => {
