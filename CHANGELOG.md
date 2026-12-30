@@ -7,6 +7,82 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- Next Version Placeholder -->
 
+## [0.14.0](https://github.com/tvcsantos/kumi/compare/v0.13.0...v0.14.0) - 2026-12-30
+
+### ✨ Features
+
+* Add npm run dev:temp, and polish the Development page ([1cb3bc5](https://github.com/tvcsantos/kumi/commit/1cb3bc5cd284e5659d56950af1528b3b1efc2575))
+* Add project scope for GitHub Copilot CLI ([3b57c66](https://github.com/tvcsantos/kumi/commit/3b57c669e9d9000a0f0fa3aaa3ed77068b5f9c3c))
+* Add skills to apps installed later ([85cbb76](https://github.com/tvcsantos/kumi/commit/85cbb76c0e6b7900e51d31dd775be4fffabe0d9f))
+* Add support for Devin ([96a0d92](https://github.com/tvcsantos/kumi/commit/96a0d9289240ba351721a21457def0bd55e6bd21))
+* Add support for Factory Droid ([6a99013](https://github.com/tvcsantos/kumi/commit/6a990132c0007968aa8a38dd1875fb305c5fe12e))
+* Add support for goose ([39fad5c](https://github.com/tvcsantos/kumi/commit/39fad5c5502fe4e320ee0573045b00c86822f38e))
+* Add support for Kilo Code ([3c9fcc0](https://github.com/tvcsantos/kumi/commit/3c9fcc08aa0ff8ff0aa0b99c0ad63314883e53f8))
+* Add support for Kiro ([e98b9cb](https://github.com/tvcsantos/kumi/commit/e98b9cb76070041b1ecf56fb1343e81eb17c9db0))
+* Add support for OpenClaw ([ecc369e](https://github.com/tvcsantos/kumi/commit/ecc369ee4f4b7f50766fbe619173c60d89f876f2))
+* Add support for Qwen Code ([c090445](https://github.com/tvcsantos/kumi/commit/c0904456ac3538f6960604456aca9b62acf01d4c))
+* Add support for Visual Studio ([4b1f4b5](https://github.com/tvcsantos/kumi/commit/4b1f4b5d6416daf442ecb4728460c9a101af1744))
+* Discover, install and remove Agent Skills ([b90d5cd](https://github.com/tvcsantos/kumi/commit/b90d5cdaa37b41d2c6f62bf5d679b765639dd345))
+* Include skills in the welcome screen ([bbe4c0e](https://github.com/tvcsantos/kumi/commit/bbe4c0ed7a591535965921ca05ab4827ce710cbe))
+* Keep the install wizards still while choosing apps ([f566b4a](https://github.com/tvcsantos/kumi/commit/f566b4a588763da9ecf2c2e76489ea6fd01d34e5))
+* Mark Devin on the global servers it imports ([f00ab4c](https://github.com/tvcsantos/kumi/commit/f00ab4c0e3e18eed26ed32cfea5965660782587c))
+* Mention skills on the About page ([0f24b3c](https://github.com/tvcsantos/kumi/commit/0f24b3cf17da7b5d1e0daf419bbb1d062f620124))
+* Only list apps on this computer when confirming a skill ([a0e2afb](https://github.com/tvcsantos/kumi/commit/a0e2afbf0bda0d115a8ff9c0beaea0fda1621035))
+* Read skills from any Git repository and local folders ([2fb4658](https://github.com/tvcsantos/kumi/commit/2fb465811d60e06c1c94044104e2028d7c16dc41))
+* Simplify the private networks settings ([4e44cba](https://github.com/tvcsantos/kumi/commit/4e44cba5bdf947594194921a47050809097efc5b))
+* Update, restore and change the apps of installed skills ([6c2d720](https://github.com/tvcsantos/kumi/commit/6c2d720e75063f04236ed6ffb73f5aa973b3fba8))
+
+### 🐛 Bug Fixes
+
+* Ask for more characters when a registry rejects a short search ([7721c53](https://github.com/tvcsantos/kumi/commit/7721c53d80c947e69657431c088bf879d180c562))
+* Detect Grok Build when only the grok CLI is installed ([bdb88a3](https://github.com/tvcsantos/kumi/commit/bdb88a37c7552cc1d7c8640d79073fc61967dad9))
+* Keep up with skills that change in a project ([8025a15](https://github.com/tvcsantos/kumi/commit/8025a155d5957ee0725f78ae4c45371f50063074))
+* Leave kumi@rc installs to Homebrew ([708836b](https://github.com/tvcsantos/kumi/commit/708836b2329c9ab4d560f65c3804e2fe98f1e109))
+* Name the two backup sections after what they hold ([cb74fe3](https://github.com/tvcsantos/kumi/commit/cb74fe30282cb787f2e75a83410f6601fad4dd42))
+* Read XDG_STATE_HOME from the login shell ([2a2eef4](https://github.com/tvcsantos/kumi/commit/2a2eef4c1fcd8d52c70d5d0784e143c1b711a4d5))
+* Remove the empty folders of a skill on Windows ([0c50c68](https://github.com/tvcsantos/kumi/commit/0c50c68dfc43760b6118a58651eb0e97de190376))
+* Save Claude servers where Claude Desktop and Claude Code look for them ([e47746c](https://github.com/tvcsantos/kumi/commit/e47746c5aa73146ba75e7c0f3f61f4582de58575))
+* Shorten the Project folders text on the Installed page ([94cddab](https://github.com/tvcsantos/kumi/commit/94cddabe69eff0b7599495a449f1af25bbae5f89))
+* Suggest mattpocock/skills instead of openai/skills ([606db5e](https://github.com/tvcsantos/kumi/commit/606db5e79ac3f00e6baeb94977faf8d10bd218d0))
+* Update release candidates to the stable release ([7a8833b](https://github.com/tvcsantos/kumi/commit/7a8833bf81374f123d6558317d8a1fc27f9c4c91))
+* Use the files VS Code, Codex, OpenCode and Copilot CLI read today ([bf7d483](https://github.com/tvcsantos/kumi/commit/bf7d48383ac11022685e9b79b29507afe82958cd))
+* Update dependencies with known vulnerabilities ([6aa2c86](https://github.com/tvcsantos/kumi/commit/6aa2c86abf4c68ca9e520ea393cbbd236580cf37)) (deps)
+
+### 📝 Documentation
+
+* Add a Changelog page built from CHANGELOG.md ([9dad28a](https://github.com/tvcsantos/kumi/commit/9dad28a8b7be5e5d13803204d1a676ae3aa4d501))
+* Describe Kumi as a marketplace for MCP servers and skills ([a186a7c](https://github.com/tvcsantos/kumi/commit/a186a7c8db4d5b3a199f7b088030cbddd6ae541c))
+* Keep one plan and one task list ([4ae70bb](https://github.com/tvcsantos/kumi/commit/4ae70bba88d6eebe5dde84780f9018ace7ee647a))
+* Note that the install preview can show other servers' secrets ([08761a5](https://github.com/tvcsantos/kumi/commit/08761a5675459d41a96c05795f5904437a766eae))
+* Polish the Adding an app page and add the missing variable step ([5244704](https://github.com/tvcsantos/kumi/commit/524470434f45a294173fe3c14cd6741a56a34aca))
+* Polish the Architecture page and draw it with Mermaid ([6ec42cc](https://github.com/tvcsantos/kumi/commit/6ec42cc332ea98807c5437db041f5a6f9c2927d3))
+* Polish the Custom servers page ([25210bc](https://github.com/tvcsantos/kumi/commit/25210bca68dab22b472035b48f93bf6e1ea7836b))
+* Polish the Data directory page and correct what it lists ([42d205e](https://github.com/tvcsantos/kumi/commit/42d205e2c9f426a773f1dce9632bd2199e45cd38))
+* Polish the Discover servers page ([7ce7e29](https://github.com/tvcsantos/kumi/commit/7ce7e29e7042cfa78e1e939502cf4e1c969cd7e1))
+* Polish the Environment variables page and fix the throwaway home command ([daf555a](https://github.com/tvcsantos/kumi/commit/daf555a9e7e0b5d9d798a20159d4511ff7296b68))
+* Polish the First run page ([687974b](https://github.com/tvcsantos/kumi/commit/687974b835f361b9f78fb858b1a32ae672e8b737))
+* Polish the How Kumi edits configs page ([2581954](https://github.com/tvcsantos/kumi/commit/2581954707c11f8cb324d545d110b0567c35076f))
+* Polish the Install a server page ([71683f6](https://github.com/tvcsantos/kumi/commit/71683f69975b2f020aa79534079c2f38f2ac04c1))
+* Polish the install page and offer release candidate downloads ([f3c7707](https://github.com/tvcsantos/kumi/commit/f3c77079d332d90c0a2987344378cf890e15d0ba))
+* Polish the Manage installed servers page ([b1efb09](https://github.com/tvcsantos/kumi/commit/b1efb09dc131993d917c10dc76cd5f3e83cc27bc))
+* Polish the MCP registries page ([221c530](https://github.com/tvcsantos/kumi/commit/221c53083d0bb556fadd00513ba62b94d0a204db))
+* Polish the Registry file format page ([8f70a7d](https://github.com/tvcsantos/kumi/commit/8f70a7d99571fa8052891df8dcc188bab3e115ad))
+* Polish the Releasing page and name the token it needs ([e279de1](https://github.com/tvcsantos/kumi/commit/e279de16649baf834e599a8fec71557d5b4c8ee0))
+* Polish the Secrets page ([9435a8f](https://github.com/tvcsantos/kumi/commit/9435a8feee1dd12fad554ecec4138c44de51c717))
+* Polish the Security page and link the private report form ([aa6ab9b](https://github.com/tvcsantos/kumi/commit/aa6ab9b90b93455e1fd8fb38380aaa266d79ba23))
+* Polish the Skills page ([9bf6955](https://github.com/tvcsantos/kumi/commit/9bf6955f8da779be30f32f0bbd8b052bbfe57c60))
+* Polish the Supported apps reference ([41abb51](https://github.com/tvcsantos/kumi/commit/41abb51761208399f840198216f2e8fb74102e41))
+* Polish the Test a connection page ([31e7635](https://github.com/tvcsantos/kumi/commit/31e76358fd0a041242aaa7e017527d6b3a362c66))
+* Polish the Troubleshooting page ([8455e59](https://github.com/tvcsantos/kumi/commit/8455e59ea77c3ee18a278046a26643192a58609a))
+* Polish What is Kumi and list all the apps ([cba0763](https://github.com/tvcsantos/kumi/commit/cba076342d8f291556ec48b6d365d9aaed45d154))
+* Refresh Kumi README and add community guidelines ([2be1e2d](https://github.com/tvcsantos/kumi/commit/2be1e2dccfdcf04ee385a235509c55fbe0f2c885))
+* Tighten the home page ([a5b36c4](https://github.com/tvcsantos/kumi/commit/a5b36c4766a4ea7598165f93c2a9c5244bb0df74))
+
+### 🔁 CI
+
+* Keep the draft's tag when adding update levels ([2586b09](https://github.com/tvcsantos/kumi/commit/2586b092fe6b2b11e63a6c1e34550101d6cf574e))
+* Update the kumi@rc Homebrew cask too ([4dcd16a](https://github.com/tvcsantos/kumi/commit/4dcd16a48a8c4f2a163e7bf73fb75cecc4e9c9a1))
+
 ## [0.14.0-rc.5](https://github.com/tvcsantos/kumi/compare/v0.14.0-rc.4...v0.14.0-rc.5) - 2026-12-28
 
 ### ✨ Features
