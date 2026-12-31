@@ -1,8 +1,10 @@
 ![Kumi — MCP servers and Agent Skills](docs/public/kumi-banner.svg)
 
-[![CI](https://img.shields.io/github/actions/workflow/status/tvcsantos/kumi/ci.yml?branch=main&label=CI)](https://github.com/tvcsantos/kumi/actions/workflows/ci.yml)
-[![Latest release](https://img.shields.io/github/v/release/tvcsantos/kumi)](https://github.com/tvcsantos/kumi/releases/latest)
-[![License](https://img.shields.io/github/license/tvcsantos/kumi)](LICENSE)
+<p align="center">
+  <a href="https://github.com/tvcsantos/kumi/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/tvcsantos/kumi/ci.yml?branch=main&amp;label=CI"></a>
+  <a href="https://github.com/tvcsantos/kumi/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/tvcsantos/kumi"></a>
+  <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/tvcsantos/kumi"></a>
+</p>
 
 # Kumi
 
