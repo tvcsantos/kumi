@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- Next Version Placeholder -->
 
+## [0.15.0](https://github.com/tvcsantos/kumi/compare/v0.14.0...v0.15.0) - 2026-12-31
+
+### ✨ Features
+
+* Support Codex's own skills folder ([2861f5c](https://github.com/tvcsantos/kumi/commit/2861f5c7c3311b9b376ed4b79aa47af55af90822))
+
 ## [0.14.0](https://github.com/tvcsantos/kumi/compare/v0.13.0...v0.14.0) - 2026-12-30
 
 ### ✨ Features
